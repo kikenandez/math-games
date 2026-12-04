@@ -1,0 +1,210 @@
+/*
+ * Math Arcade — shared polish and motion layer.
+ *
+ * Loaded by every game page after its own inline styles. Each game keeps its
+ * own palette and layout; this file only adds what every game was missing:
+ *
+ *   1. a legibility floor for the small HUD and how-to-play text
+ *   2. motion for cards, buttons and HUD values (the "sticker slap")
+ *   3. visible keyboard focus
+ *   4. a reduced-motion path
+ *
+ * Keyframes use the individual `scale` / `translate` / `rotate` properties so
+ * they compose with any `transform` a game already sets on the same element.
+ * See DESIGN.md for the rules behind these values.
+ */
+
+@view-transition { navigation: auto; }
+
+:root {
+  --arcade-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --arcade-ease-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --arcade-focus: #7ad1ff;
+  --arcade-gold: #ffd24d;
+}
+
+/* ---------------------------------------------------------------------------
+   1. Legibility floor
+   Nothing a player needs to read sits below 11px, and labels inherit the
+   colour of their surface instead of a faint grey.
+   ------------------------------------------------------------------------ */
+#hud .label,
+.badge .label,
+#target .label,
+.stat-chip .stat-label,
+.tweak-row .lbl,
+.seg-lbl,
+.lcd-label,
+#next-wave .lbl {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+/* Labels take the colour of the surface they sit on, not a faint grey. */
+#hud .label,
+.badge .label,
+#target .label,
+.stat-chip .stat-label,
+.tweak-row .lbl {
+  color: inherit;
+  opacity: 0.78;
+}
+.badge .val,
+.stat-chip .stat-val { font-variant-numeric: tabular-nums; }
+
+.how .step .t, .step .t { font-size: 14px; }
+.how .step .d, .step .d, .legend .ldesc { font-size: 13px; line-height: 1.4; }
+.card .keys-note { font-size: 12.5px; line-height: 1.9; }
+.card .keys-note kbd { font-size: 11.5px; }
+.card .note, .lcd-hint,
+#target .small, #target .next, #target .progress, #target .match-line,
+#bottom-eq .small, #rule-banner .rule-sub,
+.tower-btn .cost { font-size: 12px; }
+#target .small, #target .match-line, #bottom-eq .small, #rule-banner .rule-sub { letter-spacing: 0.14em; }
+
+@media (max-width: 640px) {
+  #hud .label, .badge .label, #target .label { font-size: 10px; letter-spacing: 0.08em; }
+  .how .step .t, .step .t { font-size: 12.5px; }
+  .card .keys-note { font-size: 11.5px; }
+  #target .small, #target .match-line, #bottom-eq .small, #rule-banner .rule-sub { font-size: 11px; }
+
+  /* Phones: long titles wrap instead of running off the card, and the
+     how-to-play tiles shrink to fit instead of pushing past its edges. */
+  .card h1 { white-space: normal; text-wrap: balance; }
+  .how .step { min-width: 0; }
+  .how .step .demo { scale: 0.82; }
+}
+
+/* ---------------------------------------------------------------------------
+   2. Motion
+   ------------------------------------------------------------------------ */
+
+/* Cards land like a sticker being slapped down; the backdrop just fades. */
+.overlay:not(.hidden) { animation: arcade-fade 220ms ease-out both; }
+.overlay:not(.hidden) .card {
+  animation: arcade-card-in 460ms var(--arcade-ease-pop) both;
+  transform-origin: 50% 60%;
+}
+.overlay:not(.hidden) .how .step,
+.overlay:not(.hidden) .stat-chip {
+  animation: arcade-rise 380ms var(--arcade-ease-out) both;
+  animation-delay: 160ms;
+}
+.overlay:not(.hidden) .how .step:nth-child(2),
+.overlay:not(.hidden) .stat-chip:nth-child(2) { animation-delay: 230ms; }
+.overlay:not(.hidden) .how .step:nth-child(3),
+.overlay:not(.hidden) .stat-chip:nth-child(3) { animation-delay: 300ms; }
+.overlay:not(.hidden) .how .step:nth-child(n+4),
+.overlay:not(.hidden) .stat-chip:nth-child(n+4) { animation-delay: 370ms; }
+
+@keyframes arcade-fade { from { opacity: 0; } }
+@keyframes arcade-card-in {
+  from { opacity: 0; scale: 0.9; translate: 0 26px; rotate: -1.5deg; }
+  60%  { opacity: 1; }
+}
+@keyframes arcade-rise { from { opacity: 0; translate: 0 14px; } }
+
+/* Buttons: smooth press, and a slow shine on the one primary action. */
+.big-btn, .icon-btn, #gear-btn, .mc-btn, .tweak-row .opt, .opts .opt {
+  transition: transform 120ms var(--arcade-ease-out), box-shadow 120ms var(--arcade-ease-out), filter 120ms ease-out;
+}
+.icon-btn:hover, #gear-btn:hover, .tweak-row .opt:hover, .opts .opt:hover { filter: brightness(1.12); }
+.icon-btn:active, #gear-btn:active, .tweak-row .opt:active, .opts .opt:active { transform: translateY(2px); }
+
+.big-btn { position: relative; overflow: hidden; }
+.overlay:not(.hidden) .big-btn::after {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%);
+  translate: -130% 0;
+  pointer-events: none;
+  animation: arcade-shine 3.4s ease-in-out 900ms infinite;
+}
+@keyframes arcade-shine {
+  0%, 62% { translate: -130% 0; }
+  100%    { translate: 130% 0; }
+}
+
+/* Settings panel slides out from the gear. */
+#tweaks.open {
+  animation: arcade-panel-in 200ms var(--arcade-ease-out) both;
+  transform-origin: 100% 0;
+}
+@keyframes arcade-panel-in { from { opacity: 0; scale: 0.94; translate: 0 -8px; } }
+
+/* HUD values react when they change (classes are toggled by arcade-juice.js). */
+.arcade-bump { display: inline-block; animation: arcade-bump 340ms var(--arcade-ease-pop); }
+.arcade-hit  { display: inline-block; animation: arcade-hit 380ms ease-out; }
+@keyframes arcade-bump { 35% { scale: 1.32; } }
+@keyframes arcade-hit {
+  20% { translate: -3px 0; }
+  45% { translate: 3px 0; }
+  70% { translate: -2px 0; }
+}
+
+/* New best: the one celebration, saved for the moment that earns it. */
+.stat-chip.arcade-new-best {
+  position: relative;
+  border-color: var(--arcade-gold) !important;
+  animation: arcade-rise 380ms var(--arcade-ease-out) both, arcade-best-glow 1.1s ease-in-out 500ms 3 !important;
+}
+.arcade-best-tag {
+  position: absolute; left: 50%; top: -13px;
+  translate: -50% 0; rotate: -4deg;
+  padding: 3px 9px 4px;
+  background: var(--arcade-gold); color: #2a1c00;
+  border: 2px solid #2a1c00; border-radius: 999px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+  font-family: 'Lilita One', sans-serif;
+  font-size: 11px; letter-spacing: 0.08em; line-height: 1;
+  white-space: nowrap;
+  animation: arcade-tag-in 420ms var(--arcade-ease-pop) 620ms both;
+}
+@keyframes arcade-best-glow { 50% { box-shadow: 0 0 0 5px rgba(255, 210, 77, 0.45), 0 3px 0 rgba(0, 0, 0, 0.6); } }
+@keyframes arcade-tag-in { from { opacity: 0; scale: 0.4; } }
+
+.arcade-confetti {
+  position: fixed; inset: 0; z-index: 9998;
+  overflow: hidden; pointer-events: none;
+}
+.arcade-confetti i {
+  position: absolute; top: 38%; left: 50%;
+  width: 10px; height: 14px; border-radius: 2px;
+  border: 1.5px solid rgba(0, 0, 0, 0.55);
+  animation: arcade-confetti 1500ms cubic-bezier(0.15, 0.6, 0.4, 1) both;
+}
+@keyframes arcade-confetti {
+  0%   { opacity: 0; translate: 0 0; rotate: 0deg; scale: 0.4; }
+  8%   { opacity: 1; }
+  45%  { translate: var(--dx) var(--dy); scale: 1; }
+  100% { opacity: 0; translate: calc(var(--dx) * 1.25) calc(var(--dy) + 62vh); rotate: var(--spin); }
+}
+
+/* ---------------------------------------------------------------------------
+   3. Keyboard focus
+   ------------------------------------------------------------------------ */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+.opt:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--arcade-focus);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------------------
+   4. Reduced motion: keep the fades that explain a change, drop the movement.
+   ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .overlay:not(.hidden) .card,
+  .overlay:not(.hidden) .how .step,
+  .overlay:not(.hidden) .stat-chip,
+  #tweaks.open {
+    animation: arcade-fade 180ms ease-out both !important;
+  }
+  .overlay:not(.hidden) .big-btn::after,
+  .arcade-confetti { display: none; }
+  .arcade-bump, .arcade-hit { animation: none; }
+  .arcade-best-tag { animation: arcade-fade 180ms ease-out both; }
+}

@@ -448,6 +448,29 @@
     .card .art { height: 140px; }
     .card h2 { font-size: 24px; }
   }
+
+  /* Motion: the hero settles, then the cabinet cards rise in as a row.
+     The stagger is capped so the last card never waits long. */
+  @view-transition { navigation: auto; }
+  .hero { animation: hubRise 520ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .grid .card { animation: hubRise 460ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 360ms; }
+  .grid .card:nth-child(1) { animation-delay: 120ms; }
+  .grid .card:nth-child(2) { animation-delay: 160ms; }
+  .grid .card:nth-child(3) { animation-delay: 200ms; }
+  .grid .card:nth-child(4) { animation-delay: 240ms; }
+  .grid .card:nth-child(5) { animation-delay: 280ms; }
+  .grid .card:nth-child(6) { animation-delay: 320ms; }
+  @keyframes hubRise { from { opacity: 0; translate: 0 18px; } }
+  a:focus-visible, button:focus-visible {
+    outline: 3px solid var(--cool);
+    outline-offset: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+    body::after { animation: none; }
+    .hero, .grid .card { animation: none; }
+    .card, .patreon-btn, .studio84-btn { transition: none; }
+  }
 </style>
 </head>
 <body>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-arcade-static-v3';
+const CACHE_NAME = 'math-arcade-static-v4';
 
 const STATIC_ASSETS = [
   './',
@@ -6,6 +6,8 @@ const STATIC_ASSETS = [
   './report.html',
   './LICENSE',
   './README.md',
+  './arcade-juice.js',
+  './arcade-polish.css',
   './audio.js',
   './game-shell.js',
   './games-registry.js',

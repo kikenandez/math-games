@@ -30,8 +30,10 @@
     // Total pyramid width = w * (ROWS + 1). Total pyramid height = h * ROWS + sideH * ROWS + h.
     const sideRatio = 0.85;
     const wByWidth = availW / (ROWS + 1.5);
-    const wByHeight = availH / (ROWS * (0.5 + sideRatio) + 0.5);
-    const tileW = Math.max(50, Math.min(90, Math.min(wByWidth, wByHeight)));
+    // Real height: rows step down by 0.675w, plus the bottom tile's face and
+    // the hopper standing on the top tile, about 5.8w in all.
+    const wByHeight = availH / ((ROWS - 1) * (0.25 + sideRatio * 0.5) + 1.75);
+    const tileW = Math.max(50, Math.min(104, Math.min(wByWidth, wByHeight)));
     const tileH = tileW * 0.5;
     const sideH = tileH * sideRatio * 2; // visible vertical face height
     const centerX = W / 2;
@@ -364,8 +366,8 @@
     state.particles = state.particles.filter(p => p.life > 0);
     if (state.shake > 0) {
       state.shake = Math.max(0, state.shake - dt * 3);
-      state.shakeX = (Math.random() - 0.5) * state.shake * 14;
-      state.shakeY = (Math.random() - 0.5) * state.shake * 14;
+      state.shakeX = (Math.random() - 0.5) * state.shake * 14 * (window.MathArcadeMotion ? window.MathArcadeMotion.shake : 1);
+      state.shakeY = (Math.random() - 0.5) * state.shake * 14 * (window.MathArcadeMotion ? window.MathArcadeMotion.shake : 1);
     } else { state.shakeX = state.shakeY = 0; }
   }
 

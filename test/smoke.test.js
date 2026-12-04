@@ -60,6 +60,30 @@ test('every game page loads the shared chrome scripts in order', () => {
   }
 });
 
+test('every game page loads the shared polish layer', () => {
+  assert.ok(fs.existsSync(path.join(root, 'arcade-polish.css')));
+  assert.ok(fs.existsSync(path.join(root, 'arcade-juice.js')));
+  const worker = read('service-worker.js');
+  assert.ok(worker.includes("'./arcade-polish.css'"), 'service worker caches arcade-polish.css');
+  assert.ok(worker.includes("'./arcade-juice.js'"), 'service worker caches arcade-juice.js');
+
+  for (const game of loadRegistry()) {
+    const html = read(game.url);
+    const scripts = Array.from(html.matchAll(/<script\s+src="([^"]+)"/g)).map((m) => m[1]);
+    // After the page's own <style>, so the shared type floor and motion win.
+    assert.ok(
+      html.indexOf('href="../arcade-polish.css"') > html.lastIndexOf('</style>'),
+      `${game.id} links arcade-polish.css after its inline styles`
+    );
+    assert.ok(scripts.includes('../arcade-juice.js'), `${game.id} loads ../arcade-juice.js`);
+    assert.ok(
+      scripts.indexOf('../game-shell.js') < scripts.indexOf('../arcade-juice.js') &&
+      scripts.indexOf('../arcade-juice.js') < scripts.indexOf('game.js'),
+      `${game.id} loads arcade-juice.js after the shell and before the game`
+    );
+  }
+});
+
 test('project JavaScript files pass syntax check', () => {
   const jsFiles = fs.readdirSync(root, { recursive: true })
     .filter((file) => file.endsWith('.js'))
