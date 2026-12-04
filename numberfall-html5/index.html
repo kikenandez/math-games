@@ -87,7 +87,7 @@
     content: ''; position: absolute; inset: 8px; border-radius: 10px;
     background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0,0,0,0.18) 3px 4px); pointer-events: none;
   }
-  .lcd-label { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 11px; letter-spacing: 0.3em; color: rgba(255,255,255,0.4); margin-bottom: 4px; }
+  .lcd-label { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 11px; letter-spacing: 0.3em; color: rgba(255,255,255,0.62); margin-bottom: 4px; }
   .lcd-val {
     font-family: 'Lilita One', sans-serif; font-size: 42px; line-height: 1; color: var(--gold);
     text-shadow: 0 0 8px rgba(255,201,77,0.6), 0 0 22px rgba(255,201,77,0.35); letter-spacing: 0.06em; min-height: 42px;
@@ -95,7 +95,8 @@
   .lcd-val .cursor { display: inline-block; width: 0.55ch; background: var(--gold); color: transparent; margin-left: 2px; animation: blink 1s steps(2) infinite; border-radius: 2px; }
   .lcd-val.empty .cursor { color: var(--gold); }
   @keyframes blink { 50% { opacity: 0.15; } }
-  .lcd-hint { margin-top: 6px; font-family: 'Fredoka', sans-serif; font-size: 12px; color: var(--ink); opacity: 0.8; letter-spacing: 0.04em; }
+  /* A pill, so the hint stays readable when clouds drift behind it. */
+  .lcd-hint { display: inline-block; white-space: nowrap; margin-top: 7px; padding: 3px 12px 4px; background: rgba(255, 247, 232, 0.94); border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 2px 0 var(--shadow); font-family: 'Fredoka', sans-serif; font-weight: 500; font-size: 12px; color: var(--ink); letter-spacing: 0.04em; }
   .lcd-hint kbd { font-family: 'Lilita One', sans-serif; background: rgba(255,255,255,0.55); border: 1.5px solid var(--ink); border-radius: 5px; padding: 1px 6px; font-size: 11px; }
 
   /* Combo flash */
@@ -179,7 +180,7 @@
   .card::-webkit-scrollbar { width: 0; }
   .card h1 { font-family: 'Lilita One', sans-serif; font-size: clamp(36px, 5.6vw, 52px); line-height: 1.04; margin: 0; color: var(--ink); letter-spacing: 0.01em; white-space: nowrap; }
   .card h1 .num { color: var(--accent); }
-  .card .sub { font-family: 'Fredoka', sans-serif; font-weight: 600; color: var(--ink-soft); font-size: 14px; margin: 10px 0 0; letter-spacing: 0.04em; }
+  .card .sub { font-family: 'Fredoka', sans-serif; font-weight: 600; color: rgba(29, 41, 57, 0.74); font-size: 14px; margin: 10px 0 0; letter-spacing: 0.04em; }
   .card p { font-family: 'Fredoka', sans-serif; font-size: 13px; line-height: 1.55; color: #4a5a6e; margin: 18px 0 0; }
   .card p b { color: var(--ink); }
 
@@ -188,9 +189,10 @@
   .how .step { flex: 1; background: #fff; border: 2.5px solid var(--ink); border-radius: 16px; padding: 14px 10px 13px; box-shadow: 0 4px 0 var(--shadow); }
   .how .step .demo { display: flex; gap: 5px; justify-content: center; align-items: center; margin-bottom: 11px; height: 42px; }
   .how .step .t { font-family: 'Lilita One', sans-serif; font-size: 13px; letter-spacing: 0.04em; }
-  .how .step.s1 .t { color: var(--gold); }
-  .how .step.s2 .t { color: var(--cool); }
-  .how .step.s3 .t { color: var(--good); }
+  /* Darker than the palette tokens: these sit on a white card. */
+  .how .step.s1 .t { color: #9a6200; }
+  .how .step.s2 .t { color: #1b7892; }
+  .how .step.s3 .t { color: #287c3a; }
   .how .step .d { font-size: 11px; line-height: 1.35; color: #6a7686; margin-top: 5px; }
 
   .demo-box { padding: 5px 10px; border-radius: 7px; font-family: 'Lilita One', sans-serif; font-size: 16px; background: #c89865; border: 2.5px solid var(--ink); color: var(--ink); transform: rotate(-4deg); }
@@ -198,7 +200,7 @@
   .demo-lcd { padding: 5px 12px; border-radius: 8px; background: #20303a; border: 2.5px solid var(--ink); font-family: 'Lilita One', sans-serif; font-size: 18px; color: var(--gold); text-shadow: 0 0 8px rgba(255,201,77,0.6); }
   .demo-pop { font-family: 'Lilita One', sans-serif; font-size: 24px; color: var(--good); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
 
-  .keys-note { font-size: 11px; color: var(--ink-soft); margin-top: 14px; }
+  .keys-note { font-size: 11px; color: rgba(29, 41, 57, 0.74); margin-top: 14px; }
   .keys-note kbd { font-family: 'Lilita One', sans-serif; background: #fff; border: 1.5px solid var(--ink); border-radius: 5px; padding: 1px 6px; font-size: 11px; color: var(--ink); box-shadow: 0 1.5px 0 var(--shadow); }
 
   .big-btn {
@@ -228,6 +230,7 @@
     #tweaks { width: 224px; }
   }
 </style>
+<link rel="stylesheet" href="../arcade-polish.css">
 </head>
 <body>
 <div id="game-wrap">
@@ -333,6 +336,7 @@
 <script src="../i18n.js"></script>
 <script src="../storage.js"></script>
 <script src="../game-shell.js"></script>
+<script src="../arcade-juice.js"></script>
 <script src="../audio.js"></script>
 <script src="game.js"></script>
 </body>

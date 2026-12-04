@@ -431,8 +431,8 @@
     // Screen shake decay
     if (state.shake > 0) {
       state.shake = Math.max(0, state.shake - dt * 3);
-      state.shakeX = (Math.random() - 0.5) * state.shake * 14;
-      state.shakeY = (Math.random() - 0.5) * state.shake * 14;
+      state.shakeX = (Math.random() - 0.5) * state.shake * 14 * (window.MathArcadeMotion ? window.MathArcadeMotion.shake : 1);
+      state.shakeY = (Math.random() - 0.5) * state.shake * 14 * (window.MathArcadeMotion ? window.MathArcadeMotion.shake : 1);
     } else {
       state.shakeX = state.shakeY = 0;
     }

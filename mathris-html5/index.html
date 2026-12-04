@@ -85,7 +85,7 @@
     min-width: 240px; position: relative; text-align: center;
   }
   .lcd::before { content: ''; position: absolute; inset: 4px; border-radius: 7px; background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0,0,0,0.18) 3px 4px); pointer-events: none; }
-  .lcd-label { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 9px; letter-spacing: 0.26em; color: rgba(255,255,255,0.42); margin-bottom: 1px; }
+  .lcd-label { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 9px; letter-spacing: 0.26em; color: rgba(255,255,255,0.62); margin-bottom: 1px; }
   .lcd-val { font-family: 'Lilita One', sans-serif; font-size: 32px; line-height: 1; color: var(--gold); text-shadow: 0 0 8px rgba(255,210,77,0.6); letter-spacing: 0.08em; min-height: 32px; }
   .lcd-val .cursor { display: inline-block; width: 0.55ch; color: var(--gold); margin-left: 2px; animation: blink 1s steps(2) infinite; }
   @keyframes blink { 50% { opacity: 0.2; } }
@@ -189,6 +189,7 @@
     #rule-banner { min-width: 0; font-size: 17px; padding: 7px 14px 8px; }
   }
 </style>
+<link rel="stylesheet" href="../arcade-polish.css">
 </head>
 <body>
 <div id="game-wrap">
@@ -295,6 +296,7 @@
 <script src="../i18n.js"></script>
 <script src="../storage.js"></script>
 <script src="../game-shell.js"></script>
+<script src="../arcade-juice.js"></script>
 <script src="../audio.js"></script>
 <script src="game.js"></script>
 </body>

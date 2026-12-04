@@ -32,6 +32,7 @@
   ];
 
   const state = {
+    shake: 0,
     phase: 'title', // 'title', 'briefing', 'playing', 'level_clear', 'game_over'
     score: 0,
     best: parseInt(localStorage.getItem('paratroopers_best') || '0', 10) || 0,
@@ -412,6 +413,7 @@
   // ===== Update functions (Simulation physics) =====
   function update(dt) {
     state.elapsed += dt;
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 3);
     
     // Turret center base positioning
     state.turret.x = W / 2;
@@ -688,6 +690,7 @@
       state.metrics.friendlyFire++;
       state.score = Math.max(0, state.score - 30);
       state.lives--;
+      state.shake = Math.min(0.6, state.shake + 0.4);
       showFloaterAt(h.x, h.y - 25, `RESCUE DAMAGE! −1♥ −30`, '#ff5c7c');
       window.MathArcadeAudio?.event('DEATH');
       
@@ -738,6 +741,7 @@
       state.metrics.friendlyFire++;
       state.score = Math.max(0, state.score - 15);
       state.lives--;
+      state.shake = Math.min(0.6, state.shake + 0.4);
       showFloaterAt(p.x, p.y - 25, `FRIENDLY FIRE! −1♥ −15`, '#ff5c7c');
       window.MathArcadeAudio?.event('DEATH');
       
@@ -853,6 +857,7 @@
       state.metrics.friendlyFire++;
       state.score = Math.max(0, state.score - 15);
       state.lives--;
+      state.shake = Math.min(0.6, state.shake + 0.4);
       showFloaterAt(p.x, groundY - 80, 'FRIENDLY DOWN! −1♥ −15', '#ff5c7c');
       window.MathArcadeAudio?.event('DEATH');
       if (state.lives <= 0) {
@@ -1102,7 +1107,10 @@
 
   // ===== Rendering / Drawing =====
   function draw() {
+    const shakeAmp = (state.shake || 0) * 12 * (window.MathArcadeMotion ? window.MathArcadeMotion.shake : 1);
     drawBg();
+    ctx.save();
+    ctx.translate((Math.random() - 0.5) * shakeAmp, (Math.random() - 0.5) * shakeAmp);
     drawClouds();
     drawRescueTrucks();
     drawDangerMeters();
@@ -1114,6 +1122,7 @@
     drawParticles();
     drawFloaters();
     drawLevelClearBanner();
+    ctx.restore();
   }
 
   // Per-side sabotage threat: a rising red ground glow on the threatened side,

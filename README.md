@@ -43,6 +43,10 @@ Open `index.html` in a browser. Everything runs client-side — no server needed
 
 The arcade supports English, French, and Spanish. Use the language switcher in the bottom-right corner, or open the site with `?lang=fr` or `?lang=es`.
 
+## Design
+
+The shared look, type sizes and motion rules are in [DESIGN.md](DESIGN.md). Every game page loads `arcade-polish.css` and `arcade-juice.js`, which give title cards, buttons, HUD numbers and new best scores their motion, and respect the system's reduced-motion setting.
+
 ## Publishing
 
 This project is plain HTML, CSS, and JavaScript. No build step is required.

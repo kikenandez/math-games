@@ -9,6 +9,7 @@
 
   const map = {
     fr: {
+      "NEW BEST!": "NOUVEAU RECORD !",
       "Bonus bubble": "Bulle bonus", "Next wave": "Vague suivante", "Meadow": "Prairie",
       "sets starting gold & base HP": "définit l’or de départ et les PV de base",
       "drain every bubble to zero before it reaches your base": "réduis chaque bulle à zéro avant qu’elle atteigne ta base",
@@ -483,6 +484,7 @@
       "Keys — <kbd>click</kbd> destroy · <kbd>0–9</kbd> type · <kbd>↵</kbd> submit · <kbd>⌫</kbd> delete · <kbd>P</kbd> pause": "Touches — <kbd>clic</kbd> détruire · <kbd>0–9</kbd> saisir · <kbd>↵</kbd> valider · <kbd>⌫</kbd> effacer · <kbd>P</kbd> pause"
     },
     es: {
+      "NEW BEST!": "¡NUEVO RÉCORD!",
       "Bonus bubble": "Burbuja bonus", "Next wave": "Siguiente oleada", "Meadow": "Pradera",
       "sets starting gold & base HP": "define el oro inicial y los PV base",
       "drain every bubble to zero before it reaches your base": "reduce cada burbuja a cero antes de que llegue a tu base",

@@ -235,8 +235,8 @@
     state.particles = state.particles.filter(p => p.life > 0);
     if (state.shake > 0) {
       state.shake = Math.max(0, state.shake - dt * 3);
-      state.shakeX = (Math.random() - 0.5) * state.shake * 12;
-      state.shakeY = (Math.random() - 0.5) * state.shake * 12;
+      state.shakeX = (Math.random() - 0.5) * state.shake * 12 * (window.MathArcadeMotion ? window.MathArcadeMotion.shake : 1);
+      state.shakeY = (Math.random() - 0.5) * state.shake * 12 * (window.MathArcadeMotion ? window.MathArcadeMotion.shake : 1);
     } else { state.shakeX = state.shakeY = 0; }
   }
 
@@ -419,7 +419,9 @@
   function drawGrid() {
     const m = getMetrics();
     // Frame
-    ctx.fillStyle = '#1b2c20';
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(m.x0 - 6, m.y0, m.gridW + 12, m.gridH + 14);
+    ctx.fillStyle = '#24402d';
     ctx.fillRect(m.x0 - 6, m.y0 - 6, m.gridW + 12, m.gridH + 12);
     ctx.strokeStyle = '#5cd97a';
     ctx.lineWidth = 4;
@@ -427,7 +429,7 @@
     // Checker cells for grid feel
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
-        ctx.fillStyle = ((x + y) % 2 === 0) ? '#16241b' : '#1b2c20';
+        ctx.fillStyle = ((x + y) % 2 === 0) ? '#1d3325' : '#24402d';
         ctx.fillRect(m.x0 + x * m.cellSize, m.y0 + y * m.cellSize, m.cellSize, m.cellSize);
       }
     }
