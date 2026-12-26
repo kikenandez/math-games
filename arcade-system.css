@@ -1,0 +1,195 @@
+/* Math Arcade system style sheet (identity plan, direction A "Les rayons").
+   Linked by the pages that carry data-system="2" on <html>. Pages not yet migrated do not load it.
+
+   Six colours and one per-game field. Two families: Lilita One for names, buttons and numbers, in capitals
+   only; a text face for everything else. One spacing scale: 4 8 12 16 24 32 48 64. Every other length below
+   is an outline (2 or 3 px), a type size, a fixed component size, or the 6 px slab of a pressable piece.
+
+   Pressable pieces (level 2) are a fixed ink slab with a face that slides down 6 px onto it while pressed.
+   Only transform and opacity are ever animated; nothing moves without a press. */
+:root{
+  --papier:#fff4dc; --encre:#0a0e1e; --encre-douce:#3a4160; --jeton:#ffd24d; --stylo:#1c39b0; --creux:#f3e4bd;
+  --display:"Lilita One","Display fallback",sans-serif;
+  --text:Andika,Verdana,Tahoma,"Noto Sans","DejaVu Sans",sans-serif;
+  --fond:transparent;
+}
+@font-face{font-family:"Display fallback";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("LiberationSans-Bold"),local("Roboto Bold"),local("Roboto-Bold");font-weight:700;size-adjust:86%}
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:100%;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--papier);color:var(--encre);font:400 1.125rem/1.5 var(--text);font-synthesis:none}
+p,h1,h2,h3,figure,table{margin:0}
+.nb{white-space:nowrap}
+.wrap{max-width:1264px;margin:0 auto;padding-inline:16px}
+.disp{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.03em;line-height:1.1}
+/* Lilita One's hyphen is 0.53 em, longer than its en dash: drawn at 0.55 of its width inside a name */
+.hy{display:inline-block;transform:scaleX(.55);margin-inline:-.11em}
+.num{white-space:nowrap}
+
+/* level 2: a fixed ink slab (the shadow) and a face that moves down onto it; only transform animates */
+.l2{display:block;position:relative;border-radius:14px;background:var(--encre);padding:0 0 6px;border:0;color:var(--encre);text-decoration:none;font:inherit;cursor:pointer}
+.l2>.face{display:flex;align-items:center;justify-content:center;border:3px solid var(--encre);border-radius:14px;background:var(--papier);transition:transform 120ms ease-out}
+.l2:active>.face,.l2.is-pressed>.face{transform:translateY(6px)}
+.l2.primary>.face{background:var(--jeton)}
+/* focus: a 3 px Papier gap, then a 3 px Stylo ring, on paper and on a dark playfield alike */
+:root[data-system] :focus-visible,.is-focus{outline:3px solid var(--stylo);outline-offset:3px;box-shadow:0 0 0 3px var(--papier)}
+@media (prefers-reduced-motion:reduce){.l2>.face{transition:none}}
+.btn>.face{min-height:56px;padding:0 24px;font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.03em;font-size:1.5rem;line-height:1}
+.btn.plain>.face{min-height:48px;padding:0 16px;font:700 1.125rem/1.3 var(--text);text-transform:none;letter-spacing:0;gap:8px}
+.ico{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.link{color:var(--stylo);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+a.link{display:inline-flex;align-items:center;gap:8px;min-height:48px}
+
+/* header */
+.topin{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:12px;padding-bottom:12px}
+.brand{display:flex;align-items:center;gap:8px}
+.mark{flex:none;display:block;width:40px;height:40px}
+.wordmark{font-size:1.25rem}
+.wordmark span{display:block}
+a.adults-d{display:none}
+.lang{display:inline-block;flex:none;border-radius:999px}
+.lang>.face{border-radius:999px}
+.lang button:first-child{border-radius:999px 0 0 999px}
+.lang button:last-child{border-radius:0 999px 999px 0}
+.lang button:focus-visible{position:relative;z-index:1}
+.lang button{appearance:none;border:0;margin:0;padding:0;width:48px;height:48px;background:transparent;color:var(--encre);font:700 1rem/1 var(--text);cursor:pointer}
+.lang button + button{border-left:2px solid var(--encre)}
+.lang button[aria-checked="true"]{background:var(--jeton)}
+
+/* hero */
+h1{font:400 1.75rem/1.25 var(--text);text-wrap:balance;max-width:24em}
+.sub{margin-top:8px;max-width:34em}
+.sub span{display:inline-block;text-wrap:balance}
+.featured{margin-top:16px;border:3px solid var(--encre);border-radius:24px;background:var(--papier);overflow:hidden}
+.pic{display:block;box-sizing:content-box;aspect-ratio:5/3;background:var(--fond,transparent);overflow:hidden}
+.pic svg{display:block;width:100%;height:100%}
+.pic svg text{font-family:var(--display);font-weight:700}
+.featured>.pic{border-bottom:3px solid var(--encre)}
+.fbody{padding:12px 16px 16px}
+.flabel{font-weight:700;font-size:1rem;line-height:1.5;color:var(--encre-douce)}
+.fname{font-size:1.5rem}
+.fsent{display:none}
+.fbody .btn{margin-top:12px}
+.after{margin-top:16px}
+.adults-m{margin-top:4px}
+
+/* shelves */
+.shelf{margin-top:32px}
+.shelf.first{margin-top:16px}
+h2{font:700 1.5rem/1.25 var(--text)}
+.shead p{max-width:34em;text-wrap:balance}
+.tiles{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+.tile>.face{flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden;height:100%}
+.tile{display:flex;flex-direction:column}
+.tile>.face{flex:1}
+.tile .pic{border-bottom:3px solid var(--encre)}
+.ttext{display:flex;flex-direction:column;gap:4px;padding:8px}
+.tname{font-size:1.125rem;line-height:1.15;overflow-wrap:break-word;hyphens:none}
+.tmark{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.875rem;line-height:1.3;color:var(--encre-douce)}
+.tmark .ico{width:20px;height:20px}
+.snote{margin-top:16px;max-width:34em}
+@media (max-width:374px){ .ttext{padding-left:4px;padding-right:4px} }
+
+/* the mirror-letters figure: level 1, no shadow, one shape used four times */
+.figure{grid-column:span 2;margin-bottom:6px;border:2px solid var(--encre);border-radius:8px;background:var(--creux);padding:16px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.shapes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;gap:8px}
+.shapes div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.shapes svg{display:block;width:48px;height:112px}
+.shapes span{font:400 2rem/1.25 var(--text)}
+.figure figcaption{font-size:1rem;line-height:1.5;color:var(--encre-douce)}
+
+/* adults */
+.adults{margin-top:48px;border-top:3px solid var(--encre);padding-top:32px}
+h3{font:700 1.25rem/1.25 var(--text)}
+.adults h3,.settings h3{margin-top:32px}
+.adults h3:first-child{margin-top:24px}
+.adults p{margin-top:8px;max-width:34em}
+.adults .figure{margin:16px 0 8px;max-width:34em}
+.adults code{font:inherit;font-weight:700}
+.gtable{margin-top:16px;width:100%;max-width:720px;border:2px solid var(--encre);border-radius:8px;border-collapse:separate;border-spacing:0;overflow:hidden;font-size:1.125rem;line-height:1.5}
+.gtable caption{text-align:left;font-weight:700;padding-bottom:8px}
+.gtable th{background:var(--creux);text-align:left;font-weight:700;padding:8px 12px;border-bottom:2px solid var(--encre)}
+.gtable td{padding:8px 12px;border-bottom:2px solid var(--encre);vertical-align:top}
+.gtable tr:last-child td{border-bottom:0}
+.gtable td:first-child{font-weight:700}
+.gtable td:first-child,.gtable td:last-child,.gtable th{white-space:nowrap}
+.brow{display:flex;flex-direction:column;gap:12px;margin-top:16px;max-width:34em}
+.settings{margin-top:32px;border:2px solid var(--encre);border-radius:8px;background:var(--creux);padding:16px}
+.settings h3{margin-top:0}
+.settings .btn{margin-top:12px}
+footer{margin-top:48px;border-top:2px solid var(--encre);padding-top:24px;padding-bottom:48px}
+footer p{max-width:34em}
+footer p + p{margin-top:8px}
+footer .btn{margin-top:16px}
+@media (max-width:599px){
+  .gtable thead{display:none}
+  .gtable caption{display:block;padding:8px 12px;background:var(--creux);border-bottom:2px solid var(--encre)}
+  .gtable,.gtable tbody,.gtable tr,.gtable td{display:block}
+  .gtable tr{padding:8px 12px;border-bottom:2px solid var(--encre)}
+  .gtable tr:last-child{border-bottom:0}
+  .gtable td{padding:0;border:0}
+  .gtable td:last-child{color:var(--encre-douce)}
+}
+
+@media (min-width:600px){
+  .wrap{padding-inline:24px}
+  .topin{padding-top:16px;padding-bottom:16px;gap:24px}
+  .mark{width:48px;height:48px}
+  .brand{gap:12px}
+  .wordmark{font-size:1.5rem}
+  .wordmark span{display:inline}
+  h1{font-size:2.5rem;line-height:1.2}
+  h2{font-size:1.75rem}
+  h3{font-size:1.375rem}
+  /* the featured frame lies on its side: picture, then words and button */
+  .featured{margin-top:24px;display:grid;grid-template-columns:minmax(0,55%) minmax(0,1fr)}
+  .featured>.pic{border-bottom:0;border-right:3px solid var(--encre)}
+  .fbody{display:flex;flex-direction:column;padding:16px}
+  .fbody .btn{margin-top:auto}
+  .after{margin-top:24px}
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 16px;margin-top:16px}
+  .shelf.first{margin-top:24px}
+  .brow{flex-direction:row;flex-wrap:wrap;gap:16px}
+}
+@media (min-width:768px){
+  .fname{font-size:2rem}
+  .tname{font-size:1.25rem}
+  .btn>.face{font-size:1.75rem;min-height:64px}
+  .btn.plain>.face{font-size:1.125rem;min-height:48px}
+  .shead{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 24px}
+}
+@media (min-width:1024px){
+  .wrap{padding-inline:32px}
+  a.adults-d{display:inline-flex;margin-left:auto;font-size:1.125rem}
+  .adults-m{display:none}
+  .featured{grid-template-columns:403px minmax(0,1fr)}
+  .fbody{padding:16px 24px}
+  .fsent{display:block;margin-top:8px;max-width:34em}
+  .fbody .btn{align-self:flex-start;width:352px;max-width:100%}
+  .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .adults .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:64px;align-items:start}
+}
+@media (min-width:1280px){
+  h1{font-size:3.5rem;line-height:1.15;max-width:none}
+  .sub{font-size:1.375rem;line-height:1.4;margin-top:8px;max-width:none}
+  .tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
+  /* words in the middle, the gold button at their right */
+  .fbody{display:grid;grid-template-columns:minmax(0,1fr) 240px;column-gap:32px;align-items:center;padding:16px 32px 16px 24px}
+  .fbody .btn{margin-top:0;width:auto;align-self:center}
+}
+
+/* the skip link: first stop of the Tab order, shown only while it has focus */
+.skip{position:absolute;left:16px;top:-64px;z-index:10;display:inline-flex;align-items:center;min-height:48px;padding:0 16px;background:var(--papier);border:3px solid var(--encre);border-radius:8px;color:var(--stylo);font-weight:700}
+.skip:focus{top:8px;outline:3px solid var(--stylo);outline-offset:3px;box-shadow:0 0 0 3px var(--papier)}
+/* a best score or a count of solved puzzles under a tile's name, only once there is one */
+.tprog{font-size:1rem;line-height:1.5}
+.tprog[hidden],[hidden]{display:none !important}
+.status{margin-top:12px;font-weight:700;min-height:1.5em}
+.fine{font-size:1rem;line-height:1.5;color:var(--encre-douce)}
+noscript p{margin-top:16px;font-weight:700}
+
+@media (prefers-contrast:more){
+  :root{--encre-douce:#0a0e1e;--creux:#fff4dc}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}
