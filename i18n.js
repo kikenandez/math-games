@@ -3,12 +3,88 @@
   const params = new URLSearchParams(window.location.search);
   const requested = params.get('lang');
   const stored = localStorage.getItem('mathArcadeLang');
-  const lang = supported.includes(requested) ? requested : (supported.includes(stored) ? stored : 'en');
+  const chosen = localStorage.getItem('mathArcadeLangChosen') === '1';
+
+  // First language in the browser's own list that the arcade speaks.
+  // "fr-CA" and "fr-BE" count as French.
+  function browserLang() {
+    const nav = window.navigator || {};
+    const list = nav.languages && nav.languages.length ? nav.languages : [nav.language];
+    for (const tag of list) {
+      const code = String(tag || '').toLowerCase().split('-')[0];
+      if (supported.includes(code)) return code;
+    }
+    return null;
+  }
+
+  // Order: a ?lang= link, then a language the player picked, then the browser's
+  // language, then English. English used to be stored on every first visit, so a
+  // stored 'en' only counts as a pick when the switcher (or a link) set it.
+  let lang;
+  if (supported.includes(requested)) {
+    lang = requested;
+    localStorage.setItem('mathArcadeLangChosen', '1');
+  } else if (supported.includes(stored) && (chosen || stored !== 'en')) {
+    lang = stored;
+  } else {
+    lang = browserLang() || 'en';
+  }
   localStorage.setItem('mathArcadeLang', lang);
   document.documentElement.lang = lang;
 
   const map = {
     fr: {
+      // --- Labels that were still English (Dec 2026 pass) ---
+      // Hub
+      'arrows': 'flèches', 'tap': 'toucher', 'letters': 'lettres', 'memory': 'mémoire',
+      'Find b': 'Trouve b',
+      'WHACK <tspan fill="#ffd24d">PRIMES</tspan>': 'TAPEZ <tspan fill="#ffd24d">PREMIERS</tspan>',
+      'Save data tools': 'Outils de sauvegarde',
+      'Sound on': 'Son activé', 'Sound off': 'Son coupé',
+      // Hub progress strip
+      'New': 'Nouveau', 'Played': 'Commencé', 'Mastered': 'Maîtrisé', 'Runs': 'Parties',
+      'Last': 'Joué', 'Not played': 'jamais', 'Today': 'aujourd’hui', 'Yesterday': 'hier',
+      // Game-over titles. The two-colour markup is part of the key.
+      '<span class="acc">GAME</span> OVER': '<span class="acc">FIN</span> DE PARTIE',
+      '<span class="math">GAME</span> <span class="inv">OVER</span>': '<span class="math">FIN</span> <span class="inv">DE PARTIE</span>',
+      '<span class="num">GAME</span> <span class="fall">OVER</span>': '<span class="num">FIN</span> <span class="fall">DE PARTIE</span>',
+      '<span class="acc">SHIP</span> LOST': '<span class="acc">VAISSEAU</span> PERDU',
+      '<span class="acc">BASE</span> FALLEN': '<span class="acc">BASE</span> TOMBÉE',
+      '<span class="acc">CITIES</span> <span class="acc2">LOST</span>': '<span class="acc">VILLES</span> <span class="acc2">PERDUES</span>',
+      'CROAK!': 'COÂ\u00a0!',
+      // Game-over reason lines
+      'game over': 'partie terminée',
+      'all hands down': 'tout l’équipage est perdu',
+      'the pyramid wins this round': 'la pyramide gagne cette manche',
+      'the formation breached the defense line': 'la formation a percé la ligne de défense',
+      'the conveyor won this round': 'le convoyeur a gagné cette manche',
+      'the meteor swarm got through': 'l’essaim de météores est passé',
+      'the boxes won this round': 'les caisses ont gagné cette manche',
+      'SLITHER AGAIN': 'RAMPEZ ENCORE',
+      // In play
+      'FIRE': 'FEU', 'SPACE': 'ESPACE', 'Space': 'Espace',
+      'ZAP!': 'ZAP\u00a0!',
+      'FINISH': 'ARRIVÉE',
+      'TOP': 'HAUT', 'MID': 'MIL', 'BOT': 'BAS',
+      '🎯 SHOOT': '🎯 TIRE', '🛟 SAVE': '🛟 SAUVE', 'SHOOT': 'TIRE', 'SAVE': 'SAUVE',
+      'these parachute troopers — zap them': 'ces parachutistes — abats-les',
+      'these helicopters — zap them': 'ces hélicoptères — abats-les',
+      'these parachute troopers & helicopters — zap them': 'ces parachutistes et hélicoptères — abats-les',
+      'these helicopters & parachute troopers — zap them': 'ces hélicoptères et parachutistes — abats-les',
+      'let these land & reach the truck': 'laisse-les atterrir et rejoindre le camion',
+      // Settings and small labels
+      'Snake speed': 'Vitesse du serpent', 'Walls': 'Murs',
+      'Sunset': 'Couchant', 'Noon': 'Midi', 'Dusk': 'Soir',
+      'Red': 'Rouge', 'Teal': 'Turquoise', 'Yellow': 'Jaune', 'Blue': 'Bleu',
+      'Hive theme': 'Thème de la ruche', 'HONEY': 'MIEL', 'MEADOW': 'PRAIRIE',
+      'Motion': 'Mouvement', 'FULL': 'COMPLET',
+      'Strikes left': 'Erreurs restantes', 'Misses left': 'Erreurs restantes',
+      'Hear the letter': 'Écouter la lettre',
+      // Letter games' result cards
+      'RT': 'TR',
+      'Look-alike mix-ups': 'Confusions de sosies',
+      'Order mix-ups': 'Confusions d’ordre',
+      'Wrong taps that were a mirror letter — b↔d, p↔q. RT is the median time to spot the target (reading speed). Fewer mix-ups is sharper.': 'Mauvaises tapes sur une lettre miroir — b↔d, p↔q. TR est le temps médian pour repérer la cible (vitesse de lecture). Moins de confusions = plus précis.',
       "NEW BEST!": "NOUVEAU RECORD !",
       "Bonus bubble": "Bulle bonus", "Next wave": "Vague suivante", "Meadow": "Prairie",
       "sets starting gold & base HP": "définit l’or de départ et les PV de base",
@@ -54,7 +130,7 @@
       "Watch the bee buzz a trail of letters across the honeycomb, then tap them back in order on the keypad. Each letter has its own buzz; the trail grows every round. A playful memory + b/d/p/q drill.": "Regardez l’abeille tracer un chemin de lettres sur le rayon de miel, puis retapez-les dans l’ordre sur le clavier. Chaque lettre a son propre bourdonnement ; le chemin s’allonge à chaque manche. Un exercice ludique de mémoire et de b/d/p/q.",
       'Math Arcade · Hub': 'Math Arcade · Accueil',
       'Ammo': 'Munitions',
-      'A handcrafted collection of browser-native math arcade games. Cartoon aliens, friendly defenders, falling cargo, and a meteor swarm — all keyboard & mouse, no installs.': 'Une collection artisanale de jeux d’arcade mathématiques jouables dans le navigateur. Aliens cartoon, défenseurs amicaux, cargaison qui tombe et essaim de météores : clavier et souris, sans installation.',
+      'A handcrafted collection of browser-native math and letter arcade games. Aliens, cargo crates, tower routes, rescue trucks, memory trails, and meteor swarms — playable in your browser with no installs.': 'Une collection artisanale de jeux d’arcade de maths et de lettres, jouables dans le navigateur. Aliens, caisses de cargaison, parcours de tours, camions de secours, pistes de mémoire et essaims de météores\u00a0: rien à installer.',
       'click a card to': 'cliquez sur une carte pour',
       'everything runs in your browser': 'tout fonctionne dans votre navigateur',
       '· everything runs in your browser · zero installs · high scores save locally': '· tout fonctionne dans votre navigateur · zéro installation · les meilleurs scores sont sauvegardés localement',
@@ -64,7 +140,7 @@
       'PLAY ▶': 'JOUER ▶',
       "Hot-seat auction": "Enchères entre amis",
       "2-4 players": "2 à 4 joueurs",
-      "Each player gets 20 stars to bid in secret on 10 places — hotels, rides, restaurants, beaches. Build the most attractive holiday resort with pairs, variety and twists of fate. Play hot-seat with friends or against the computer.": "Chaque joueur reçoit 20 étoiles pour miser en secret sur 10 lieux — hôtels, attractions, restaurants, plages. Construisez la station de vacances la plus attirante grâce aux duos, à la variété et aux aléas de la vie. En hot-seat entre amis ou contre l'ordinateur.",
+      "Each player gets 20 stars to bid in secret on 10 places — hotels, rides, restaurants, beaches. Build the most attractive holiday resort with pairs, variety and twists of fate. Play hot-seat with friends or against the computer.": "Chaque joueur reçoit 20 étoiles pour miser en secret sur 10 lieux — hôtels, attractions, restaurants, plages. Construisez la station de vacances la plus attirante grâce aux duos, à la variété et aux aléas de la vie. À tour de rôle sur le même écran, entre amis ou contre l’ordinateur.",
       'SOLVE': 'RÉSOUS',
       'SURVIVE': 'SURVIS',
       'A handcrafted arcade by': 'Une arcade artisanale par',
@@ -271,7 +347,7 @@
       'Paratroopers': 'Parachutistes',
       'TROOPERS': 'CHUTISTES',
       'Visual differentiation': 'Différenciation visuelle',
-      'Defend your turret against falling paratroopers and helicopters. Shoot down only the target letters (**p** vs **q**, **b** vs **d**) while letting the friendly ones escape in the rescue truck!': 'Défendez votre tourelle des parachutistes et hélicoptères. Abattez uniquement les lettres cibles et laissez les amies fuir dans le camion !',
+      'Defend your turret against falling paratroopers and helicopters. Shoot down only the target letters (<b>p</b> vs <b>q</b>, <b>b</b> vs <b>d</b>) while letting the friendly ones escape in the rescue truck!': 'Défendez votre tourelle contre les parachutistes et les hélicoptères. Abattez uniquement les lettres cibles (<b>p</b> ou <b>q</b>, <b>b</b> ou <b>d</b>) et laissez les amies s’échapper dans le camion de secours\u00a0!',
       'visual action training · distinguish letter reversals': 'entraînement visuel d\'action · distinguer les inversions de lettres',
       'Aim and fire your base turret! Helicopters fly across the sky, dropping paratroopers. At each level, you must shoot down <b>only the target letters</b> while letting the friendly ones land safely so they can run into the <b>Rescue Truck</b>!': 'Visez et tirez avec votre tourelle ! Des hélicoptères traversent le ciel, lâchant des parachutistes. À chaque niveau, abattez <b>uniquement les lettres cibles</b> et laissez les amies atterrir pour courir vers le <b>camion de sauvetage</b> !',
       '⚠️ <b>SABOTAGE STACKING:</b> Landing 4 bad paratroopers on either side of the turret will blow you up!': '⚠️ <b>PILE DE SABOTAGE :</b> Si 4 parachutistes ennemis atterrissent de chaque côté de la tourelle, vous explosez !',
@@ -484,6 +560,58 @@
       "Keys — <kbd>click</kbd> destroy · <kbd>0–9</kbd> type · <kbd>↵</kbd> submit · <kbd>⌫</kbd> delete · <kbd>P</kbd> pause": "Touches — <kbd>clic</kbd> détruire · <kbd>0–9</kbd> saisir · <kbd>↵</kbd> valider · <kbd>⌫</kbd> effacer · <kbd>P</kbd> pause"
     },
     es: {
+      // --- Labels that were still English (Dec 2026 pass) ---
+      // Hub
+      'arrows': 'flechas', 'action': 'acción', 'tap': 'tocar', 'letters': 'letras', 'memory': 'memoria',
+      'Find b': 'Busca b',
+      'WHACK <tspan fill="#ffd24d">PRIMES</tspan>': 'GOLPEA <tspan fill="#ffd24d">PRIMOS</tspan>',
+      'Save data tools': 'Herramientas de guardado',
+      'Sound on': 'Sonido activado', 'Sound off': 'Sonido apagado',
+      // Hub progress strip
+      'New': 'Nuevo', 'Played': 'Empezado', 'Mastered': 'Dominado', 'Runs': 'Partidas',
+      'Last': 'Jugado', 'Not played': 'nunca', 'Today': 'hoy', 'Yesterday': 'ayer',
+      // Game-over titles. The two-colour markup is part of the key.
+      '<span class="acc">GAME</span> OVER': '<span class="acc">FIN</span> DE PARTIDA',
+      '<span class="math">GAME</span> <span class="inv">OVER</span>': '<span class="math">FIN</span> <span class="inv">DE PARTIDA</span>',
+      '<span class="num">GAME</span> <span class="fall">OVER</span>': '<span class="num">FIN</span> <span class="fall">DE PARTIDA</span>',
+      '<span class="acc">SHIP</span> LOST': '<span class="acc">NAVE</span> PERDIDA',
+      '<span class="acc">BASE</span> FALLEN': '<span class="acc">BASE</span> CAÍDA',
+      '<span class="acc">CITIES</span> <span class="acc2">LOST</span>': '<span class="acc">CIUDADES</span> <span class="acc2">PERDIDAS</span>',
+      'CROAK!': '¡CROAC!',
+      // Game-over reason lines
+      'game over': 'fin de la partida',
+      'all hands down': 'toda la tripulación ha caído',
+      'the pyramid wins this round': 'la pirámide gana esta ronda',
+      'the formation breached the defense line': 'la formación rompió la línea de defensa',
+      'the conveyor won this round': 'la cinta ganó esta ronda',
+      'the meteor swarm got through': 'el enjambre de meteoros logró pasar',
+      'the boxes won this round': 'las cajas ganaron esta ronda',
+      'SLITHER AGAIN': 'REPTAR OTRA VEZ',
+      'collision!': '¡colisión!',
+      // In play
+      'FIRE': 'FUEGO', 'SPACE': 'ESPACIO', 'Space': 'Espacio',
+      'ZAP!': '¡ZAP!',
+      'FINISH': 'META',
+      'TOP': 'SUP', 'MID': 'CEN', 'BOT': 'INF',
+      '🎯 SHOOT': '🎯 DISPARA', '🛟 SAVE': '🛟 SALVA', 'SHOOT': 'DISPARA', 'SAVE': 'SALVA',
+      'these parachute troopers — zap them': 'a estos paracaidistas — derríbalos',
+      'these helicopters — zap them': 'a estos helicópteros — derríbalos',
+      'these parachute troopers & helicopters — zap them': 'a estos paracaidistas y helicópteros — derríbalos',
+      'these helicopters & parachute troopers — zap them': 'a estos helicópteros y paracaidistas — derríbalos',
+      'let these land & reach the truck': 'deja que aterricen y lleguen al camión',
+      // Settings and small labels
+      'Snake speed': 'Velocidad de la serpiente', 'Walls': 'Paredes',
+      'Sunset': 'Atardecer', 'Noon': 'Mediodía', 'Dusk': 'Anochecer',
+      'Red': 'Rojo', 'Teal': 'Turquesa', 'Yellow': 'Amarillo', 'Blue': 'Azul',
+      'Hive theme': 'Tema de la colmena', 'HONEY': 'MIEL', 'MEADOW': 'PRADERA',
+      'Motion': 'Movimiento', 'FULL': 'COMPLETO', 'FUN': 'ALEGRE',
+      'Strikes left': 'Fallos restantes', 'Misses left': 'Fallos restantes',
+      'Hear the letter': 'Escuchar la letra',
+      // Letter games' result cards
+      'RT': 'TR',
+      'Look-alike mix-ups': 'Confusiones de parecidas',
+      'Order mix-ups': 'Confusiones de orden',
+      'Wrong taps that were a mirror letter — b↔d, p↔q. RT is the median time to spot the target (reading speed). Fewer mix-ups is sharper.': 'Toques erróneos en una letra espejo — b↔d, p↔q. TR es el tiempo mediano para encontrar el objetivo (velocidad de lectura). Menos confusiones = más precisión.',
       "NEW BEST!": "¡NUEVO RÉCORD!",
       "Bonus bubble": "Burbuja bonus", "Next wave": "Siguiente oleada", "Meadow": "Pradera",
       "sets starting gold & base HP": "define el oro inicial y los PV base",
@@ -529,7 +657,7 @@
       "Watch the bee buzz a trail of letters across the honeycomb, then tap them back in order on the keypad. Each letter has its own buzz; the trail grows every round. A playful memory + b/d/p/q drill.": "Observa a la abeja trazar un camino de letras por el panal y luego tócalas en orden en el teclado. Cada letra tiene su propio zumbido; el camino crece en cada ronda. Un divertido ejercicio de memoria y de b/d/p/q.",
       'Math Arcade · Hub': 'Math Arcade · Inicio',
       'Ammo': 'Munición',
-      'A handcrafted collection of browser-native math arcade games. Cartoon aliens, friendly defenders, falling cargo, and a meteor swarm — all keyboard & mouse, no installs.': 'Una colección artesanal de juegos arcade de matemáticas para el navegador. Aliens de dibujos, defensores amistosos, carga que cae y una lluvia de meteoritos: teclado y ratón, sin instalar nada.',
+      'A handcrafted collection of browser-native math and letter arcade games. Aliens, cargo crates, tower routes, rescue trucks, memory trails, and meteor swarms — playable in your browser with no installs.': 'Una colección artesanal de juegos arcade de matemáticas y letras para el navegador. Aliens, cajas de carga, rutas de torres, camiones de rescate, rastros de memoria y enjambres de meteoros: sin instalar nada.',
       'click a card to': 'haz clic en una tarjeta para',
       'everything runs in your browser': 'todo funciona en tu navegador',
       '· everything runs in your browser · zero installs · high scores save locally': '· todo funciona en tu navegador · cero instalaciones · las mejores puntuaciones se guardan localmente',
@@ -746,7 +874,7 @@
       'Paratroopers': 'Paracaidistas',
       'TROOPERS': 'CAIDISTAS',
       'Visual differentiation': 'Diferenciación visual',
-      'Defend your turret against falling paratroopers and helicopters. Shoot down only the target letters (**p** vs **q**, **b** vs **d**) while letting the friendly ones escape in the rescue truck!': 'Defiende tu torreta de paracaidistas y helicópteros. ¡Derriba solo las letras objetivo y deja que las aliadas escapen en el camión de rescate!',
+      'Defend your turret against falling paratroopers and helicopters. Shoot down only the target letters (<b>p</b> vs <b>q</b>, <b>b</b> vs <b>d</b>) while letting the friendly ones escape in the rescue truck!': 'Defiende tu torreta de paracaidistas y helicópteros. ¡Derriba solo las letras objetivo (<b>p</b> o <b>q</b>, <b>b</b> o <b>d</b>) y deja que las aliadas escapen en el camión de rescate!',
       'visual action training · distinguish letter reversals': 'entrenamiento visual de acción · distinguir inversiones de letras',
       'Aim and fire your base turret! Helicopters fly across the sky, dropping paratroopers. At each level, you must shoot down <b>only the target letters</b> while letting the friendly ones land safely so they can run into the <b>Rescue Truck</b>!': '¡Apunta y dispara tu torreta! Helicópteros cruzan el cielo soltando paracaidistas. En cada nivel debes derribar <b>solo las letras objetivo</b>, ¡dejando que las aliadas aterricen a salvo y corran al <b>camión de rescate</b>!',
       '⚠️ <b>SABOTAGE STACKING:</b> Landing 4 bad paratroopers on either side of the turret will blow you up!': '⚠️ <b>PILAS DE SABOTAJE:</b> ¡Si 4 paracaidistas enemigos aterrizan a cualquier lado de la torreta explotarás!',
@@ -1224,6 +1352,26 @@
     match = value.match(/^level (\d+) clear$/);
     if (match) return lang === 'fr' ? `niveau ${match[1]} réussi` : `nivel ${match[1]} superado`;
 
+    match = value.match(/^(\d+)\/(\d+) EATEN$/);
+    if (match) return lang === 'fr' ? `${match[1]}/${match[2]} MANGÉS` : `${match[1]}/${match[2]} COMIDOS`;
+
+    match = value.match(/^(\d+) days ago$/);
+    if (match) return lang === 'fr' ? `il y a ${match[1]} jours` : `hace ${match[1]} días`;
+
+    match = value.match(/^Clue (\d+)$/);
+    if (match) return lang === 'fr' ? `Indice ${match[1]}` : `Pista ${match[1]}`;
+
+    match = value.match(/^Level (\d+)( ✓)?$/);
+    if (match) return (lang === 'fr' ? `Niveau ${match[1]}` : `Nivel ${match[1]}`) + (match[2] || '');
+
+    // English shows the was/saw pair; each language gets a reversal of its own.
+    match = value.match(/^Rounds with the right letters in the wrong order — the was↔saw sequencing signature\. (\d+) letters held at best\. Lower is steadier\.$/);
+    if (match) {
+      return lang === 'fr'
+        ? `Manches avec les bonnes lettres dans le mauvais ordre — l’inversion du type nos↔son. ${match[1]} lettres retenues au mieux. Moins = plus régulier.`
+        : `Rondas con las letras correctas en el orden equivocado — la inversión del tipo sol↔los. ${match[1]} letras retenidas como máximo. Menos = más constante.`;
+    }
+
     match = value.match(/^Not quite — check (.+)\.$/);
     if (match) return lang === 'fr' ? `Pas tout à fait — vérifiez ${match[1]}.` : `Casi — revisa ${match[1]}.`;
 
@@ -1312,6 +1460,7 @@
       btn.className = code === lang ? 'active' : '';
       btn.addEventListener('click', () => {
         localStorage.setItem('mathArcadeLang', code);
+        localStorage.setItem('mathArcadeLangChosen', '1');
         const url = new URL(window.location.href);
         if (code === 'en') url.searchParams.delete('lang');
         else url.searchParams.set('lang', code);

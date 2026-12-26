@@ -1596,11 +1596,7 @@
 <script>
   // Studio84 CTA — localized using the same language source the arcade already uses.
   (function () {
-    var supported = ['en', 'fr', 'es'];
-    var req = new URLSearchParams(location.search).get('lang');
-    var stored = localStorage.getItem('mathArcadeLang');
-    var lang = supported.indexOf(req) > -1 ? req
-             : (supported.indexOf(stored) > -1 ? stored : 'en');
+    var lang = (window.MathArcadeI18n && window.MathArcadeI18n.lang) || 'en';
     var t = {
       en: 'More learning resources at Studio84 \u2192',
       fr: 'Plus de ressources p\u00e9dagogiques sur Studio84 \u2192',

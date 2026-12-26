@@ -41,7 +41,7 @@ Open `index.html` in a browser. Everything runs client-side — no server needed
 
 ## Languages
 
-The arcade supports English, French, and Spanish. Use the language switcher in the bottom-right corner, or open the site with `?lang=fr` or `?lang=es`.
+The arcade supports English, French, and Spanish. It opens in the browser's language when that is one of the three, and in English otherwise. The language switcher in the bottom-right corner, or a link ending in `?lang=fr`, `?lang=es` or `?lang=en`, overrides that and is remembered.
 
 ## Design
 

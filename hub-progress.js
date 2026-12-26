@@ -32,7 +32,9 @@
     if (days === 0) return 'Today';
     if (days === 1) return 'Yesterday';
     if (days > 1 && days < 7) return days + ' days ago';
-    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    // Dates follow the arcade's language, not the browser's.
+    const locale = (window.MathArcadeI18n && window.MathArcadeI18n.lang) || undefined;
+    return date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
   }
 
   function gameProgress(game) {
@@ -61,8 +63,18 @@
     return item;
   }
 
+  // i18n.js adds ?lang= to every card link in French and Spanish, so match the
+  // card on its path alone.
+  function findCard(url) {
+    const cards = document.querySelectorAll('a.card[href]');
+    for (const card of cards) {
+      if (card.getAttribute('href').split('?')[0] === url) return card;
+    }
+    return null;
+  }
+
   function renderCard(game) {
-    const card = document.querySelector('.card[href="' + game.url + '"]');
+    const card = findCard(game.url);
     if (!card) return;
 
     const progress = gameProgress(game);
