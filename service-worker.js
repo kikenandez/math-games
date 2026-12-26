@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-arcade-static-v5';
+const CACHE_NAME = 'math-arcade-static-v6';
 
 const STATIC_ASSETS = [
   './',
@@ -13,10 +13,12 @@ const STATIC_ASSETS = [
   './games-registry.js',
   './hub-progress.js',
   './i18n.js',
+  './i18n-legacy.js',
   './pwa.js',
   './report.js',
   './save-data.js',
   './storage.js',
+  './strings.js',
   './manifest.webmanifest',
   './balancescale-html5/index.html',
   './balancescale-html5/game.js',
@@ -78,7 +80,9 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    // The pages are static files: a query string such as ?lang=fr never changes what is served, so a page
+    // opened with one is answered from the same cached file (and still opens offline).
+    caches.match(request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((response) => {
         const copy = response.clone();

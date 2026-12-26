@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyed strings test page</title>
+</head>
+<body>
+<!-- Not part of the site. lang.js opens it to check that keyed elements show the table's text in the three
+     languages while the legacy English-keyed walker runs on the same page. -->
+<h1 data-k="h1">Joue avec les nombres et avec b, d, p, q</h1>
+<p data-k="sub">17 jeux gratuits, de 6 à 99 ans et plus. Sans compte et sans publicité.</p>
+<a href="#" data-k="adults">Pour accompagner un joueur</a>
+<button type="button" data-k="play" data-k-attr="title:playaria">Jouer</button>
+<p data-k="mark">Sur ordinateur</p>
+<p data-k="settings">Réglages</p>
+<!-- "Settings" and "PLAY" are keys of the legacy dictionary: the walker must translate this one and not the keyed ones. -->
+<p id="legacy">Settings</p>
+<script src="../../i18n.js"></script>
+<script src="../../strings.js"></script>
+<script src="../../i18n-legacy.js"></script>
+</body>
+</html>

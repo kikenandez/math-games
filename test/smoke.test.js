@@ -95,7 +95,7 @@ test('project JavaScript files pass syntax check', () => {
 });
 
 // Runs i18n.js with just enough of a browser around it to read which language it picks.
-function loadI18n({ search = '', stored = {}, languages = ['en-US'] } = {}) {
+function loadI18n({ search = '', stored = {}, languages = ['en-US'], legacy = true, strings = false } = {}) {
   const store = { ...stored };
   const localStorage = {
     getItem: (key) => (key in store ? store[key] : null),
@@ -107,8 +107,10 @@ function loadI18n({ search = '', stored = {}, languages = ['en-US'] } = {}) {
     localStorage
   };
   const document = { documentElement: {}, addEventListener() {} };
-  vm.runInNewContext(read('i18n.js'), { window, document, localStorage, URLSearchParams, URL });
-  return { lang: window.MathArcadeI18n.lang, t: window.MathArcadeI18n.t, store, htmlLang: document.documentElement.lang };
+  const context = vm.createContext({ window, document, localStorage, URLSearchParams, URL });
+  vm.runInContext(read('i18n.js'), context);
+  if (legacy) vm.runInContext(read('i18n-legacy.js'), context);
+  return { lang: window.MathArcadeI18n.lang, t: window.MathArcadeI18n.t, i18n: window.MathArcadeI18n, window, store, htmlLang: document.documentElement.lang };
 }
 
 test('language follows a link, then a pick, then the browser, then English', () => {
@@ -168,4 +170,104 @@ test('game-over titles and hub labels have French and Spanish text', () => {
     assert.notEqual(t(lead), lead, `${lang} translates the hub intro`);
     assert.notEqual(t(paratroopers), paratroopers, `${lang} translates the Paratroopers card`);
   }
+});
+
+// ---- Keyed strings (strings.js) ----
+
+function loadStrings() {
+  const window = {};
+  vm.runInNewContext(read('strings.js'), { window });
+  return window.MathArcadeStrings;
+}
+
+// Strings addressed to adults, where neither "tu" nor "vous" is used. Everything else speaks to a player.
+const ADULT_KEYS = /^(desc|adults|saves\.|loglink|lic|maker|support|newwin|log\.)/;
+
+test('every keyed string exists in French, English and Spanish', () => {
+  const table = loadStrings();
+  const keys = Object.keys(table);
+  assert.ok(keys.length >= 90, 'the table holds the hub and chrome strings');
+  for (const key of keys) {
+    for (const lang of ['fr', 'en', 'es']) {
+      assert.equal(typeof table[key][lang], 'string', key + ' has ' + lang);
+      assert.ok(table[key][lang].trim().length > 0, key + ' is not empty in ' + lang);
+    }
+    assert.deepEqual(Object.keys(table[key]).sort(), ['en', 'es', 'fr'], key + ' has the three languages only');
+  }
+});
+
+test('keyed strings follow each language\'s typography and the voice rules', () => {
+  const table = loadStrings();
+  const problems = [];
+  const bad = (key, lang, why) => problems.push(key + ' [' + lang + '] ' + why);
+  for (const key of Object.keys(table)) {
+    const { fr, en, es } = table[key];
+    // French: a no-break space before a colon, a narrow one before ; ! ?, and inside « ».
+    if (/[^\u00a0]:(?!\/\/)/.test(fr.replace(/\{[a-z]+\}/g, 'x'))) bad(key, 'fr', 'colon without U+00A0');
+    if (/[^\u202f][;!?]/.test(fr)) bad(key, 'fr', '; ! ? without U+202F');
+    if (/«[^\u00a0]|[^\u00a0]»/.test(fr)) bad(key, 'fr', '« » without U+00A0');
+    if (/['"]/.test(fr)) bad(key, 'fr', 'straight apostrophe or quote');
+    // Spanish: opening marks.
+    if ((es.match(/¡/g) || []).length !== (es.match(/!/g) || []).length) bad(key, 'es', '¡ and ! do not match');
+    if ((es.match(/¿/g) || []).length !== (es.match(/\?/g) || []).length) bad(key, 'es', '¿ and ? do not match');
+    if (/['"]/.test(en)) bad(key, 'en', 'straight quote');
+    for (const [lang, text] of [['fr', fr], ['en', en], ['es', es]]) {
+      if (/[▶◀→←♥✓⚙★·—]|\p{Extended_Pictographic}/u.test(text)) bad(key, lang, 'arrow, symbol, middle dot, em dash or emoji');
+      if (/\d\u202f\d/.test(text)) bad(key, lang, 'narrow space inside a number');
+    }
+    if (ADULT_KEYS.test(key)) {
+      if (/\b(tu|te|ton|ta|tes|toi|vous|votre|vos)\b/i.test(fr)) bad(key, 'fr', 'an address form in an adults\' string');
+    } else {
+      if (/\b(vous|votre|vos)\b/i.test(fr) || /\b(?!chez\b|assez\b|nez\b)\p{L}+ez\b/iu.test(fr)) bad(key, 'fr', 'vous form');
+      if (/\b(erreurs?|raté\p{L}*|faux|manqu\p{L}*|mal|trop de)\b/iu.test(fr)) bad(key, 'fr', 'marks the player');
+      if (/\b(miss|missed|misses|wrong|wrongly|too many)\b/i.test(en)) bad(key, 'en', 'marks the player');
+      if (/\b(fallos?|mal|demasiad\p{L}*)\b/iu.test(es)) bad(key, 'es', 'marks the player');
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test('numbers, seconds and dates follow each language', () => {
+  const at = (lang) => loadI18n({ search: '?lang=' + lang, legacy: false }).i18n;
+  const today = '2026-02-16T12:00:00';
+  const cases = {
+    fr: ['1\u00a0280', '11\u00a0111', '0,9\u00a0s', 'le\u00a014\u00a0févr.', 'hier', 'aujourd\u2019hui'],
+    en: ['1,280', '11,111', '0.9\u00a0s', '14\u00a0Feb', 'yesterday', 'today'],
+    es: ['1280', '11\u00a0111', '0,9\u00a0s', 'el\u00a014\u00a0feb', 'ayer', 'hoy']
+  };
+  for (const lang of ['fr', 'en', 'es']) {
+    const i = at(lang);
+    const got = [i.num(1280), i.num(11111), i.seconds(0.9), i.date('2026-02-14T09:00:00', today), i.date('2026-02-15T23:00:00', today), i.date('2026-02-16T01:00:00', today)];
+    assert.deepEqual(got, cases[lang], lang);
+  }
+});
+
+test('a keyed lookup returns the active language and fills placeholders', () => {
+  for (const lang of ['fr', 'en', 'es']) {
+    const { i18n, window } = loadI18n({ search: '?lang=' + lang, legacy: false });
+    window.MathArcadeStrings = loadStrings();
+    assert.equal(i18n.s('play'), { fr: 'Jouer', en: 'Play', es: 'Jugar' }[lang]);
+    assert.equal(i18n.s('best', { n: i18n.num(1280) }), { fr: 'Record\u00a0: 1\u00a0280', en: 'Best: 1,280', es: 'Récord: 1280' }[lang]);
+    assert.equal(i18n.s('no.such.key'), 'no.such.key');
+  }
+});
+
+test('no legacy translation equals a different English key', () => {
+  // The legacy walker applies a reverse map even in English, so such a translation would rewrite English text.
+  const source = read('i18n-legacy.js');
+  const map = vm.runInNewContext('(' + source.match(/const map = (\{[\s\S]*?\n  \});\n/)[1] + ')');
+  const english = new Set();
+  for (const lang of Object.keys(map)) for (const key of Object.keys(map[lang])) english.add(key);
+  const clashes = [];
+  for (const lang of Object.keys(map)) for (const key of Object.keys(map[lang])) {
+    const value = map[lang][key];
+    if (value !== key && english.has(value)) clashes.push(lang + ': ' + key + ' -> ' + value);
+  }
+  assert.deepEqual(clashes, []);
+});
+
+test('the legacy walker leaves keyed elements alone', () => {
+  const source = read('i18n-legacy.js');
+  assert.match(source, /hasAttribute\('data-k'\) \|\| el\.hasAttribute\('data-k-attr'\)/);
+  assert.match(read('index.html'), /<script src="i18n\.js"><\/script>\s*<script src="i18n-legacy\.js"><\/script>/);
 });
