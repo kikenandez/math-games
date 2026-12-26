@@ -5,9 +5,11 @@
 //   - MathArcadeMotion.shake   multiplier games apply to canvas screen shake
 //                              (1 normally, 0.25 when the player asks the
 //                              system for reduced motion)
-//   - HUD values bump when they go up and shudder when they go down
-//   - a new best score gets a tag and one burst of confetti on the
-//     game-over card
+//   - a HUD value pops once when it changes, up or down alike
+//   - the dim behind a card fades in when the card follows an event in play;
+//     the card itself never moves
+//   - beating a stored best above 0 puts a tag on the game-over card and
+//     one burst of confetti behind it
 (function () {
   const media = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const motion = { reduced: !!(media && media.matches), shake: 1 };
@@ -36,10 +38,10 @@
     return TICKING.test(el.id + ' ' + el.className + ' ' + (badge ? badge.className : ''));
   }
 
-  function replay(el, cls) {
-    el.classList.remove('arcade-bump', 'arcade-hit');
+  function pop(el) {
+    el.classList.remove('arcade-bump');
     void el.offsetWidth; // restart the animation
-    el.classList.add(cls);
+    el.classList.add('arcade-bump');
   }
 
   function onHudChange(el) {
@@ -52,7 +54,7 @@
     // A value that changes many times a second is draining, not reacting.
     if (performance.now() - prev.at < 180) return;
     if (motion.reduced) return;
-    replay(el, now > prev.value ? 'arcade-bump' : 'arcade-hit');
+    pop(el);
   }
 
   function watchHud() {
@@ -75,7 +77,8 @@
   // --- New best --------------------------------------------------------------
   // Games store their best score in localStorage under a key containing "best".
   // Snapshot those when a run starts (the overlay hides) and compare when the
-  // game-over card appears, so a tie or a first zero never celebrates.
+  // game-over card appears. Only a stored best above 0 can be beaten: a first
+  // run, or a tie, ends without a celebration.
   let bestAtStart = null;
 
   function readBests() {
@@ -94,45 +97,71 @@
   function beatBest() {
     if (!bestAtStart) return false;
     const now = readBests();
-    return Object.keys(now).some((key) => now[key] > (bestAtStart[key] || 0));
+    return Object.keys(now).some((key) => bestAtStart[key] > 0 && now[key] > bestAtStart[key]);
   }
 
   const CONFETTI = ['#ffd24d', '#ff5c7c', '#5cd97a', '#7ad1ff', '#ff8a3d', '#fff4dc'];
 
-  function confetti() {
-    if (motion.reduced) return;
+  const DIM_MS = 200;
+  const BURST_MS = 1300;
+
+  // The burst starts when the dim has finished fading and is the overlay's
+  // first child, so every piece is drawn above the dim and under the card.
+  function confetti(overlay) {
+    if (motion.reduced || !overlay || overlay.classList.contains('hidden')) return;
     const box = document.createElement('div');
     box.className = 'arcade-confetti';
     box.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 46; i++) {
       const piece = document.createElement('i');
       const angle = Math.random() * Math.PI * 2;
-      const reach = 120 + Math.random() * 300;
+      const reach = 200 + Math.random() * 320;
       piece.style.setProperty('--dx', Math.round(Math.cos(angle) * reach) + 'px');
       piece.style.setProperty('--dy', Math.round(Math.sin(angle) * reach * 0.7 - 140) + 'px');
       piece.style.setProperty('--spin', Math.round((Math.random() - 0.5) * 1080) + 'deg');
       piece.style.background = CONFETTI[i % CONFETTI.length];
-      piece.style.animationDelay = Math.round(Math.random() * 140) + 'ms';
+      piece.style.animationDelay = Math.round(Math.random() * 80) + 'ms';
       if (i % 3 === 0) piece.style.borderRadius = '50%';
       box.appendChild(piece);
     }
-    document.body.appendChild(box);
-    setTimeout(() => box.remove(), 1900);
+    overlay.insertBefore(box, overlay.firstChild);
+    setTimeout(() => box.remove(), BURST_MS);
+  }
+
+  // The tag is written before the card's first frame and does not move.
+  function tagBest(overlay) {
+    const chip = overlay.querySelector('.stat-chip.hi');
+    if (!chip || chip.querySelector('.arcade-best-tag')) return;
+    chip.classList.add('arcade-new-best');
+    const tag = document.createElement('span');
+    tag.className = 'arcade-best-tag';
+    const i18n = window.MathArcadeI18n;
+    tag.textContent = i18n && i18n.t ? i18n.t('NEW BEST!') : 'NEW BEST!';
+    chip.appendChild(tag);
   }
 
   function celebrateBest() {
-    const chip = document.querySelector('.overlay:not(.hidden) .stat-chip.hi');
-    if (chip && !chip.querySelector('.arcade-best-tag')) {
-      chip.classList.add('arcade-new-best');
-      const tag = document.createElement('span');
-      tag.className = 'arcade-best-tag';
-      const i18n = window.MathArcadeI18n;
-      tag.textContent = i18n && i18n.t ? i18n.t('NEW BEST!') : 'NEW BEST!';
-      chip.appendChild(tag);
-    }
-    confetti();
+    const overlay = document.querySelector('.overlay:not(.hidden)');
+    if (!overlay) return;
+    tagBest(overlay);
+    setTimeout(() => confetti(overlay), DIM_MS);
     const audio = window.MathArcadeAudio;
     if (audio && audio.levelClear) setTimeout(() => audio.levelClear(), 450);
+  }
+
+  // --- The dim behind a card -------------------------------------------------
+  // Each game paints its dim as the overlay's own background, so fading the
+  // overlay would fade the card with it. Move that background to a layer of
+  // its own (see arcade-polish.css). An overlay that scrolls keeps its
+  // background, and so has no fade.
+  function splitDims() {
+    document.querySelectorAll('.overlay').forEach((overlay) => {
+      const cs = getComputedStyle(overlay);
+      if (cs.overflowY !== 'visible') return;
+      overlay.style.setProperty('--arcade-dim-color', cs.backgroundColor);
+      overlay.style.setProperty('--arcade-dim-image', cs.backgroundImage);
+      overlay.classList.add('arcade-dim');
+    });
   }
 
   function watchRuns() {
@@ -144,15 +173,18 @@
       wasVisible = visible;
       if (!visible) {
         bestAtStart = readBests();
+        document.documentElement.classList.add('arcade-played');
       } else if (beatBest()) {
         bestAtStart = readBests();
-        // Let the game finish writing its game-over card first.
-        setTimeout(celebrateBest, 60);
+        // The observer runs after the game's own task, so the game-over card
+        // is already written: the tag is there in the card's first frame.
+        celebrateBest();
       }
     });
   }
 
   function init() {
+    splitDims();
     watchHud();
     watchRuns();
   }

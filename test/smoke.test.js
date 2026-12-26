@@ -60,6 +60,18 @@ test('every game page loads the shared chrome scripts in order', () => {
   }
 });
 
+test('shared motion: a card never moves, nothing loops, and losing looks like winning', () => {
+  const css = read('arcade-polish.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const juice = read('arcade-juice.js');
+  assert.ok(!/infinite/.test(css), 'no animation loops in the shared sheet');
+  assert.ok(!/\.card\s*\{[^}]*animation/.test(css), 'no animation on a card');
+  assert.ok(!/\.stat-chip[^{]*\{[^}]*animation/.test(css) && !/\.how \.step[^{]*\{[^}]*animation/.test(css), 'no staggered entrance of chips or steps');
+  assert.ok(!/arcade-hit|arcade-shine|arcade-card-in|arcade-best-glow/.test(css + juice), 'the shine, the card entrance, the glow and the shudder are gone');
+  assert.ok(/@keyframes arcade-bump\s*\{[^}]*transform:\s*scale\(1\.15\)/.test(css), 'one pop for any HUD change');
+  assert.ok(/bestAtStart\[key\] > 0 && now\[key\] > bestAtStart\[key\]/.test(juice), 'only a stored best above 0 can be beaten');
+  assert.ok(/overlay\.insertBefore\(box, overlay\.firstChild\)/.test(juice), 'the burst is drawn under the card');
+});
+
 test('every game page loads the shared polish layer', () => {
   assert.ok(fs.existsSync(path.join(root, 'arcade-polish.css')));
   assert.ok(fs.existsSync(path.join(root, 'arcade-juice.js')));

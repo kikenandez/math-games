@@ -55,3 +55,7 @@ baseline of these checks on `main` is in the pull request that added them.
 ## System style sheet (T4)
 
 `node test/craft/system.js` opens `test/craft/specimen.html` (a test page, not part of the site) at 360, 600, 768, 1024 and 1280 px and compares 25 computed values per width with `DESIGN.md`, recomputes the six contrast pairs, and reads `arcade-system.css` for what it must not contain (gradients, loops, clipped text, colours outside the six tokens, shadows outside the focus ring, spacing off the scale). The step badges of the how-to are a numbered CSS piece, not icons, because an icon file carries no text; they arrive with the card (T12).
+
+## Cards, dim, HUD numbers and new best (T5)
+
+`node test/craft/cards.js [game-folder ...]` plays three games by default (Tape-lettre, Les tours, La grenouille), with and without reduced motion. The served `game.js` gets one extra line that exposes the game's own `gameOver()` and `state`, so a run ends through the game's own code with a chosen score. It checks that a card has the same box in its first frame and later, that only the dim fades (200 ms, opacity), that a HUD number starts the same 340 ms pop up and down, and that the tag and the burst appear only when a stored best above 0 is beaten, the burst under the card.
