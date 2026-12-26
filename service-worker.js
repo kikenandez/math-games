@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-arcade-static-v9';
+const CACHE_NAME = 'math-arcade-static-v10';
 
 const STATIC_ASSETS = [
   './',
@@ -10,6 +10,12 @@ const STATIC_ASSETS = [
   './arcade-polish.css',
   './arcade-system.css',
   './icons.svg',
+  './icons/favicon.svg',
+  './icons/favicon-32.png',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
   './audio.js',
   './game-shell.js',
   './games-registry.js',

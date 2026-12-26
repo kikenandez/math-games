@@ -5,6 +5,8 @@
 window.MathArcadeStrings = {
   'title': { fr: 'Math Arcade\u00a0: 17 jeux de calcul et de lettres, de 6 à 99 ans', en: 'Math Arcade: 17 number and letter games for ages 6 to 99', es: 'Math Arcade: 17 juegos de cálculo y de letras, de 6 a 99 años' },
   'desc': { fr: '17 jeux gratuits pour s’entraîner au calcul mental et aux lettres b, d, p, q. Sans compte et sans publicité. Les scores restent sur l’appareil.', en: '17 free games to practise mental arithmetic and the letters b, d, p, q. No account and no ads. Scores stay on the device.', es: '17 juegos gratis para practicar el cálculo mental y las letras b, d, p, q. Sin registro y sin anuncios. Las puntuaciones se quedan en el dispositivo.' },
+  'og.alt': { fr: 'Le cube Math Arcade et quatre images de jeux\u00a0: la grenouille, le camion, la balance et l’abeille.', en: 'The Math Arcade block and four game pictures: the frog, the truck, the scale and the bee.', es: 'El cubo de Math Arcade y cuatro imágenes de juegos: la rana, el camión, la balanza y la abeja.' },
+  'app.desc': { fr: 'Jeux de calcul et de lettres, de 6 à 99 ans.', en: 'Number and letter games for ages 6 to 99.', es: 'Juegos de cálculo y de letras, de 6 a 99 años.' },
   'skip': { fr: 'Aller aux jeux', en: 'Skip to the games', es: 'Ir a los juegos' },
   'wordmark': { fr: 'Math Arcade', en: 'Math Arcade', es: 'Math Arcade' },
   'adults': { fr: 'Pour accompagner un joueur', en: 'For teachers, carers and families', es: 'Para acompañar a un jugador' },

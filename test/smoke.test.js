@@ -335,3 +335,28 @@ test('the mark and the letters figure are one shape drawn once and used four tim
   assert.equal((hub.match(/data-primary/g) || []).length, 1, 'one gold button');
   assert.match(hub, /<noscript><p[^>]*>Les jeux ont besoin de JavaScript pour fonctionner\.<\/p><\/noscript>/);
 });
+
+test('link preview, icons and manifest are in place', () => {
+  const hub = read('index.html');
+  const table = loadStrings();
+  const attr = (text) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  // A crawler runs no script: the tags carry the French of the table, in the HTML itself.
+  assert.ok(hub.includes('<meta name="description" content="' + attr(table.desc.fr) + '">'));
+  assert.ok(hub.includes('<meta property="og:title" content="' + attr(table.title.fr) + '">'));
+  assert.ok(hub.includes('<meta property="og:description" content="' + attr(table.desc.fr) + '">'));
+  assert.ok(hub.includes('<meta property="og:image:alt" content="' + attr(table['og.alt'].fr) + '">'));
+  assert.match(hub, /<meta property="og:image" content="https:\/\/play\.studio84\.fr\/icons\/og\.png">/);
+  // PNG header: width and height are the two big-endian integers after "IHDR".
+  const size = (file) => { const b = fs.readFileSync(path.join(root, file)); return b.readUInt32BE(16) + 'x' + b.readUInt32BE(20); };
+  assert.equal(size('icons/og.png'), '1200x630');
+  assert.ok(fs.statSync(path.join(root, 'icons/og.png')).size < 300000, 'the preview image is under 300 kB');
+  assert.equal(size('icons/favicon-32.png'), '32x32');
+  assert.equal(size('icons/apple-touch-icon.png'), '180x180');
+  assert.ok(!/<text/.test(read('icons/favicon.svg')), 'no text glyph in the tab icon');
+  const manifest = JSON.parse(read('manifest.webmanifest'));
+  assert.equal(manifest.background_color, '#fff4dc');
+  assert.equal(manifest.description, table['app.desc'].fr);
+  assert.equal(manifest.icons.length, 3);
+  for (const icon of manifest.icons) assert.equal(size(icon.src), icon.sizes, icon.src + ' has its stated size');
+  assert.ok(manifest.icons.some((icon) => icon.purpose === 'maskable'));
+});
