@@ -447,3 +447,28 @@ test('language changes in place only where a page says so, and the chooser is wi
     assert.match(source, /addEventListener\('mathArcadeLang'/, `${game.id} writes its text again when the language changes`);
   }
 });
+
+test('a renamed game has one name everywhere, and keeps its folder, id and storage keys', () => {
+  const table = loadStrings();
+  const games = loadRegistry();
+  assert.equal(games.length, 17);
+  // Tape-lettre: Letter Whack until its card was rebuilt. The first name stays only where a player never reads it.
+  const game = games.find((entry) => entry.id === 'letterwhack');
+  assert.deepEqual({ ...table['name.letterwhack'] }, { fr: 'Tape-lettre', en: 'Letter Tap', es: 'Toca la letra' });
+  assert.equal(game.title, table['name.letterwhack'].en, 'the registry carries the English name');
+  assert.deepEqual([game.url, game.bestKey, game.historyKey, game.lastPlayedKey],
+    ['letterwhack-html5/index.html', 'letterwhack_best', 'dyslexiaScreening.letterwhack', 'mathArcade.lastPlayed.letterwhack'], 'folder and storage keys are unchanged');
+  const old = /Letter Whack|LETTER WHACK|Golpea-letras|GOLPEA-LETRAS/;
+  for (const file of ['index.html', 'strings.js', 'report.js', 'report.html', 'i18n-legacy.js', 'games-registry.js', 'manifest.webmanifest', 'letterwhack-html5/index.html', 'letterwhack-html5/strings.js']) {
+    assert.ok(!old.test(read(file)), file + ' no longer shows the first name');
+  }
+  const page = read('letterwhack-html5/index.html');
+  assert.match(page, /<title>Tape-lettre<\/title>/);
+  assert.match(page, /data-heading="name\.letterwhack"/);
+  // the log page names the game through the older dictionary
+  assert.match(read('report.js'), /title: 'Letter Tap'/);
+  for (const lang of ['fr', 'es']) {
+    const { t } = loadI18n({ search: '?lang=' + lang });
+    assert.equal(t('Letter Tap'), table['name.letterwhack'][lang], 'the log page says the ' + lang + ' name');
+  }
+});

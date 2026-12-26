@@ -120,7 +120,7 @@
     },
     {
       id: 'letterwhack',
-      title: 'Letter Whack',
+      title: 'Letter Tap',
       url: 'letterwhack-html5/index.html',
       bestKey: 'letterwhack_best',
       historyKey: 'dyslexiaScreening.letterwhack',

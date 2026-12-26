@@ -97,7 +97,7 @@ window.MathArcadeStrings = {
   'sent.mathtd': { fr: 'Des nombres avancent sur le chemin. Pose des tours qui soustraient ou divisent pour les ramener à 0.', en: 'Numbers walk along the path. Place towers that subtract or divide to bring them down to 0.', es: 'Unos números avanzan por el camino. Coloca torres que restan o dividen para dejarlos en 0.' },
   'name.paratroopers': { fr: 'Parachutistes', en: 'Paratroopers', es: 'Paracaidistas' },
   'sent.paratroopers': { fr: 'Des lettres descendent en parachute. Vise celles qu’on te demande, p ou q, b ou d, et laisse passer les autres.', en: 'Letters float down on parachutes. Aim at the ones you are asked for, p or q, b or d, and let the others land.', es: 'Bajan letras en paracaídas. Apunta a las que te piden, p o q, b o d, y deja pasar las demás.' },
-  'name.letterwhack': { fr: 'Letter Whack', en: 'Letter Whack', es: 'Letter Whack' },
+  'name.letterwhack': { fr: 'Tape-lettre', en: 'Letter Tap', es: 'Toca la letra' },
   'sent.letterwhack': { fr: 'Des lettres sortent des trous. Tape seulement sur celle qu’on te demande\u00a0: b, d, p ou q.', en: 'Letters pop out of the holes. Tap only the one you are asked for: b, d, p or q.', es: 'Salen letras de los agujeros. Toca solo la que te piden: b, d, p o q.' },
   'name.recallcrates': { fr: 'Recall Crates', en: 'Recall Crates', es: 'Recall Crates' },
   'sent.recallcrates': { fr: 'La caisse s’ouvre un instant sur quelques lettres. Tape-les au clavier, dans le même ordre.', en: 'The crate opens on a few letters, then shuts. Type them back in the same order.', es: 'La caja se abre un momento y enseña unas letras. Escríbelas en el mismo orden.' },

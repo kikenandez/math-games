@@ -1,7 +1,7 @@
 (function () {
   const REPORTS = [
     {
-      title: 'Letter Whack',
+      title: 'Letter Tap',
       key: 'dyslexiaScreening.letterwhack',
       fields: [
         ['Sessions', (rows) => rows.length],
@@ -16,7 +16,7 @@
         ['Reversals', (row) => row.reversalErrors || 0],
         ['Median RT', (row) => formatMs(row.medianRtMs)]
       ],
-      empty: 'Play Letter Whack to collect target-letter accuracy, reversal errors, and reaction-time samples.'
+      empty: 'Play Letter Tap to collect target-letter accuracy, reversal errors, and reaction-time samples.'
     },
     {
       title: 'Recall Crates',

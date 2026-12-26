@@ -1,5 +1,6 @@
 // =====================================================================
-// LETTER WHACK — Retro Arcade Dyslexia Screener (Phase 1)
+// TAPE-LETTRE (Letter Tap; the folder and the storage keys keep the first name, Letter Whack)
+// Retro Arcade Dyslexia Screener (Phase 1)
 // Circus whack-a-mole shell: harlequin CLOWNS pop from striped barrels;
 // tap ONLY the target letter. (Internally the popping actors are still
 // called "moles" — a harmless leftover token; visually they are clowns.)
@@ -321,7 +322,7 @@
       else if (state.phase === 'playing') update(dt);
       else updateIdle(dt);
       draw();
-    } catch (err) { console.error('Letter Whack loop error:', err); }
+    } catch (err) { console.error('Tape-lettre loop error:', err); }
     requestAnimationFrame(loop);
   }
   function updateIdle(dt) { state.elapsed += dt * 0.5; }
