@@ -58,7 +58,7 @@
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    setStatus('Save data exported.');
+    setStatus('saves.exported');
   }
 
   function importData(file) {
@@ -77,18 +77,22 @@
           count++;
         });
 
-        setStatus(count ? 'Save data imported. Refreshing...' : 'No save data found.');
-        setTimeout(() => window.location.reload(), 650);
+        setStatus(count ? 'saves.imported' : 'saves.none');
+        if (count) setTimeout(() => window.location.reload(), 650);
       } catch (e) {
-        setStatus('Import failed: invalid save file.');
+        setStatus('saves.bad');
       }
     };
     reader.readAsText(file);
   }
 
-  function setStatus(text) {
+  // The message is a key of strings.js, so that it follows the language (also when it changes afterwards).
+  function setStatus(key) {
     const el = document.getElementById('save-status');
-    if (el) el.textContent = text;
+    if (!el) return;
+    const i18n = window.MathArcadeI18n;
+    el.setAttribute('data-k', key);
+    el.textContent = i18n && i18n.s ? i18n.s(key) : key;
   }
 
   function init() {

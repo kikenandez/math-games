@@ -125,14 +125,14 @@ function loadI18n({ search = '', stored = {}, languages = ['en-US'], legacy = tr
   return { lang: window.MathArcadeI18n.lang, t: window.MathArcadeI18n.t, i18n: window.MathArcadeI18n, window, store, htmlLang: document.documentElement.lang };
 }
 
-test('language follows a link, then a pick, then the browser, then English', () => {
+test('language follows a link, then a pick, then the browser, then French', () => {
   // A first visit takes the browser's language.
   assert.equal(loadI18n({ languages: ['fr-FR', 'fr', 'en'] }).lang, 'fr');
   assert.equal(loadI18n({ languages: ['fr-CA'] }).lang, 'fr');
   assert.equal(loadI18n({ languages: ['es-MX', 'en'] }).lang, 'es');
   assert.equal(loadI18n({ languages: ['en-GB', 'fr'] }).lang, 'en');
   assert.equal(loadI18n({ languages: ['de-DE', 'fr-FR'] }).lang, 'fr', 'first supported entry wins');
-  assert.equal(loadI18n({ languages: ['de-DE'] }).lang, 'en', 'unsupported languages fall back to English');
+  assert.equal(loadI18n({ languages: ['de-DE'] }).lang, 'fr', 'unsupported languages fall back to French, the source language');
   assert.equal(loadI18n({ languages: ['fr-FR'] }).htmlLang, 'fr');
 
   // A ?lang= link wins over the browser and is remembered as a pick.
@@ -173,14 +173,21 @@ test('game-over titles and hub labels have French and Spanish text', () => {
     }
   }
 
-  // The hub's intro and the Paratroopers card are keyed on their exact English text.
+  // The hub is written in French and keyed: every key it uses has the three languages, and the French in
+  // the HTML is the table's French (so the page reads the same with scripts off).
   const hub = read('index.html');
-  const lead = hub.match(/<p class="lead">([^<]+)<\/p>/)[1];
-  const paratroopers = hub.match(/<p class="desc">(Defend your turret[\s\S]*?)<\/p>/)[1];
-  for (const lang of ['fr', 'es']) {
-    const { t } = loadI18n({ search: '?lang=' + lang });
-    assert.notEqual(t(lead), lead, `${lang} translates the hub intro`);
-    assert.notEqual(t(paratroopers), paratroopers, `${lang} translates the Paratroopers card`);
+  const table = loadStrings();
+  const text = (html) => html.replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const keyed = Array.from(hub.matchAll(/<(\w+)[^>]*\sdata-k="([^"]+)"( data-k-html)?[^>]*>([\s\S]*?)<\/\1>/g));
+  assert.ok(keyed.length >= 100, 'the hub is keyed');
+  for (const [, , key, , inner] of keyed) {
+    assert.ok(table[key] && table[key].fr && table[key].en && table[key].es, `"${key}" has French, English and Spanish`);
+    const french = table[key].fr.replace(/\{@([\w.]+)\}/g, (all, other) => table[other].fr);
+    assert.equal(text(inner), text(french), `the hub's HTML carries the French of "${key}"`);
+  }
+  for (const key of ['h1', 'sub', 'hint', 'play', 's1', 's2', 's3', 'a.h', 'name.paratroopers', 'sent.paratroopers']) {
+    assert.ok(keyed.some((m) => m[2] === key) || /^(name|sent)\./.test(key), `the hub shows "${key}"`);
+    assert.notEqual(table[key].en, table[key].fr, `"${key}" is translated to English`);
   }
 });
 
@@ -193,7 +200,7 @@ function loadStrings() {
 }
 
 // Strings addressed to adults, where neither "tu" nor "vous" is used. Everything else speaks to a player.
-const ADULT_KEYS = /^(desc|adults|saves\.|loglink|lic|maker|support|newwin|log\.)/;
+const ADULT_KEYS = /^(title|desc|adults|a\.h|a\d\.|tbl\.|screen\.|pract\.|saves\.|loglink|lic|maker|support|newwin|noscript|log\.)/;
 
 test('every keyed string exists in French, English and Spanish', () => {
   const table = loadStrings();
@@ -213,7 +220,9 @@ test('keyed strings follow each language\'s typography and the voice rules', () 
   const problems = [];
   const bad = (key, lang, why) => problems.push(key + ' [' + lang + '] ' + why);
   for (const key of Object.keys(table)) {
-    const { fr, en, es } = table[key];
+    // Markup is not prose: an address inside <code> and the attributes of a tag are left out of the lints.
+    const prose = (text) => text.replace(/<code>.*?<\/code>/g, 'x').replace(/<[^>]+>/g, '');
+    const fr = prose(table[key].fr); const en = prose(table[key].en); const es = prose(table[key].es);
     // French: a no-break space before a colon, a narrow one before ; ! ?, and inside « ».
     if (/[^\u00a0]:(?!\/\/)/.test(fr.replace(/\{[a-z]+\}/g, 'x'))) bad(key, 'fr', 'colon without U+00A0');
     if (/[^\u202f][;!?]/.test(fr)) bad(key, 'fr', '; ! ? without U+202F');
@@ -281,5 +290,48 @@ test('no legacy translation equals a different English key', () => {
 test('the legacy walker leaves keyed elements alone', () => {
   const source = read('i18n-legacy.js');
   assert.match(source, /hasAttribute\('data-k'\) \|\| el\.hasAttribute\('data-k-attr'\)/);
-  assert.match(read('index.html'), /<script src="i18n\.js"><\/script>\s*<script src="i18n-legacy\.js"><\/script>/);
+  // The hub is keyed throughout and no longer loads the English-keyed dictionary; the other pages still do.
+  const hub = read('index.html');
+  assert.match(hub, /<script src="i18n\.js"><\/script>\s*<script src="strings\.js"><\/script>/);
+  assert.ok(!hub.includes('i18n-legacy.js'), 'the hub does not load the legacy dictionary');
+  for (const page of ['report.html'].concat(loadRegistry().map((game) => game.url))) {
+    const depth = page.includes('/') ? '\\.\\.\\/' : '';
+    assert.match(read(page), new RegExp('<script src="' + depth + 'i18n\\.js"><\\/script>\\s*<script src="' + depth + 'i18n-legacy\\.js"><\\/script>'), page + ' loads the legacy dictionary after the core');
+  }
+});
+
+// ---- The hub ----
+
+test('hub shelves, the table of the games and the marks agree with the registry', () => {
+  const hub = read('index.html');
+  const games = loadRegistry();
+  const shelf = (id) => Array.from(hub.split('<section class="shelf')
+    .find((part) => part.includes('id="' + id + '"')).matchAll(/<a class="tile l2" href="([^"]+)" data-game="([^"]+)"( data-pc)?/g));
+  const counts = ['calcul', 'lettres', 'autres'].map((id) => shelf(id).length);
+  assert.deepEqual(counts, [11, 4, 2]);
+  const tiles = ['calcul', 'lettres', 'autres'].flatMap(shelf);
+  for (const game of games) {
+    const tile = tiles.find((m) => m[2] === game.id);
+    assert.ok(tile, game.id + ' has a tile');
+    assert.equal(tile[1], game.url, game.id + ' links to its page with a plain href');
+    assert.equal(Boolean(tile[3]), game.compatibility === 'pc', game.id + ': the computer mark follows the registry');
+  }
+  const rows = Array.from(hub.matchAll(/<tr><td data-k="name\.([a-z0-9]+)"[^>]*>[^<]*<\/td><td data-k="pract\.\1"[^>]*>[^<]*<\/td><td data-k="screen\.(pc|any)"/g));
+  assert.equal(rows.length, 17, 'the table has 17 rows');
+  assert.equal(rows.filter((m) => m[2] === 'pc').length, games.filter((game) => game.compatibility === 'pc').length, 'six computer-only rows');
+  for (const [, id, screen] of rows) assert.equal(screen === 'pc', games.find((game) => game.id === id).compatibility === 'pc', id);
+  // Sentences that wait for the owner or for self-hosted fonts are not shipped.
+  assert.ok(!/dyslexi|dislexi|Rien n’est envoyé|Nothing is sent anywhere|No se envía nada/.test(hub + read('strings.js')), 'gated sentences are absent');
+});
+
+test('the mark and the letters figure are one shape drawn once and used four times', () => {
+  const hub = read('index.html');
+  const mark = hub.match(/<symbol id="mark"[\s\S]*?<\/symbol>/)[0];
+  assert.equal((mark.match(/<g id="mark-b">/g) || []).length, 1);
+  assert.equal((mark.match(/<use href="#mark-b"/g) || []).length, 3);
+  assert.ok(!/<text/.test(mark), 'no text glyph inside the mark');
+  assert.equal((hub.match(/<g id="forme"/g) || []).length, 1);
+  assert.equal((hub.match(/<use href="#forme"/g) || []).length, 8, 'the figure appears twice, four uses each');
+  assert.equal((hub.match(/data-primary/g) || []).length, 1, 'one gold button');
+  assert.match(hub, /<noscript><p[^>]*>Les jeux ont besoin de JavaScript pour fonctionner\.<\/p><\/noscript>/);
 });

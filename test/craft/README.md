@@ -59,3 +59,9 @@ baseline of these checks on `main` is in the pull request that added them.
 ## Cards, dim, HUD numbers and new best (T5)
 
 `node test/craft/cards.js [game-folder ...]` plays three games by default (Tape-lettre, Les tours, La grenouille), with and without reduced motion. The served `game.js` gets one extra line that exposes the game's own `gameOver()` and `state`, so a run ends through the game's own code with a chosen score. It checks that a card has the same box in its first frame and later, that only the dim fades (200 ms, opacity), that a HUD number starts the same 340 ms pop up and down, and that the tag and the burst appear only when a stored best above 0 is beaten, the burst under the card.
+
+## The hub (T6, T7, T8, T10)
+
+`node test/craft/hub.js` measures what the standing checks do not: the first screen against the proof's figures at the seven sizes, the headline's size, tile order with touch and with a mouse, the featured game on a first and on a return visit, progress lines, duplicate ids, a language picked on the chooser from hub to game and back, the chooser by keyboard, the sound button, the table of the games against the registry, the sentences that are held back, and the mark's four open bowls at 40 and 48 px.
+
+`noregress.js --base=HEAD --skip=index.html` compares the 18 other pages with the previous commit while the hub itself is being changed.

@@ -1,1611 +1,856 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="fr" data-system="2">
 <head>
 <meta charset="utf-8">
-<title>Math Arcade · Hub</title>
+<title>Math Arcade : 17 jeux de calcul et de lettres, de 6 à 99 ans</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="17 jeux gratuits pour s’entraîner au calcul mental et aux lettres b, d, p, q. Sans compte et sans publicité. Les scores restent sur l’appareil.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#050614">
+<meta name="theme-color" content="#fff4dc">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Fredoka:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-<style>
-  :root {
-    --ink: #0a0e1e;
-    --paper: #fff4dc;
-    --accent: #ff8a3d;
-    --accent-2: #ffd24d;
-    --good: #5cd97a;
-    --cool: #7ad1ff;
-    --hot: #ff6b9d;
-    --magenta: #e36ce0;
-  }
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0;
-    min-height: 100%;
-    background: #050614;
-    font-family: 'Fredoka', sans-serif;
-    color: var(--paper);
-    overflow-x: hidden;
-  }
-
-  /* Animated star background */
-  body::before, body::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-  }
-  body::before {
-    background:
-      radial-gradient(ellipse at 20% 20%, rgba(122, 209, 255, 0.15), transparent 50%),
-      radial-gradient(ellipse at 80% 70%, rgba(255, 107, 157, 0.13), transparent 50%),
-      radial-gradient(ellipse at 50% 100%, rgba(255, 210, 77, 0.1), transparent 60%),
-      linear-gradient(180deg, #050614 0%, #0a0e26 50%, #050614 100%);
-  }
-  body::after {
-    background-image:
-      radial-gradient(1.5px 1.5px at 20% 30%, #fff 50%, transparent),
-      radial-gradient(1px 1px at 60% 70%, #fff 50%, transparent),
-      radial-gradient(1.5px 1.5px at 80% 20%, #cfe0ff 50%, transparent),
-      radial-gradient(1px 1px at 35% 80%, #ffd8c8 50%, transparent),
-      radial-gradient(1.5px 1.5px at 90% 60%, #fff 50%, transparent),
-      radial-gradient(1px 1px at 10% 60%, #d8ffe8 50%, transparent),
-      radial-gradient(1.5px 1.5px at 50% 40%, #fff 50%, transparent),
-      radial-gradient(1px 1px at 75% 90%, #fff4dc 50%, transparent),
-      radial-gradient(1px 1px at 25% 50%, #fff 50%, transparent),
-      radial-gradient(1.5px 1.5px at 5% 90%, #cfe0ff 50%, transparent);
-    background-size: 480px 320px, 360px 240px, 420px 280px, 320px 200px, 480px 360px, 380px 260px, 420px 320px, 300px 220px, 340px 280px, 460px 380px;
-    background-position: 0 0;
-    animation: starDrift 90s linear infinite;
-    opacity: 0.85;
-  }
-  @keyframes starDrift {
-    to { background-position: -480px -320px, -360px -240px, -420px -280px, -320px -200px, -480px -360px, -380px -260px, -420px -320px, -300px -220px, -340px -280px, -460px -380px; }
-  }
-
-  main {
-    position: relative;
-    z-index: 1;
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 56px 32px 80px;
-  }
-
-  /* Hero */
-  .hero {
-    text-align: center;
-    margin: 0 0 56px;
-  }
-  .hero .eyebrow {
-    display: inline-block;
-    font-family: 'Lilita One', sans-serif;
-    font-size: 14px;
-    letter-spacing: 0.4em;
-    color: var(--accent-2);
-    background: rgba(255, 210, 77, 0.12);
-    border: 2px solid var(--accent-2);
-    border-radius: 999px;
-    padding: 6px 16px;
-    margin: 0 0 18px;
-    box-shadow: 0 4px 0 rgba(0,0,0,0.4);
-  }
-  .hero h1 {
-    font-family: 'Lilita One', sans-serif;
-    font-size: clamp(56px, 9vw, 96px);
-    line-height: 1;
-    margin: 0 0 14px;
-    letter-spacing: 0.01em;
-    color: var(--paper);
-    text-shadow: 0 6px 0 rgba(0,0,0,0.45);
-  }
-  .hero h1 .accent-1 { color: var(--accent); }
-  .hero h1 .accent-2 { color: var(--cool); }
-  .hero .lead {
-    font-family: 'Fredoka', sans-serif;
-    font-weight: 500;
-    font-size: 18px;
-    line-height: 1.6;
-    color: rgba(255, 244, 220, 0.78);
-    max-width: 640px;
-    margin: 0 auto 12px;
-  }
-  .hero .meta {
-    font-family: 'Fredoka', sans-serif;
-    font-size: 13px;
-    color: rgba(255, 244, 220, 0.42);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    margin: 16px 0 0;
-  }
-  .hero .meta span { color: var(--accent-2); font-weight: 700; }
-
-  /* Game grid */
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 22px;
-  }
-
-  /* Card */
-  .card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    background: rgba(20, 24, 46, 0.85);
-    border: 3px solid var(--paper);
-    border-radius: 18px;
-    overflow: hidden;
-    box-shadow: 0 8px 0 rgba(0,0,0,0.55);
-    transition: transform 0.12s, box-shadow 0.12s;
-    text-decoration: none;
-    color: inherit;
-    min-height: 380px;
-  }
-  .card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 11px 0 rgba(0,0,0,0.55);
-  }
-  .card:active {
-    transform: translateY(2px);
-    box-shadow: 0 6px 0 rgba(0,0,0,0.55);
-  }
-
-  /* Card art header */
-  .card .art {
-    height: 180px;
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-bottom: 3px solid var(--paper);
-  }
-
-  .card .art svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-
-  /* Card meta */
-  .card .body {
-    padding: 18px 20px 22px;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  .card h2 {
-    font-family: 'Lilita One', sans-serif;
-    font-size: 28px;
-    margin: 0 0 4px;
-    letter-spacing: 0.02em;
-    color: var(--paper);
-    line-height: 1;
-  }
-  .card .tagline {
-    font-family: 'Fredoka', sans-serif;
-    font-weight: 600;
-    font-size: 12px;
-    color: rgba(255, 244, 220, 0.55);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    margin: 0 0 10px;
-  }
-  .card .desc {
-    font-family: 'Fredoka', sans-serif;
-    font-size: 14px;
-    line-height: 1.5;
-    color: rgba(255, 244, 220, 0.78);
-    margin: 0 0 16px;
-    flex: 1;
-  }
-  .card .footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .card .chips {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .chip {
-    font-family: 'Fredoka', sans-serif;
-    font-weight: 600;
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 4px 8px;
-    border-radius: 6px;
-    background: rgba(255,255,255,0.07);
-    color: rgba(255, 244, 220, 0.7);
-    border: 1px solid rgba(255,255,255,0.1);
-  }
-  .chip.compat-mobile {
-    background: rgba(92, 217, 122, 0.14);
-    color: #b9ffc7;
-    border-color: rgba(92, 217, 122, 0.42);
-  }
-  .chip.compat-pc {
-    background: rgba(255, 210, 77, 0.14);
-    color: #ffe58a;
-    border-color: rgba(255, 210, 77, 0.42);
-  }
-  .play-cta {
-    font-family: 'Lilita One', sans-serif;
-    font-size: 16px;
-    letter-spacing: 0.08em;
-    background: var(--accent);
-    color: var(--ink);
-    border: 2px solid var(--paper);
-    border-radius: 10px;
-    padding: 6px 14px;
-    box-shadow: 0 4px 0 rgba(0,0,0,0.5);
-  }
-  .card:hover .play-cta {
-    background: var(--accent-2);
-  }
-  .progress-strip {
-    margin-top: 14px;
-    padding: 10px;
-    border-radius: 10px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.11);
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .progress-badge {
-    flex: 0 0 auto;
-    font-family: 'Lilita One', sans-serif;
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink);
-    background: rgba(255,244,220,0.78);
-    border-radius: 999px;
-    padding: 5px 9px;
-  }
-  .progress-strip.played .progress-badge { background: var(--cool); }
-  .progress-strip.mastered .progress-badge { background: var(--good); }
-  .progress-metrics {
-    min-width: 0;
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-  }
-  .progress-metric {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 4px;
-    color: rgba(255, 244, 220, 0.62);
-    font-size: 11px;
-    line-height: 1.1;
-    white-space: nowrap;
-  }
-  .progress-metric b {
-    color: var(--paper);
-    font-weight: 700;
-  }
-
-  /* Per-card accent backgrounds */
-  .card.numberfall .art    { background: linear-gradient(160deg, #ffd29a 0%, #ffb89e 50%, #a9d8e8 100%); }
-  .card.mathinvaders .art  { background: linear-gradient(180deg, #040414 0%, #14182e 50%, #2a1838 100%); }
-  .card.mathris .art       { background: linear-gradient(180deg, #161b29 0%, #232a3d 100%); }
-  .card.balancescale .art { background: linear-gradient(180deg, #f8eed0 0%, #ead5a8 100%); }
-  .card.mathfrogger .art   { background: linear-gradient(180deg, #a8e0f5 0%, #cff0d8 100%); }
-  .card.missilecommand .art{ background: linear-gradient(170deg, #1a0a3a 0%, #5a2a6a 60%, #ff7a8a 100%); }
-  .card.mathbert .art      { background: linear-gradient(180deg, #1a1530 0%, #2a1d4a 50%, #1a1530 100%); }
-  .card.mathasteroids .art { background: radial-gradient(ellipse at center, #0c1230 0%, #070a1c 60%, #03040e 100%); }
-  .card.mathsnake .art     { background: linear-gradient(180deg, #0e1a14 0%, #1b2c20 100%); }
-  .card.mathwhack .art     { background: linear-gradient(180deg, #3a7a3a 0%, #5cb85c 70%, #2e8a3e 100%); }
-  .card.letterwhack .art   { background: radial-gradient(ellipse at center, #5a1838 0%, #2a0a18 65%, #160510 100%); }
-  .card.mathmatch3 .art    { background: radial-gradient(ellipse at center, #26204a 0%, #1a1428 60%, #0f0820 100%); }
-  .card.mathtd .art        { background: linear-gradient(180deg, #3a7a3a 0%, #5cb85c 70%, #2e8a3e 100%); }
-  .card.paratroopers .art  { background: linear-gradient(180deg, #7ad1ff 0%, #a9d8e8 70%, #5cb85c 100%); }
-  .card.recallcrates .art  { background: radial-gradient(ellipse at center, #7a1230 0%, #4a0a1a 60%, #1c050a 100%); }
-  .card.beebuzzsays .art   { background: radial-gradient(ellipse at center, #f6b73c 0%, #c98a14 60%, #6e4a10 100%); }
-  .card.bidchallenge .art  { background: linear-gradient(180deg, #9fd3f2 0%, #d7ecfa 62%, #86c46e 62%, #6fae5c 100%); }
-
-  /* Footer */
-  footer {
-    text-align: center;
-    margin: 56px 0 0;
-    padding: 28px 0 8px;
-    border-top: 1px solid rgba(255, 244, 220, 0.08);
-    color: rgba(255, 244, 220, 0.4);
-    font-family: 'Fredoka', sans-serif;
-    font-size: 13px;
-    letter-spacing: 0.06em;
-  }
-  footer a { color: var(--accent-2); text-decoration: none; font-weight: 600; }
-  footer a:hover { text-decoration: underline; }
-  .credit-line {
-    font-family: 'Lilita One', sans-serif;
-    font-size: 16px;
-    letter-spacing: 0.08em;
-    color: var(--paper);
-    margin: 0 0 12px;
-  }
-  .credit-line .by { color: rgba(255, 244, 220, 0.45); font-family: 'Fredoka', sans-serif; font-weight: 600; }
-  .patreon-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-family: 'Lilita One', sans-serif;
-    font-size: 14px;
-    letter-spacing: 0.08em;
-    text-decoration: none;
-    color: var(--ink);
-    background: var(--hot);
-    border: 2px solid var(--paper);
-    border-radius: 999px;
-    padding: 7px 18px;
-    box-shadow: 0 4px 0 rgba(0,0,0,0.55);
-    margin: 4px 0 14px;
-    transition: transform 0.1s, box-shadow 0.1s;
-  }
-  .patreon-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 5px 0 rgba(0,0,0,0.55);
-    text-decoration: none;
-  }
-  .patreon-btn:active {
-    transform: translateY(2px);
-    box-shadow: 0 2px 0 rgba(0,0,0,0.55);
-  }
-  .patreon-btn .heart { color: var(--ink); font-size: 16px; line-height: 1; }
-  .save-tools {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-    margin: 18px 0 10px;
-  }
-  .save-tools button,
-  .save-tools .report-link {
-    font-family: 'Fredoka', sans-serif;
-    font-weight: 700;
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--paper);
-    background: rgba(255,255,255,0.08);
-    border: 2px solid rgba(255,244,220,0.45);
-    border-radius: 8px;
-    padding: 8px 12px;
-    cursor: pointer;
-    box-shadow: 0 4px 0 rgba(0,0,0,0.35);
-    text-decoration: none;
-  }
-  .save-tools button:hover,
-  .save-tools .report-link:hover {
-    border-color: var(--accent-2);
-    color: var(--accent-2);
-  }
-  #save-status {
-    width: 100%;
-    min-height: 18px;
-    color: rgba(255,244,220,0.48);
-    font-size: 12px;
-  }
-  .studio84-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-family: 'Lilita One', sans-serif;
-    font-size: 14px;
-    letter-spacing: 0.08em;
-    text-decoration: none;
-    color: var(--accent-2);
-    background: transparent;
-    border: 2px solid var(--accent-2);
-    border-radius: 999px;
-    padding: 7px 18px;
-    box-shadow: 0 4px 0 rgba(0,0,0,0.55);
-    margin: 4px 0 14px;
-    transition: transform 0.1s, box-shadow 0.1s;
-  }
-  .studio84-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 5px 0 rgba(0,0,0,0.55);
-    text-decoration: none;
-  }
-  .studio84-btn:active {
-    transform: translateY(2px);
-    box-shadow: 0 2px 0 rgba(0,0,0,0.55);
-  }
-  .footer-fine {
-    color: rgba(255, 244, 220, 0.35);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-  }
-
-  /* Keyboard focus */
-  .card:focus-visible {
-    outline: 3px solid var(--cool);
-    outline-offset: 4px;
-  }
-
-  /* Small */
-  @media (max-width: 640px) {
-    /* Extra bottom room so the fixed sound / language controls never cover the footer. */
-    main { padding: 36px 18px 120px; }
-    .hero { margin-bottom: 36px; }
-    /* Stack the three title words so nothing clips at phone widths. */
-    .hero h1 { font-size: clamp(48px, 15vw, 64px); line-height: 1.02; }
-    .hero h1 > span { display: block; }
-    .hero h1 .dot { display: none; }
-    .hero .lead { font-size: 16px; }
-    .hero .meta { font-size: 11px; letter-spacing: 0.12em; }
-    .card { min-height: 320px; }
-    .card .art { height: 140px; }
-    .card h2 { font-size: 24px; }
-  }
-
-  /* Motion: the hero settles, then the cabinet cards rise in as a row.
-     The stagger is capped so the last card never waits long. */
-  @view-transition { navigation: auto; }
-  .hero { animation: hubRise 520ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .grid .card { animation: hubRise 460ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 360ms; }
-  .grid .card:nth-child(1) { animation-delay: 120ms; }
-  .grid .card:nth-child(2) { animation-delay: 160ms; }
-  .grid .card:nth-child(3) { animation-delay: 200ms; }
-  .grid .card:nth-child(4) { animation-delay: 240ms; }
-  .grid .card:nth-child(5) { animation-delay: 280ms; }
-  .grid .card:nth-child(6) { animation-delay: 320ms; }
-  @keyframes hubRise { from { opacity: 0; translate: 0 18px; } }
-  a:focus-visible, button:focus-visible {
-    outline: 3px solid var(--cool);
-    outline-offset: 4px;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    @view-transition { navigation: none; }
-    body::after { animation: none; }
-    .hero, .grid .card { animation: none; }
-    .card, .patreon-btn, .studio84-btn { transition: none; }
-  }
-</style>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Andika:wght@400;700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Andika:wght@400;700&amp;display=swap"></noscript>
+<link rel="stylesheet" href="arcade-system.css">
+<script>document.documentElement.setAttribute('data-input', window.matchMedia && matchMedia('(hover: none), (pointer: coarse)').matches ? 'touch' : 'mouse');</script>
+<script src="i18n.js"></script>
+<script src="strings.js"></script>
 </head>
-<body>
-<main>
+<body class="hub">
+<a class="skip" href="#jeux" data-k="skip">Aller aux jeux</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="forme" fill="none" stroke="#0a0e1e" stroke-width="9" stroke-linecap="butt"><circle cx="27" cy="50.5" r="13"/><path d="M9.5 6v62"/></g><symbol id="i-pc" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 19h19"/></symbol><symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol><symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol><symbol id="mark" viewBox="0 0 48 48"><rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#ffd24d" stroke="#0a0e1e" stroke-width="3"/><g fill="none" stroke="#0a0e1e" stroke-width="3.2"><g id="mark-b"><circle cx="17.4" cy="17.6" r="3.9"/><path d="M11.9 6.4v16.7"/></g><use href="#mark-b" transform="translate(48 0) scale(-1 1)"/><use href="#mark-b" transform="translate(0 48) scale(1 -1)"/><use href="#mark-b" transform="translate(48 48) scale(-1 -1)"/></g></symbol></defs></svg>
+<header class="top"><div class="wrap topin">
+  <div class="brand"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg><span class="wordmark disp">Math <span>Arcade</span></span></div>
+  <a class="link adults-d" href="#adultes" data-k="adults">Pour accompagner un joueur</a>
+  <div class="lang l2" role="radiogroup" data-k-attr="aria-label:langgroup" aria-label="Langue"><span class="face"><button type="button" role="radio" aria-checked="true" tabindex="0" data-lang="fr" lang="fr" aria-label="Français">FR</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-lang="es" lang="es" aria-label="Español">ES</button></span></div>
+</div></header>
+<main class="wrap" id="jeux" tabindex="-1">
   <section class="hero">
-    <div class="eyebrow">MATH ARCADE</div>
-    <h1><span class="accent-1">PLAY</span><span class="dot">·</span><span class="accent-2">SOLVE</span><span class="dot">·</span><span>SURVIVE</span></h1>
-    <p class="lead">A handcrafted collection of browser-native math and letter arcade games. Aliens, cargo crates, tower routes, rescue trucks, memory trails, and meteor swarms — playable in your browser with no installs.</p>
-    <div class="meta">click a card to <span>PLAY</span> · everything runs in your browser · zero installs · high scores save locally</div>
-  </section>
-
-  <div class="grid">
-    <!-- Numberfall -->
-    <a class="card numberfall" href="numberfall-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <!-- Sky -->
-          <defs>
-            <lineargradient id="nf-sky" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stop-color="#ffd29a"/>
-              <stop offset="0.55" stop-color="#ffb89e"/>
-              <stop offset="1" stop-color="#a9d8e8"/>
-            </linearGradient>
-          </defs>
-          <rect width="200" height="120" fill="url(#nf-sky)"/>
-          <!-- Sun -->
-          <circle cx="40" cy="40" r="22" fill="#ffeaa3" stroke="#1d2939" stroke-width="2"/>
-          <!-- Mountains -->
-          <path d="M0 88 L40 60 L70 80 L110 50 L150 78 L200 60 L200 90 L0 90 Z" fill="#7c6fa8" stroke="#1d2939" stroke-width="2"/>
-          <!-- Hills -->
-          <path d="M0 100 Q40 80 80 95 T160 92 T200 96 L200 110 L0 110 Z" fill="#5fa05a" stroke="#1d2939" stroke-width="2"/>
-          <!-- Road -->
-          <rect y="105" width="200" height="15" fill="#d4a574"/>
-          <line x1="0" y1="105" x2="200" y2="105" stroke="#1d2939" stroke-width="2"/>
-          <!-- Truck (simplified, side view) -->
-          <g transform="translate(125, 70)">
-            <rect x="0" y="0" width="55" height="32" fill="#e74c3c" stroke="#1d2939" stroke-width="2" rx="3"/>
-            <rect x="3" y="3" width="49" height="6" fill="#b1331f"/>
-            <rect x="20" y="12" width="20" height="14" fill="#fff4dc" stroke="#1d2939" stroke-width="1.5"/>
-            <text x="30" y="22" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1d2939">CARGO</text>
-            <circle cx="12" cy="34" r="6" fill="#1d2939"/>
-            <circle cx="12" cy="34" r="2" fill="#cfcfcf"/>
-            <circle cx="42" cy="34" r="6" fill="#1d2939"/>
-            <circle cx="42" cy="34" r="2" fill="#cfcfcf"/>
-          </g>
-          <!-- Flying box -->
-          <g transform="translate(85 50) rotate(-12)">
-            <rect x="-12" y="-12" width="24" height="24" fill="#c89865" stroke="#1d2939" stroke-width="2"/>
-            <rect x="-3" y="-12" width="6" height="24" fill="#e8d4a0"/>
-            <text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1d2939">7+4</text>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Cargo edition</div>
-        <h2>Numberfall</h2>
-        <p class="desc">A cargo truck bumps along a sunset road, tossing math-stickered boxes into the air. Type the answer before they hit the ground.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-pc">pc only</span><span class="chip">type</span><span class="chip">arcade</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Math Invaders -->
-    <a class="card mathinvaders" href="mathinvaders-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <radialgradient id="mi-planet" cx="0.4" cy="0.4">
-              <stop offset="0" stop-color="#a5cdf2"/>
-              <stop offset="0.6" stop-color="#5a8acf"/>
-              <stop offset="1" stop-color="#2a4a8a"/>
-            </radialGradient>
-          </defs>
-          <rect width="200" height="120" fill="#0a0e26"/>
-          <!-- Stars -->
-          <g fill="#fff">
-            <circle cx="20" cy="20" r="1"/>
-            <circle cx="55" cy="35" r="1.2"/>
-            <circle cx="130" cy="15" r="1"/>
-            <circle cx="170" cy="40" r="1.5"/>
-            <circle cx="40" cy="60" r="1"/>
-            <circle cx="100" cy="25" r="1.2"/>
-            <circle cx="180" cy="80" r="1"/>
-          </g>
-          <!-- Distant planet -->
-          <circle cx="170" cy="30" r="14" fill="url(#mi-planet)"/>
-          <ellipse cx="170" cy="30" rx="20" ry="5" fill="none" stroke="rgba(200,220,255,0.5)" stroke-width="1.5" transform="rotate(-18 170 30)"/>
-          <!-- Alien formation (3 aliens) -->
-          <g>
-            <!-- Alien 1 (green +) -->
-            <g transform="translate(50, 75)">
-              <ellipse cx="0" cy="2" rx="14" ry="6" fill="#2b8a45" stroke="#0a0e1e" stroke-width="1.5"/>
-              <path d="M-10 -1 Q-10 -8 0 -8 Q10 -8 10 -1" fill="#5cd97a" stroke="#0a0e1e" stroke-width="1.5"/>
-              <circle cx="-3" cy="-4" r="2" fill="#fff"/>
-              <circle cx="3" cy="-4" r="2" fill="#fff"/>
-              <circle cx="-3" cy="-4" r="1" fill="#0a0e1e"/>
-              <circle cx="3" cy="-4" r="1" fill="#0a0e1e"/>
-              <rect x="-10" y="6" width="20" height="6" fill="#fff4dc" stroke="#0a0e1e" stroke-width="1" rx="1"/>
-              <text x="0" y="11" text-anchor="middle" font-family="Lilita One" font-size="6" fill="#0a0e1e">3+5</text>
-            </g>
-            <!-- Alien 2 (amber x) -->
-            <g transform="translate(100, 65)">
-              <ellipse cx="0" cy="2" rx="14" ry="6" fill="#a5851f" stroke="#0a0e1e" stroke-width="1.5"/>
-              <path d="M-10 -1 Q-10 -8 0 -8 Q10 -8 10 -1" fill="#f4c84c" stroke="#0a0e1e" stroke-width="1.5"/>
-              <circle cx="-3" cy="-4" r="2" fill="#fff"/>
-              <circle cx="3" cy="-4" r="2" fill="#fff"/>
-              <circle cx="-3" cy="-4" r="1" fill="#0a0e1e"/>
-              <circle cx="3" cy="-4" r="1" fill="#0a0e1e"/>
-              <rect x="-10" y="6" width="20" height="6" fill="#fff4dc" stroke="#0a0e1e" stroke-width="1" rx="1"/>
-              <text x="0" y="11" text-anchor="middle" font-family="Lilita One" font-size="6" fill="#0a0e1e">6×4</text>
-            </g>
-            <!-- Alien 3 (cyan -) -->
-            <g transform="translate(150, 75)">
-              <ellipse cx="0" cy="2" rx="14" ry="6" fill="#2b7a8a" stroke="#0a0e1e" stroke-width="1.5"/>
-              <path d="M-10 -1 Q-10 -8 0 -8 Q10 -8 10 -1" fill="#5ccfe6" stroke="#0a0e1e" stroke-width="1.5"/>
-              <circle cx="-3" cy="-4" r="2" fill="#fff"/>
-              <circle cx="3" cy="-4" r="2" fill="#fff"/>
-              <circle cx="-3" cy="-4" r="1" fill="#0a0e1e"/>
-              <circle cx="3" cy="-4" r="1" fill="#0a0e1e"/>
-              <rect x="-10" y="6" width="20" height="6" fill="#fff4dc" stroke="#0a0e1e" stroke-width="1" rx="1"/>
-              <text x="0" y="11" text-anchor="middle" font-family="Lilita One" font-size="6" fill="#0a0e1e">9-2</text>
-            </g>
-          </g>
-          <!-- Player base -->
-          <g transform="translate(100, 105)">
-            <ellipse cx="0" cy="0" rx="14" ry="3" fill="#3a4470"/>
-            <rect x="-6" y="-6" width="12" height="6" fill="#5a6494"/>
-            <circle cx="0" cy="-10" r="7" fill="#5cd97a" stroke="#f4f0e4" stroke-width="1.5"/>
-            <circle cx="0" cy="-10" r="3" fill="#fff"/>
-            <circle cx="0" cy="-10" r="1.5" fill="#0a0e1e"/>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Defend Planet Numero</div>
-        <h2>Math Invaders</h2>
-        <p class="desc">A formation of math-expression aliens drifts down. Type the answer to vaporize every ship with that value before they breach the line.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-pc">pc only</span><span class="chip">type</span><span class="chip">arcade</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Mathris -->
-    <a class="card mathris" href="mathris-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect width="200" height="120" fill="#1c2235"/>
-          <!-- Grid background -->
-          <g stroke="rgba(255,255,255,0.05)" stroke-width="0.5">
-            <line x1="0" y1="20" x2="200" y2="20"/>
-            <line x1="0" y1="40" x2="200" y2="40"/>
-            <line x1="0" y1="60" x2="200" y2="60"/>
-            <line x1="0" y1="80" x2="200" y2="80"/>
-            <line x1="40" y1="0" x2="40" y2="120"/>
-            <line x1="80" y1="0" x2="80" y2="120"/>
-            <line x1="120" y1="0" x2="120" y2="120"/>
-            <line x1="160" y1="0" x2="160" y2="120"/>
-          </g>
-          <!-- Conveyor top -->
-          <rect x="0" y="6" width="200" height="6" fill="#3a4660" stroke="#0e1118" stroke-width="1"/>
-          <!-- Floor -->
-          <rect y="105" width="200" height="15" fill="#0e1118"/>
-          <line x1="0" y1="105" x2="200" y2="105" stroke="#3a4660" stroke-width="1.5"/>
-          <!-- Cargo boxes falling -->
-          <g transform="translate(45, 30)">
-            <rect x="0" y="0" width="36" height="22" fill="#d6a868" stroke="#1a1f2e" stroke-width="1.5" rx="2"/>
-            <rect x="0" y="0" width="36" height="5" fill="#b3895a"/>
-            <circle cx="6" cy="8" r="1.5" fill="#1a1f2e"/>
-            <circle cx="30" cy="8" r="1.5" fill="#1a1f2e"/>
-            <text x="18" y="18" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1a1f2e">5+3</text>
-          </g>
-          <g transform="translate(95, 55)">
-            <rect x="0" y="0" width="36" height="22" fill="#d6a868" stroke="#1a1f2e" stroke-width="1.5" rx="2"/>
-            <rect x="0" y="0" width="36" height="5" fill="#b3895a"/>
-            <circle cx="6" cy="8" r="1.5" fill="#1a1f2e"/>
-            <circle cx="30" cy="8" r="1.5" fill="#1a1f2e"/>
-            <text x="18" y="18" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1a1f2e">12÷3</text>
-          </g>
-          <!-- Armed box (red) -->
-          <g transform="translate(140, 80)">
-            <rect x="0" y="0" width="42" height="22" fill="#ff3a4a" stroke="#1a1f2e" stroke-width="2" rx="2"/>
-            <text x="21" y="14" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff">8+5−2</text>
-          </g>
-          <!-- Defuser character -->
-          <g transform="translate(15, 95)">
-            <ellipse cx="0" cy="11" rx="8" ry="2" fill="rgba(0,0,0,0.4)"/>
-            <rect x="-5" y="-2" width="10" height="9" fill="#ffd24d" stroke="#0e1118" stroke-width="1" rx="2"/>
-            <circle cx="0" cy="-7" r="4" fill="#ff8a3d" stroke="#0e1118" stroke-width="1"/>
-            <rect x="-4" y="-9" width="8" height="2" fill="#fff4dc"/>
-            <circle cx="-1" cy="-7" r="0.7" fill="#0e1118"/>
-            <circle cx="1" cy="-7" r="0.7" fill="#0e1118"/>
-          </g>
-          <!-- Rule banner -->
-          <rect x="60" y="10" width="80" height="12" fill="#232a3d" stroke="#f4ecd8" stroke-width="1.5" rx="2"/>
-          <text x="100" y="19" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#ffd24d">DESTROY IF ODD</text>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Clear the clutter</div>
-        <h2>Mathris</h2>
-        <p class="desc">Math boxes fall in a factory. Click ones matching the active rule. Touching boxes merge — 6-operand chains arm a 5-second typed defuse.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-pc">pc only</span><span class="chip">click</span><span class="chip">type</span><span class="chip">puzzle</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Balance Scale -->
-    <a class="card balancescale" href="balancescale-html5/index.html" style="--accent-card:#c87543">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <lineargradient id="bs-sky" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stop-color="#f8eed0"/>
-              <stop offset="1" stop-color="#ead5a8"/>
-            </linearGradient>
-          </defs>
-          <rect width="200" height="120" fill="url(#bs-sky)"/>
-          <!-- Base + stem -->
-          <rect x="86" y="95" width="28" height="8" fill="#6b4e2a" stroke="#2b2418" stroke-width="2"/>
-          <rect x="96" y="60" width="8" height="38" fill="#6b4e2a" stroke="#2b2418" stroke-width="2"/>
-          <!-- Beam (tilted slightly left = heavy) -->
-          <g transform="rotate(-8 100 60)">
-            <rect x="35" y="57" width="130" height="7" fill="#8b6334" stroke="#2b2418" stroke-width="2" rx="2"/>
-            <!-- Chains -->
-            <line x1="45" y1="64" x2="45" y2="82" stroke="#2b2418" stroke-width="1.5"/>
-            <line x1="155" y1="64" x2="155" y2="82" stroke="#2b2418" stroke-width="1.5"/>
-            <!-- Left pan -->
-            <polygon points="30,82 38,90 52,90 60,82" fill="#cfa867" stroke="#2b2418" stroke-width="2"/>
-            <!-- Right pan -->
-            <polygon points="140,82 148,90 162,90 170,82" fill="#cfa867" stroke="#2b2418" stroke-width="2"/>
-            <!-- Shapes on left pan -->
-            <circle cx="40" cy="77" r="6" fill="#dc5a5a" stroke="#2b2418" stroke-width="1.5"/>
-            <rect x="47" y="71" width="10" height="10" fill="#468cdc" stroke="#2b2418" stroke-width="1.5" rx="1"/>
-            <!-- Number on right pan -->
-            <rect x="143" y="71" width="24" height="11" fill="#fff7e0" stroke="#2b2418" stroke-width="1.5" rx="2"/>
-            <text x="155" y="80" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#2b2418">11</text>
-          </g>
-          <!-- Pivot -->
-          <circle cx="100" cy="60" r="4" fill="#ddb05a" stroke="#2b2418" stroke-width="1.5"/>
-          <!-- Header shapes -->
-          <g transform="translate(20, 20)">
-            <polygon points="6,2 10,10 2,10" fill="#5ab464" stroke="#2b2418" stroke-width="1.5"/>
-            <polygon points="24,2 30,6 24,10 18,6" fill="#c8a040" stroke="#2b2418" stroke-width="1.5"/>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Algebra deduction</div>
-        <h2>Balance Scale</h2>
-        <p class="desc">Each clue is a balance: shapes on the left weigh as much as the number on the right. Deduce every shape's hidden value across 8 levels of clever puzzles.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-pc">pc only</span><span class="chip">type</span><span class="chip">logic</span><span class="chip">puzzle</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Math Frogger -->
-    <a class="card mathfrogger" href="mathfrogger-html5/index.html" style="--accent-card:#6cc26b">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <!-- Sky -->
-          <rect width="200" height="120" fill="#a8e0f5"/>
-          <!-- Top grass + homes -->
-          <rect y="0" width="200" height="22" fill="#3a7a3a"/>
-          <!-- Lily pad homes -->
-          <g>
-            <circle cx="30" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
-            <text x="30" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">8</text>
-            <circle cx="70" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
-            <text x="70" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">12</text>
-            <circle cx="110" cy="11" r="9" fill="#7ae89a" stroke="#1c5a2a" stroke-width="1.5"/>
-            <text x="110" y="14" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1c2a18">15</text>
-            <circle cx="150" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
-            <text x="150" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">7</text>
-            <circle cx="180" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
-            <text x="180" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">3</text>
-          </g>
-          <!-- River -->
-          <rect y="24" width="200" height="30" fill="#4a8acf"/>
-          <!-- Log -->
-          <rect x="40" y="30" width="60" height="10" rx="5" fill="#8b5a2b" stroke="#3a2418" stroke-width="1.5"/>
-          <rect x="130" y="44" width="50" height="8" rx="4" fill="#8b5a2b" stroke="#3a2418" stroke-width="1.5"/>
-          <!-- Median -->
-          <rect y="54" width="200" height="12" fill="#6cc26b"/>
-          <!-- Road -->
-          <rect y="66" width="200" height="36" fill="#3a3a3e"/>
-          <!-- Lane lines -->
-          <line x1="0" y1="78" x2="200" y2="78" stroke="#ffd24d" stroke-width="1" stroke-dasharray="4 3"/>
-          <line x1="0" y1="90" x2="200" y2="90" stroke="#ffd24d" stroke-width="1" stroke-dasharray="4 3"/>
-          <!-- Cars -->
-          <rect x="30" y="68" width="36" height="10" rx="2" fill="#e85a5a" stroke="#1c2a18" stroke-width="1.5"/>
-          <rect x="40" y="68" width="18" height="5" fill="#1c2a18"/>
-          <rect x="120" y="80" width="36" height="10" rx="2" fill="#5aa8e8" stroke="#1c2a18" stroke-width="1.5"/>
-          <rect x="130" y="80" width="18" height="5" fill="#1c2a18"/>
-          <!-- Bottom grass -->
-          <rect y="102" width="200" height="18" fill="#6cc26b"/>
-          <!-- Frog -->
-          <g transform="translate(100, 110)">
-            <ellipse cx="-5" cy="-1" rx="5" ry="3" fill="#3a7a3a" stroke="#1c2a18" stroke-width="1.2"/>
-            <ellipse cx="5" cy="-1" rx="5" ry="3" fill="#3a7a3a" stroke="#1c2a18" stroke-width="1.2"/>
-            <ellipse cx="0" cy="-3" rx="7" ry="6" fill="#6cc26b" stroke="#1c2a18" stroke-width="1.5"/>
-            <circle cx="-3" cy="-7" r="3" fill="#6cc26b" stroke="#1c2a18" stroke-width="1"/>
-            <circle cx="3" cy="-7" r="3" fill="#6cc26b" stroke="#1c2a18" stroke-width="1"/>
-            <circle cx="-3" cy="-7" r="1.8" fill="#fff"/>
-            <circle cx="3" cy="-7" r="1.8" fill="#fff"/>
-            <circle cx="-3" cy="-7" r="1" fill="#1c2a18"/>
-            <circle cx="3" cy="-7" r="1" fill="#1c2a18"/>
-          </g>
-          <!-- Equation chip top right -->
-          <rect x="4" y="4" width="50" height="14" rx="3" fill="#1c2a18" stroke="#f4f0d8" stroke-width="1.5"/>
-          <text x="29" y="14" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#f4f0d8">7+8=?</text>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Hop to the answer</div>
-        <h2>Math Frogger</h2>
-        <p class="desc">A cute frog dodges cars and rides logs across the river. The catch: only the lily pad with the right answer to the target equation is safe. Wrong pad costs a life.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-mobile">mobile ok</span><span class="chip">arrows</span><span class="chip">action</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Math*bert -->
-    <a class="card mathbert" href="mathbert-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <!-- Background already set via CSS gradient -->
-          <!-- Stars -->
-          <g fill="#fff">
-            <circle cx="18" cy="14" r="1"/>
-            <circle cx="45" cy="22" r="1.2"/>
-            <circle cx="170" cy="18" r="1"/>
-            <circle cx="185" cy="38" r="1.3"/>
-            <circle cx="30" cy="40" r="0.9"/>
-            <circle cx="155" cy="30" r="1"/>
-            <circle cx="95" cy="12" r="1.1"/>
-          </g>
-          <!-- Iso pyramid: 4 rows of tiles. Each tile = diamond top + 2 side faces. -->
-          <g>
-            <!-- Row 0 (apex) -->
-            <g transform="translate(100, 30)">
-              <!-- left face -->
-              <polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
-            </g>
-            <!-- Row 1 -->
-            <g transform="translate(88, 48)">
-              <polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
-            </g>
-            <g transform="translate(112, 48)">
-              <polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
-            </g>
-            <!-- Row 2 -->
-            <g transform="translate(76, 66)">
-              <polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
-            </g>
-            <!-- Center of row 2: math tile (orange with value) -->
-            <g transform="translate(100, 66)">
-              <polygon points="-12,0 0,6 0,18 -12,12" fill="#c25618" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,6 12,0 12,12 0,18" fill="#8a3812" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,-6 12,0 0,6 -12,0" fill="#ff8a3d" stroke="#0a0e1e" stroke-width="1.2"/>
-              <text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff" stroke="#0a0e1e" stroke-width="0.5" paint-order="stroke fill">+2</text>
-            </g>
-            <g transform="translate(124, 66)">
-              <polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
-            </g>
-            <!-- Row 3 (bottom) -->
-            <g transform="translate(64, 84)">
-              <polygon points="-12,0 0,6 0,18 -12,12" fill="#2e7780" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,6 12,0 12,12 0,18" fill="#1c4a55" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,-6 12,0 0,6 -12,0" fill="#5cc7d4" stroke="#0a0e1e" stroke-width="1.2"/>
-            </g>
-            <g transform="translate(88, 84)">
-              <polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
-            </g>
-            <g transform="translate(112, 84)">
-              <!-- Balanced math tile (green, value 0) -->
-              <polygon points="-12,0 0,6 0,18 -12,12" fill="#2e8a3e" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,6 12,0 12,12 0,18" fill="#1c5a2a" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,-6 12,0 0,6 -12,0" fill="#5cd97a" stroke="#0a0e1e" stroke-width="1.2"/>
-              <text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff" stroke="#0a0e1e" stroke-width="0.5" paint-order="stroke fill">0</text>
-            </g>
-            <g transform="translate(136, 84)">
-              <polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
-              <polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
-            </g>
-          </g>
-          <!-- Player on apex -->
-          <g transform="translate(100, 18)">
-            <ellipse cx="0" cy="5" rx="7" ry="2" fill="rgba(0,0,0,0.4)"/>
-            <circle cx="0" cy="0" r="6" fill="#ffd24d" stroke="#0a0e1e" stroke-width="1.2"/>
-            <circle cx="-2" cy="-1" r="1.5" fill="#fff"/>
-            <circle cx="2" cy="-1" r="1.5" fill="#fff"/>
-            <circle cx="-2" cy="-1" r="0.7" fill="#0a0e1e"/>
-            <circle cx="2" cy="-1" r="0.7" fill="#0a0e1e"/>
-            <ellipse cx="0" cy="2" rx="2.5" ry="1.5" fill="#ff8a3d" stroke="#0a0e1e" stroke-width="0.8"/>
-          </g>
-          <!-- Red ball mid-hop -->
-          <g transform="translate(130, 38)">
-            <ellipse cx="0" cy="8" rx="4" ry="1.5" fill="rgba(0,0,0,0.4)"/>
-            <circle cx="0" cy="0" r="5" fill="#e2434b" stroke="#0a0e1e" stroke-width="1.2"/>
-            <circle cx="-1.5" cy="-1.5" r="1.5" fill="rgba(255,255,255,0.5)"/>
-            <circle cx="1.8" cy="1" r="0.8" fill="#8a1f24"/>
-          </g>
-          <!-- +1 / -1 chips top corners -->
-          <g transform="translate(14, 14)">
-            <rect x="0" y="0" width="24" height="12" rx="3" fill="#1c1530" stroke="#5cd97a" stroke-width="1.2"/>
-            <text x="12" y="9" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#5cd97a">↘ +1</text>
-          </g>
-          <g transform="translate(162, 14)">
-            <rect x="0" y="0" width="24" height="12" rx="3" fill="#1c1530" stroke="#ff5c7c" stroke-width="1.2"/>
-            <text x="12" y="9" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#ff5c7c">↖ −1</text>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Hop the pyramid</div>
-        <h2>Math*bert</h2>
-        <p class="desc">An isometric pyramid puzzle. Visit every tile, then balance the orange math tiles to <b>0</b>: descending hops add <b>+1</b>, ascending hops subtract <b>−1</b>. Dodge tumbling red balls and the snake that chases you.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-mobile">mobile ok</span><span class="chip">arrows</span><span class="chip">puzzle</span><span class="chip">action</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Missile Command -->
-    <a class="card missilecommand" href="missilecommand-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <lineargradient id="mc-sky" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stop-color="#1a0a3a"/>
-              <stop offset="0.6" stop-color="#5a2a6a"/>
-              <stop offset="1" stop-color="#ff7a8a"/>
-            </linearGradient>
-          </defs>
-          <rect width="200" height="120" fill="url(#mc-sky)"/>
-          <!-- Stars -->
-          <g fill="#fff4dc">
-            <circle cx="20" cy="15" r="1"/>
-            <circle cx="60" cy="25" r="1.2"/>
-            <circle cx="100" cy="10" r="1"/>
-            <circle cx="140" cy="22" r="1.4"/>
-            <circle cx="175" cy="14" r="1"/>
-            <circle cx="40" cy="40" r="0.8"/>
-            <circle cx="80" cy="35" r="1"/>
-          </g>
-          <!-- Mountains -->
-          <path d="M0 90 L30 75 L60 88 L90 70 L120 85 L150 72 L180 86 L200 78 L200 100 L0 100 Z" fill="#241738"/>
-          <!-- Ground -->
-          <rect y="95" width="200" height="25" fill="#3a2a4a"/>
-          <line x1="0" y1="95" x2="200" y2="95" stroke="#fff4dc" stroke-width="1"/>
-          <!-- Cities -->
-          <g>
-            <rect x="34" y="86" width="6" height="9" fill="#ff6b9d" stroke="#1a1428" stroke-width="0.8"/>
-            <rect x="42" y="82" width="7" height="13" fill="#7ad1ff" stroke="#1a1428" stroke-width="0.8"/>
-            <rect x="51" y="87" width="6" height="8" fill="#8aea7a" stroke="#1a1428" stroke-width="0.8"/>
-            <rect x="142" y="86" width="6" height="9" fill="#ffd17a" stroke="#1a1428" stroke-width="0.8"/>
-            <rect x="150" y="82" width="7" height="13" fill="#ff9d7a" stroke="#1a1428" stroke-width="0.8"/>
-            <rect x="159" y="87" width="6" height="8" fill="#c97aff" stroke="#1a1428" stroke-width="0.8"/>
-          </g>
-          <!-- Silos -->
-          <g>
-            <polygon points="14,95 18,82 28,82 32,95" fill="#ffd17a" stroke="#1a1428" stroke-width="0.8"/>
-            <path d="M16 82 Q23 76 30 82" fill="#fff4dc" stroke="#1a1428" stroke-width="0.8"/>
-            <circle cx="21" cy="80" r="0.8" fill="#1a1428"/>
-            <circle cx="25" cy="80" r="0.8" fill="#1a1428"/>
-            <polygon points="170,95 174,82 184,82 188,95" fill="#ffd17a" stroke="#1a1428" stroke-width="0.8"/>
-            <path d="M172 82 Q179 76 186 82" fill="#fff4dc" stroke="#1a1428" stroke-width="0.8"/>
-            <circle cx="177" cy="80" r="0.8" fill="#1a1428"/>
-            <circle cx="181" cy="80" r="0.8" fill="#1a1428"/>
-          </g>
-          <!-- Enemy missile with trail -->
-          <g>
-            <path d="M120 5 Q105 30 90 60" stroke="#ff5c7c" stroke-width="2" fill="none" stroke-dasharray="2 3" opacity="0.6"/>
-            <g transform="translate(90, 60)">
-              <ellipse cx="0" cy="0" rx="3" ry="5" fill="#ff5c7c" stroke="#1a1428" stroke-width="0.8"/>
-              <polygon points="-1.5,4 0,8 1.5,4" fill="#ffd17a"/>
-            </g>
-          </g>
-          <!-- Explosion -->
-          <g>
-            <circle cx="135" cy="55" r="16" fill="#7ad1ff" opacity="0.3"/>
-            <circle cx="135" cy="55" r="10" fill="#fff4dc" opacity="0.85"/>
-            <circle cx="135" cy="55" r="16" stroke="#7ad1ff" stroke-width="1.5" fill="none"/>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Defend 6 cities</div>
-        <h2>Missile Command</h2>
-        <p class="desc">Friendly cities under siege from a meteor swarm. Click to fire from the nearest silo. Chain blasts and perfect hits multiply your score.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-mobile">mobile ok</span><span class="chip">aim</span><span class="chip">action</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Math Asteroids -->
-    <a class="card mathasteroids" href="mathasteroids-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <!-- Stars -->
-          <g fill="#fff">
-            <circle cx="22" cy="18" r="1"/>
-            <circle cx="52" cy="35" r="1.2"/>
-            <circle cx="95" cy="15" r="1"/>
-            <circle cx="148" cy="28" r="1.3"/>
-            <circle cx="178" cy="45" r="1"/>
-            <circle cx="30" cy="95" r="1.2"/>
-            <circle cx="170" cy="100" r="1"/>
-            <circle cx="110" cy="95" r="1"/>
-            <circle cx="75" cy="75" r="0.8"/>
-          </g>
-          <!-- Target chip top -->
-          <g transform="translate(72, 6)">
-            <rect width="56" height="15" rx="4" fill="#0a0e1e" stroke="#5cd9ff" stroke-width="1.5"/>
-            <text x="28" y="11" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#e8ecff">= <tspan fill="#ffd24d">12</tspan></text>
-          </g>
-          <!-- Asteroid 1 (matching: glowing green, 5+7) -->
-          <g transform="translate(38, 50)">
-            <circle r="22" fill="#5cd97a" opacity="0.25"/>
-            <polygon points="-14,-4 -10,-12 -2,-14 8,-12 14,-4 12,6 4,14 -8,12 -14,4" fill="#bdb094" stroke="#5cd97a" stroke-width="2"/>
-            <circle cx="-5" cy="3" r="1.5" fill="rgba(0,0,0,0.3)"/>
-            <circle cx="5" cy="-5" r="1" fill="rgba(0,0,0,0.3)"/>
-            <rect x="-13" y="-5" width="26" height="10" rx="3" fill="#5cd97a" stroke="#0a0e1e" stroke-width="1.5"/>
-            <text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#0a0e1e">5+7</text>
-          </g>
-          <!-- Asteroid 2 (non-matching: 6×4) -->
-          <g transform="translate(160, 38)">
-            <polygon points="-13,-2 -8,-11 1,-13 10,-9 13,-2 11,7 2,13 -7,11 -12,4" fill="#a89c80" stroke="#1a1e30" stroke-width="2"/>
-            <circle cx="-4" cy="-2" r="1.5" fill="rgba(0,0,0,0.3)"/>
-            <circle cx="6" cy="4" r="1" fill="rgba(0,0,0,0.3)"/>
-            <rect x="-12" y="-5" width="24" height="10" rx="3" fill="#0a0e1e" stroke="#e8ecff" stroke-width="1.5"/>
-            <text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#fff">6×4</text>
-          </g>
-          <!-- Asteroid 3 (non-matching: 9-2) -->
-          <g transform="translate(150, 92)">
-            <polygon points="-12,-3 -9,-10 0,-13 9,-10 12,-2 9,7 0,11 -8,8 -12,3" fill="#9c8f76" stroke="#1a1e30" stroke-width="2"/>
-            <circle cx="3" cy="-3" r="1.5" fill="rgba(0,0,0,0.3)"/>
-            <rect x="-12" y="-5" width="24" height="10" rx="3" fill="#0a0e1e" stroke="#e8ecff" stroke-width="1.5"/>
-            <text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#fff">9−2</text>
-          </g>
-          <!-- Asteroid 4 (non-matching: 8+3) -->
-          <g transform="translate(58, 95)">
-            <polygon points="-11,-3 -7,-10 2,-12 9,-8 11,-1 8,7 0,10 -8,7 -11,2" fill="#b2a486" stroke="#1a1e30" stroke-width="2"/>
-            <rect x="-12" y="-5" width="24" height="10" rx="3" fill="#0a0e1e" stroke="#e8ecff" stroke-width="1.5"/>
-            <text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#fff">8+3</text>
-          </g>
-          <!-- Ship aiming at the matching asteroid (upper-left) -->
-          <g transform="translate(100, 64) rotate(-150)">
-            <polygon points="-10,-4 -16,0 -10,4" fill="#ff8a3d"/>
-            <polygon points="-10,-3 -14,0 -10,3" fill="#ffd24d"/>
-            <polygon points="14,0 -8,-8 -5,0 -8,8" fill="#5cd9ff" stroke="#0a0e1e" stroke-width="1.5"/>
-            <circle cx="2" cy="0" r="2.5" fill="#0a0e1e"/>
-          </g>
-          <!-- Bullet trail from ship toward matching asteroid -->
-          <g stroke="#ffd24d" stroke-width="2" stroke-linecap="round" fill="none">
-            <line x1="82" y1="58" x2="68" y2="56" opacity="0.85"/>
-            <line x1="60" y1="54" x2="50" y2="52" opacity="0.55"/>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Target the right rock</div>
-        <h2>Math Asteroids</h2>
-        <p class="desc">Drift in space and gun down asteroids stamped with arithmetic expressions. Only shoot the rocks that match the <b>target answer</b>. Wrong shots cost shield. Hyperspace if you get cornered.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-mobile">mobile ok</span><span class="chip">aim</span><span class="chip">shoot</span><span class="chip">arcade</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Math Snake -->
-    <a class="card mathsnake" href="mathsnake-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect width="200" height="120" fill="#1b2c20"/>
-          <g opacity="0.4">
-            <rect x="0" y="15" width="200" height="15" fill="#16241b"/>
-            <rect x="0" y="45" width="200" height="15" fill="#16241b"/>
-            <rect x="0" y="75" width="200" height="15" fill="#16241b"/>
-            <rect x="0" y="105" width="200" height="15" fill="#16241b"/>
-          </g>
-          <!-- Rule chip top -->
-          <g transform="translate(54, 7)">
-            <rect width="92" height="16" rx="4" fill="#0e1a14" stroke="#5cd97a" stroke-width="1.5"/>
-            <text x="46" y="12" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff">EAT <tspan fill="#ffd24d">EVENS</tspan></text>
-          </g>
-          <!-- Snake body (S-curve) -->
-          <g>
-            <g fill="#3aa55a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="30" cy="82" r="7"/></g>
-            <g fill="#5cd97a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="44" cy="82" r="7"/></g>
-            <g fill="#3aa55a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="58" cy="82" r="7"/></g>
-            <g fill="#5cd97a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="58" cy="68" r="7"/></g>
-            <g fill="#3aa55a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="58" cy="54" r="7"/></g>
-            <g fill="#5cd97a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="72" cy="54" r="7"/></g>
-            <g fill="#3aa55a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="86" cy="54" r="7"/></g>
-            <!-- Head -->
-            <g transform="translate(102, 54)">
-              <circle r="8" fill="#7ae89a" stroke="#1c5a2a" stroke-width="1.5"/>
-              <circle cx="3" cy="-3" r="2.5" fill="#fff"/>
-              <circle cx="3" cy="3" r="2.5" fill="#fff"/>
-              <circle cx="4" cy="-3" r="1" fill="#0e1a14"/>
-              <circle cx="4" cy="3" r="1" fill="#0e1a14"/>
-              <path d="M9 0 L13 0 L11 -2 M13 0 L11 2" stroke="#ff5c7c" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-            </g>
-          </g>
-          <!-- Apples with numbers -->
-          <g>
-            <g transform="translate(140, 35)">
-              <circle r="10" fill="#ff5c5c" stroke="#0e1a14" stroke-width="1.5"/>
-              <circle cx="-3" cy="-3" r="2.5" fill="rgba(255,255,255,0.5)"/>
-              <ellipse cx="4" cy="-9" rx="3" ry="1.5" fill="#5cd97a" stroke="#1c5a2a" stroke-width="1"/>
-              <text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#0e1a14" stroke-width="0.6" paint-order="stroke fill">8</text>
-            </g>
-            <g transform="translate(170, 75)">
-              <circle r="10" fill="#ff5c5c" stroke="#0e1a14" stroke-width="1.5"/>
-              <circle cx="-3" cy="-3" r="2.5" fill="rgba(255,255,255,0.5)"/>
-              <ellipse cx="4" cy="-9" rx="3" ry="1.5" fill="#5cd97a" stroke="#1c5a2a" stroke-width="1"/>
-              <text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#0e1a14" stroke-width="0.6" paint-order="stroke fill">12</text>
-            </g>
-            <g transform="translate(135, 95)">
-              <circle r="9" fill="#b5b078" stroke="#0e1a14" stroke-width="1.5"/>
-              <text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#0e1a14" stroke-width="0.6" paint-order="stroke fill">7</text>
-            </g>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Slither &amp; snack</div>
-        <h2>Math Snake</h2>
-        <p class="desc">Classic snake with a math hook — only eat apples that match the active rule (evens, primes, multiples, ascending order…). Wrong apple shrinks you. Walls and self bites end the run.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-mobile">mobile ok</span><span class="chip">arrows</span><span class="chip">arcade</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Math Whack-a-Mole -->
-    <a class="card mathwhack" href="mathwhackamole-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect width="200" height="120" fill="#5cb85c"/>
-          <!-- Sky line -->
-          <rect width="200" height="30" fill="#7ad17a"/>
-          <!-- Rule banner -->
-          <g transform="translate(54, 6)">
-            <rect width="92" height="16" rx="4" fill="#2a1a10" stroke="#ffd24d" stroke-width="1.5"/>
-            <text x="46" y="12" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff">WHACK <tspan fill="#ffd24d">PRIMES</tspan></text>
-          </g>
-          <!-- 3 holes -->
-          <g>
-            <ellipse cx="40" cy="82" rx="22" ry="7" fill="#6b4421"/>
-            <ellipse cx="40" cy="80" rx="18" ry="5.5" fill="#1a0c08"/>
-            <ellipse cx="100" cy="100" rx="22" ry="7" fill="#6b4421"/>
-            <ellipse cx="100" cy="98" rx="18" ry="5.5" fill="#1a0c08"/>
-            <ellipse cx="160" cy="82" rx="22" ry="7" fill="#6b4421"/>
-            <ellipse cx="160" cy="80" rx="18" ry="5.5" fill="#1a0c08"/>
-          </g>
-          <!-- Mole 1 (correct: 7) - up -->
-          <g transform="translate(40, 60)">
-            <ellipse rx="14" ry="15" fill="#9c6638" stroke="#3a2418" stroke-width="1.5"/>
-            <ellipse cy="5" rx="7" ry="6" fill="#e8c89a"/>
-            <circle cx="-4" cy="-3" r="2" fill="#fff"/>
-            <circle cx="4" cy="-3" r="2" fill="#fff"/>
-            <circle cx="-4" cy="-3" r="1" fill="#1a1410"/>
-            <circle cx="4" cy="-3" r="1" fill="#1a1410"/>
-            <ellipse cy="1" rx="2" ry="1.5" fill="#ff5c7c" stroke="#3a2418" stroke-width="0.8"/>
-            <rect x="-7" y="6" width="14" height="7" rx="2" fill="#fff7e0" stroke="#2a1a10" stroke-width="1"/>
-            <text y="12" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#2a1a10">7</text>
-          </g>
-          <!-- Mole 2 (decoy: 4) - up but wrong -->
-          <g transform="translate(160, 60)">
-            <ellipse rx="14" ry="15" fill="#9c6638" stroke="#3a2418" stroke-width="1.5"/>
-            <ellipse cy="5" rx="7" ry="6" fill="#e8c89a"/>
-            <circle cx="-4" cy="-3" r="2" fill="#fff"/>
-            <circle cx="4" cy="-3" r="2" fill="#fff"/>
-            <circle cx="-4" cy="-3" r="1" fill="#1a1410"/>
-            <circle cx="4" cy="-3" r="1" fill="#1a1410"/>
-            <ellipse cy="1" rx="2" ry="1.5" fill="#ff5c7c" stroke="#3a2418" stroke-width="0.8"/>
-            <rect x="-7" y="6" width="14" height="7" rx="2" fill="#fff7e0" stroke="#2a1a10" stroke-width="1"/>
-            <text y="12" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#2a1a10">4</text>
-          </g>
-          <!-- Hammer -->
-          <g transform="translate(55, 40) rotate(-25)">
-            <rect x="-3" y="0" width="6" height="34" fill="#7a5a3a" stroke="#2a1a10" stroke-width="1.5"/>
-            <rect x="-15" y="-10" width="30" height="16" fill="#9c8a7a" stroke="#2a1a10" stroke-width="1.5"/>
-            <rect x="-15" y="-5" width="30" height="3" fill="#5a4a3a"/>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Bonk only the right ones</div>
-        <h2>Math Whack-a-Mole</h2>
-        <p class="desc">Moles pop up with numbers. Whack only the ones matching the rule — evens, primes, multiples. Decoys cost you a miss. Three misses or the timer ends the run.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-mobile">mobile ok</span><span class="chip">click</span><span class="chip">reflex</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-
-    <!-- Math Match-3 -->
-    <a class="card mathmatch3" href="mathmatch3-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect width="200" height="120" fill="#1a1428"/>
-          <!-- Stars -->
-          <g fill="#fff" opacity="0.7">
-            <circle cx="20" cy="15" r="1"/>
-            <circle cx="180" cy="22" r="1.2"/>
-            <circle cx="35" cy="100" r="0.8"/>
-            <circle cx="175" cy="105" r="1"/>
-          </g>
-          <!-- Rule banner -->
-          <g transform="translate(54, 6)">
-            <rect width="92" height="16" rx="4" fill="#26204a" stroke="#ffd24d" stroke-width="1.5"/>
-            <text x="46" y="12" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff">3+ <tspan fill="#ffd24d">EVENS</tspan></text>
-          </g>
-          <!-- 4x4 grid of tiles, with a winning line of 3 -->
-          <g transform="translate(58, 30)">
-            <!-- Row 1 -->
-            <g transform="translate(0,0)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">3</text></g>
-            <g transform="translate(22,0)"><rect width="20" height="20" rx="4" fill="#5cd97a" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">2</text></g>
-            <g transform="translate(44,0)"><rect width="20" height="20" rx="4" fill="#5cd97a" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">4</text></g>
-            <g transform="translate(66,0)"><rect width="20" height="20" rx="4" fill="#5cd97a" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">6</text></g>
-            <!-- Row 2 -->
-            <g transform="translate(0,22)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">5</text></g>
-            <g transform="translate(22,22)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">7</text></g>
-            <g transform="translate(44,22)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">9</text></g>
-            <g transform="translate(66,22)"><rect width="20" height="20" rx="4" fill="#5cd97a" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">8</text></g>
-            <!-- Row 3 -->
-            <g transform="translate(0,44)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">1</text></g>
-            <g transform="translate(22,44)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">3</text></g>
-            <g transform="translate(44,44)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">5</text></g>
-            <g transform="translate(66,44)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">7</text></g>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Swap to clear lines</div>
-        <h2>Math Match-3</h2>
-        <p class="desc">Swap adjacent tiles to make a line of 3+ that all satisfy the active rule. Cascading drops chain into combo multipliers. Limited moves per level.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-mobile">mobile ok</span><span class="chip">click</span><span class="chip">puzzle</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Math Tower Defense -->
-    <a class="card mathtd" href="mathtd-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect width="200" height="120" fill="#5cb85c"/>
-          <!-- Path winding from left to right -->
-          <g>
-            <path d="M0 60 L60 60 L60 30 L120 30 L120 90 L200 90" stroke="#a87a3a" stroke-width="18" fill="none"/>
-            <path d="M0 60 L60 60 L60 30 L120 30 L120 90 L200 90" stroke="rgba(255,244,220,0.4)" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
-          </g>
-          <!-- Towers -->
-          <g>
-            <g transform="translate(35, 35)">
-              <rect x="-10" y="-10" width="20" height="20" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
-              <circle r="8" fill="#5cd9ff" stroke="#1a1a14" stroke-width="1.5"/>
-              <text y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#1a1a14" stroke-width="0.6" paint-order="stroke fill">−1</text>
-            </g>
-            <g transform="translate(90, 55)">
-              <rect x="-10" y="-10" width="20" height="20" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
-              <circle r="8" fill="#5cd97a" stroke="#1a1a14" stroke-width="1.5"/>
-              <text y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#1a1a14" stroke-width="0.6" paint-order="stroke fill">−3</text>
-            </g>
-            <g transform="translate(150, 65)">
-              <rect x="-10" y="-10" width="20" height="20" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
-              <circle r="8" fill="#ffd24d" stroke="#1a1a14" stroke-width="1.5"/>
-              <text y="3" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff" stroke="#1a1a14" stroke-width="0.6" paint-order="stroke fill">÷2</text>
-            </g>
-          </g>
-          <!-- Enemies -->
-          <g>
-            <g transform="translate(72, 30)">
-              <ellipse cy="7" rx="7" ry="2" fill="rgba(0,0,0,0.3)"/>
-              <circle r="8" fill="#e2434b" stroke="#1a1a14" stroke-width="1.5"/>
-              <circle cx="-2" cy="-2" r="1.5" fill="#fff"/>
-              <circle cx="2" cy="-2" r="1.5" fill="#fff"/>
-              <circle cx="-2" cy="-2" r="0.7" fill="#1a1a14"/>
-              <circle cx="2" cy="-2" r="0.7" fill="#1a1a14"/>
-              <rect x="-7" y="9" width="14" height="7" rx="2" fill="#fff" stroke="#1a1a14" stroke-width="1"/>
-              <text y="15" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1a1a14">8</text>
-            </g>
-            <g transform="translate(120, 60)">
-              <ellipse cy="7" rx="7" ry="2" fill="rgba(0,0,0,0.3)"/>
-              <circle r="8" fill="#f0a040" stroke="#1a1a14" stroke-width="1.5"/>
-              <circle cx="-2" cy="-2" r="1.5" fill="#fff"/>
-              <circle cx="2" cy="-2" r="1.5" fill="#fff"/>
-              <circle cx="-2" cy="-2" r="0.7" fill="#1a1a14"/>
-              <circle cx="2" cy="-2" r="0.7" fill="#1a1a14"/>
-              <rect x="-7" y="9" width="14" height="7" rx="2" fill="#fff" stroke="#1a1a14" stroke-width="1"/>
-              <text y="15" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1a1a14">3</text>
-            </g>
-          </g>
-          <!-- Castle on the right -->
-          <g transform="translate(192, 90)">
-            <rect x="-10" y="-12" width="20" height="20" fill="#cfa867" stroke="#1a1a14" stroke-width="1.5"/>
-            <rect x="-10" y="-16" width="4" height="4" fill="#cfa867" stroke="#1a1a14" stroke-width="1"/>
-            <rect x="-2" y="-16" width="4" height="4" fill="#cfa867" stroke="#1a1a14" stroke-width="1"/>
-            <rect x="6" y="-16" width="4" height="4" fill="#cfa867" stroke="#1a1a14" stroke-width="1"/>
-            <rect x="-2" y="-5" width="4" height="8" fill="#5a3a18"/>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Reduce enemies to 0</div>
-        <h2>Math Tower Defense</h2>
-        <p class="desc">Enemies walk a winding path carrying numbers. Place <b>operator towers</b> (−1, −3, ÷2…) next to the path to reduce them to <b>0</b> before they reach your base. Anything non-zero costs HP.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-mobile">mobile ok</span><span class="chip">strategy</span><span class="chip">place</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Paratroopers -->
-    <a class="card paratroopers" href="paratroopers-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <!-- Sky -->
-          <rect width="200" height="120" fill="none"/>
-          <!-- Clouds -->
-          <ellipse cx="40" cy="25" rx="20" ry="7" fill="#fff" opacity="0.8"/>
-          <ellipse cx="160" cy="35" rx="16" ry="6" fill="#fff" opacity="0.8"/>
-          <!-- Ground Grass -->
-          <rect y="100" width="200" height="20" fill="#5cb85c"/>
-          <!-- Rescue Truck Side-View -->
-          <g transform="translate(10, 82)">
-            <rect x="0" y="0" width="26" height="18" fill="#fff4dc" rx="2" stroke="#1a1a14" stroke-width="1.5"/>
-            <rect x="26" y="6" width="10" height="12" fill="#ff8a3d" rx="1" stroke="#1a1a14" stroke-width="1.5"/>
-            <circle cx="6" cy="18" r="4.5" fill="#1a1a14"/>
-            <circle cx="28" cy="18" r="4.5" fill="#1a1a14"/>
-            <rect x="6" y="3" width="14" height="6" fill="#ffd24d" rx="1" stroke="#1a1a14" stroke-width="1"/>
-            <text x="13" y="8" text-anchor="middle" font-family="Lilita One" font-size="5" fill="#1a1a14">RESCUE</text>
-          </g>
-          <!-- Turret at Center -->
-          <g transform="translate(100, 100)">
-            <rect x="-12" y="-4" width="24" height="6" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
-            <circle cx="0" cy="-4" r="8" fill="#5a6494" stroke="#1a1a14" stroke-width="1.5"/>
-            <!-- Pivot Barrel (tilted) -->
-            <line x1="0" y1="-4" x2="10" y2="-18" stroke="#1a1a14" stroke-width="3.5" stroke-linecap="round"/>
-          </g>
-          <!-- Waving Helicopter -->
-          <g transform="translate(140, 20)">
-            <ellipse cx="0" cy="0" rx="12" ry="7" fill="#ff5c7c" stroke="#1a1a14" stroke-width="1.5"/>
-            <rect x="-14" y="-2" width="5" height="3" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1"/>
-            <!-- Rotor blade line -->
-            <line x1="-16" y1="-5" x2="16" y2="-5" stroke="#1a1a14" stroke-width="1.2"/>
-            <line x1="0" y1="-5" x2="0" y2="0" stroke="#1a1a14" stroke-width="1.2"/>
-            <!-- Big Letter b -->
-            <text x="-1" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#fff">b</text>
-          </g>
-          <!-- Floating Paratrooper -->
-          <g transform="translate(60, 48)">
-            <!-- Parachute -->
-            <path d="M-12 0 A12 12 0 0 1 12 0 Z" fill="#ffd24d" stroke="#1a1a14" stroke-width="1.5"/>
-            <line x1="-12" y1="0" x2="0" y2="12" stroke="#1a1a14" stroke-width="1"/>
-            <line x1="12" y1="0" x2="0" y2="12" stroke="#1a1a14" stroke-width="1"/>
-            <!-- Tiny Person -->
-            <circle cx="0" cy="13" r="3.5" fill="#fff4dc" stroke="#1a1a14" stroke-width="1"/>
-            <line x1="0" y1="16.5" x2="0" y2="23" stroke="#1a1a14" stroke-width="1.5"/>
-            <line x1="-4" y1="20" x2="4" y2="20" stroke="#1a1a14" stroke-width="1.2"/>
-            <!-- Big Letter p -->
-            <text x="0" y="-3" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1a1a14">p</text>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Visual differentiation</div>
-        <h2>Paratroopers</h2>
-        <p class="desc">Defend your turret against falling paratroopers and helicopters. Shoot down only the target letters (<b>p</b> vs <b>q</b>, <b>b</b> vs <b>d</b>) while letting the friendly ones escape in the rescue truck!</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-pc">pc only</span><span class="chip">aim</span><span class="chip">shoot</span><span class="chip">reflex</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Letter Whack -->
-    <a class="card letterwhack" href="letterwhack-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect width="200" height="120" fill="none"/>
-          <!-- Spotlight -->
-          <ellipse cx="100" cy="70" rx="78" ry="42" fill="rgba(255,210,77,0.12)"/>
-          <!-- Holes -->
-          <g fill="#160510" stroke="#fff4e0" stroke-width="2">
-            <ellipse cx="45" cy="82" rx="24" ry="9"/>
-            <ellipse cx="100" cy="92" rx="27" ry="10"/>
-            <ellipse cx="155" cy="82" rx="24" ry="9"/>
-            <ellipse cx="72" cy="48" rx="22" ry="8"/>
-            <ellipse cx="128" cy="48" rx="22" ry="8"/>
-          </g>
-          <!-- Target banner -->
-          <rect x="62" y="8" width="76" height="26" fill="#ffd24d" stroke="#fff4e0" stroke-width="2" rx="8"/>
-          <text x="100" y="27" text-anchor="middle" font-family="Lilita One" font-size="20" fill="#2a1024">Find b</text>
-          <!-- Letter actors -->
-          <g transform="translate(45, 66)">
-            <circle cx="0" cy="0" r="16" fill="#ff5c7c" stroke="#fff4e0" stroke-width="2"/>
-            <text x="0" y="7" text-anchor="middle" font-family="Lilita One" font-size="28" fill="#fff4e0">d</text>
-          </g>
-          <g transform="translate(100, 71)">
-            <circle cx="0" cy="0" r="18" fill="#5cd97a" stroke="#fff4e0" stroke-width="2"/>
-            <text x="0" y="8" text-anchor="middle" font-family="Lilita One" font-size="32" fill="#2a1024">b</text>
-            <path d="M-18 -20 L-10 -34 L-2 -20" fill="#ffd24d" stroke="#fff4e0" stroke-width="1.5"/>
-          </g>
-          <g transform="translate(155, 66)">
-            <circle cx="0" cy="0" r="16" fill="#7ad1ff" stroke="#fff4e0" stroke-width="2"/>
-            <text x="0" y="7" text-anchor="middle" font-family="Lilita One" font-size="28" fill="#2a1024">p</text>
-          </g>
-          <!-- Mallet cursor -->
-          <g transform="translate(134, 24) rotate(28)">
-            <rect x="-4" y="15" width="8" height="42" fill="#8b5a2b" stroke="#2a1024" stroke-width="2" rx="3"/>
-            <rect x="-18" y="0" width="36" height="18" fill="#fff4e0" stroke="#2a1024" stroke-width="2" rx="5"/>
-            <rect x="-12" y="3" width="24" height="12" fill="#ff8a3d" rx="3"/>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Letter recognition</div>
-        <h2>Letter Whack</h2>
-        <p class="desc">Letters pop up from the holes. Tap only the target letter and ignore look-alikes like b, d, p, and q before three misses end the round.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-mobile">mobile ok</span><span class="chip">tap</span><span class="chip">letters</span><span class="chip">reflex</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Recall Crates -->
-    <a class="card recallcrates" href="recallcrates-html5/index.html">
-      <div class="art">
-        <svg viewbox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect width="200" height="120" fill="none"/>
-          <!-- Spotlight / Glow -->
-          <ellipse cx="100" cy="60" rx="60" ry="30" fill="rgba(255, 210, 77, 0.15)"/>
-          
-          <!-- Falling crate with open lid showing letters -->
-          <g transform="translate(100, 55)">
-            <!-- Speed lines/particles -->
-            <line x1="-40" y1="-25" x2="-40" y2="-10" stroke="#ff5c7c" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
-            <line x1="40" y1="-30" x2="40" y2="-15" stroke="#ffd24d" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
-            
-            <!-- Crate Body -->
-            <rect x="-35" y="-18" width="70" height="36" fill="#e2434b" stroke="#7a1226" stroke-width="2" rx="4"/>
-            <!-- Plank line -->
-            <line x1="-33" y1="-6" x2="33" y2="-6" stroke="rgba(0,0,0,0.2)" stroke-width="1.5"/>
-            <line x1="-33" y1="6" x2="33" y2="6" stroke="rgba(0,0,0,0.2)" stroke-width="1.5"/>
-            <!-- Crate Band -->
-            <rect x="-33" y="-3" width="66" height="6" fill="#ffd24d"/>
-            
-            <!-- Letter Tiles inside open lid -->
-            <!-- Tile 1 -->
-            <g transform="translate(-18, -4)">
-              <rect x="-8" y="-10" width="16" height="20" fill="#fff7e0" stroke="#2a1024" stroke-width="1.5" rx="3"/>
-              <text x="0" y="4" text-anchor="middle" font-family="Lilita One" font-size="14" fill="#2a1024">b</text>
-            </g>
-            <!-- Tile 2 -->
-            <g transform="translate(0, -4)">
-              <rect x="-8" y="-10" width="16" height="20" fill="#fff7e0" stroke="#2a1024" stroke-width="1.5" rx="3"/>
-              <text x="0" y="4" text-anchor="middle" font-family="Lilita One" font-size="14" fill="#2a1024">d</text>
-            </g>
-            <!-- Tile 3 -->
-            <g transform="translate(18, -4)">
-              <rect x="-8" y="-10" width="16" height="20" fill="#fff7e0" stroke="#2a1024" stroke-width="1.5" rx="3"/>
-              <text x="0" y="4" text-anchor="middle" font-family="Lilita One" font-size="14" fill="#2a1024">p</text>
-            </g>
-          </g>
-          
-          <!-- Keycaps / keyboard hints at the bottom corners -->
-          <g transform="translate(25, 95)">
-            <rect x="-10" y="-8" width="20" height="16" rx="3" fill="#2a1024" stroke="#ffd24d" stroke-width="1.2"/>
-            <text x="0" y="4" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#ffd24d">A</text>
-          </g>
-          <g transform="translate(175, 95)">
-            <rect x="-10" y="-8" width="20" height="16" rx="3" fill="#2a1024" stroke="#ffd24d" stroke-width="1.2"/>
-            <text x="0" y="4" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#ffd24d">Z</text>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Sequence memory</div>
-        <h2>Recall Crates</h2>
-        <p class="desc">A circus cargo crate of letters opens briefly, snaps shut, and falls. Type the letters back in the correct order before it lands.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-mobile">mobile ok</span><span class="chip">type</span><span class="chip">memory</span><span class="chip">puzzle</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Bee Buzz Says -->
-    <a class="card beebuzzsays" href="beebuzzsays-html5/index.html">
-      <div class="art">
-        <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect width="200" height="120" fill="none"/>
-          <!-- honeycomb cluster -->
-          <g stroke="#7a531a" stroke-width="2" fill="#ffd24d">
-            <polygon points="100,30 118,40 118,60 100,70 82,60 82,40"/>
-            <polygon points="64,50 82,60 82,80 64,90 46,80 46,60"/>
-            <polygon points="136,50 154,60 154,80 136,90 118,80 118,60"/>
-            <polygon points="100,70 118,80 118,100 100,110 82,100 82,80" fill="#fff2c4"/>
-          </g>
-          <!-- letter on the lit cell -->
-          <text x="100" y="98" text-anchor="middle" font-family="Lilita One" font-size="20" fill="#3a2410">b</text>
-          <!-- bee -->
-          <g transform="translate(100,50)">
-            <ellipse cx="0" cy="0" rx="11" ry="8" fill="#ffcf3a" stroke="#2a1a05" stroke-width="2"/>
-            <rect x="-3" y="-8" width="3" height="16" fill="#2a1a05"/>
-            <rect x="3" y="-7" width="2.4" height="14" fill="#2a1a05"/>
-            <ellipse cx="-3" cy="-9" rx="7" ry="4" fill="rgba(255,255,255,0.75)" transform="rotate(-25 -3 -9)"/>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Sequence memory</div>
-        <h2>Bee Buzz Says</h2>
-        <p class="desc">Watch the bee buzz a trail of letters across the honeycomb, then tap them back in order on the keypad. Each letter has its own buzz; the trail grows every round. A playful memory + b/d/p/q drill.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-mobile">mobile ok</span><span class="chip">tap</span><span class="chip">memory</span><span class="chip">puzzle</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-
-    <!-- Bid Challenge -->
-    <a class="card bidchallenge" href="bidchallenge-html5/index.html" style="--accent-card:#e0535f">
-      <div class="art">
-        <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <circle cx="172" cy="20" r="10" fill="#ffd84d"/>
-          <!-- ferris wheel -->
-          <line x1="40" y1="46" x2="26" y2="76" stroke="#2b2418" stroke-width="3"/>
-          <line x1="40" y1="46" x2="54" y2="76" stroke="#2b2418" stroke-width="3"/>
-          <circle cx="40" cy="46" r="24" fill="none" stroke="#2b2418" stroke-width="2.5"/>
-          <g stroke="#2b2418" stroke-width="1.5">
-            <circle cx="64" cy="46" r="5" fill="#e0535f"/><circle cx="16" cy="46" r="5" fill="#ffcc33"/>
-            <circle cx="40" cy="22" r="5" fill="#3f86d6"/><circle cx="40" cy="70" r="5" fill="#4fae62"/>
-          </g>
-          <!-- hotel -->
-          <rect x="78" y="38" width="44" height="38" fill="#f6ecd4" stroke="#2b2418" stroke-width="2.5"/>
-          <polygon points="74,40 100,22 126,40" fill="#c9463c" stroke="#2b2418" stroke-width="2.5" stroke-linejoin="round"/>
-          <g fill="#5b86c4"><rect x="84" y="46" width="8" height="7"/><rect x="96" y="46" width="8" height="7"/><rect x="108" y="46" width="8" height="7"/></g>
-          <rect x="95" y="62" width="10" height="14" fill="#8c5a3c" stroke="#2b2418" stroke-width="1.5"/>
-          <!-- parasol -->
-          <line x1="158" y1="48" x2="158" y2="78" stroke="#2b2418" stroke-width="3"/>
-          <path d="M136 50 A22 22 0 0 1 180 50 Z" fill="#e0535f" stroke="#2b2418" stroke-width="2.5" stroke-linejoin="round"/>
-          <!-- bid stars -->
-          <g stroke="#a8780f" stroke-width="1.5" fill="#ffcc33">
-            <polygon points="60,88 63,96 72,96 65,101 68,110 60,104 52,110 55,101 48,96 57,96"/>
-            <polygon points="100,86 103.5,95 113,95 105.5,100.5 108.5,110 100,104 91.5,110 94.5,100.5 87,95 96.5,95"/>
-            <polygon points="140,88 143,96 152,96 145,101 148,110 140,104 132,110 135,101 128,96 137,96"/>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <div class="tagline">Hot-seat auction</div>
-        <h2>Bid Challenge</h2>
-        <p class="desc">Each player gets 20 stars to bid in secret on 10 places — hotels, rides, restaurants, beaches. Build the most attractive holiday resort with pairs, variety and twists of fate. Play hot-seat with friends or against the computer.</p>
-        <div class="footer">
-          <div class="chips"><span class="chip compat-pc">pc only</span><span class="chip">click</span><span class="chip">strategy</span><span class="chip">2-4 players</span></div>
-          <div class="play-cta">PLAY ▶</div>
-        </div>
-      </div>
-    </a>
-  </div>
-
-  <footer>
-    <p class="credit-line"><span class="by">A handcrafted arcade by</span> <a href="https://www.patreon.com/c/kikenandez" target="_blank" rel="noopener">kikenandez</a></p>
-    <p><a class="studio84-btn" id="studio84-cta" href="https://www.studio84.fr/?utm_source=play&amp;utm_medium=games_site&amp;utm_campaign=math_games" target="_blank" rel="noopener">More learning resources at Studio84 &rarr;</a></p>
-    <a class="patreon-btn" href="https://www.patreon.com/c/kikenandez" target="_blank" rel="noopener">
-      <span class="heart">♥</span> SUPPORT ON PATREON
-    </a>
-    <div class="save-tools" aria-label="Save data tools">
-      <button type="button" id="export-saves">Export Saves</button>
-      <button type="button" id="import-saves">Import Saves</button>
-      <a class="report-link" href="report.html">View Report</a>
-      <input type="file" id="save-file" accept="application/json,.json" hidden>
-      <div id="save-status" aria-live="polite"></div>
+    <div class="pitch">
+      <h1 data-k="h1" data-k-html>Joue avec les nombres et avec <span class="nb">b, d, p, q</span></h1>
+      <p class="sub" data-k="sub" data-k-html><span>17 jeux gratuits, de 6 à 99 ans et plus.</span> <span>Sans compte et sans publicité.</span></p>
     </div>
-    <p class="footer-fine">Built with HTML5 canvas · static files · runs entirely in your browser · no installs · no tracking · <a href="LICENSE">CC BY-NC-SA 4.0</a></p>
+    <div class="featured" data-game="mathfrogger">
+      <a class="pic" href="mathfrogger-html5/index.html" tabindex="-1" aria-hidden="true" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="#a8e0f5"/>
+<rect y="0" width="200" height="22" fill="#3a7a3a"/>
+<g>
+<circle cx="30" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="30" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">8</text>
+<circle cx="70" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="70" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">12</text>
+<circle cx="110" cy="11" r="9" fill="#7ae89a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="110" y="14" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1c2a18">15</text>
+<circle cx="150" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="150" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">7</text>
+<circle cx="180" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="180" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">3</text>
+</g>
+<rect y="24" width="200" height="30" fill="#4a8acf"/>
+<rect x="40" y="30" width="60" height="10" rx="5" fill="#8b5a2b" stroke="#3a2418" stroke-width="1.5"/>
+<rect x="130" y="44" width="50" height="8" rx="4" fill="#8b5a2b" stroke="#3a2418" stroke-width="1.5"/>
+<rect y="54" width="200" height="12" fill="#6cc26b"/>
+<rect y="66" width="200" height="36" fill="#3a3a3e"/>
+<line x1="0" y1="78" x2="200" y2="78" stroke="#ffd24d" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="0" y1="90" x2="200" y2="90" stroke="#ffd24d" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="30" y="68" width="36" height="10" rx="2" fill="#e85a5a" stroke="#1c2a18" stroke-width="1.5"/>
+<rect x="40" y="68" width="18" height="5" fill="#1c2a18"/>
+<rect x="120" y="80" width="36" height="10" rx="2" fill="#5aa8e8" stroke="#1c2a18" stroke-width="1.5"/>
+<rect x="130" y="80" width="18" height="5" fill="#1c2a18"/>
+<rect y="102" width="200" height="18" fill="#6cc26b"/>
+<g transform="translate(100, 110)">
+<ellipse cx="-5" cy="-1" rx="5" ry="3" fill="#3a7a3a" stroke="#1c2a18" stroke-width="1.2"/>
+<ellipse cx="5" cy="-1" rx="5" ry="3" fill="#3a7a3a" stroke="#1c2a18" stroke-width="1.2"/>
+<ellipse cx="0" cy="-3" rx="7" ry="6" fill="#6cc26b" stroke="#1c2a18" stroke-width="1.5"/>
+<circle cx="-3" cy="-7" r="3" fill="#6cc26b" stroke="#1c2a18" stroke-width="1"/>
+<circle cx="3" cy="-7" r="3" fill="#6cc26b" stroke="#1c2a18" stroke-width="1"/>
+<circle cx="-3" cy="-7" r="1.8" fill="#fff"/>
+<circle cx="3" cy="-7" r="1.8" fill="#fff"/>
+<circle cx="-3" cy="-7" r="1" fill="#1c2a18"/>
+<circle cx="3" cy="-7" r="1" fill="#1c2a18"/>
+</g>
+<rect x="4" y="4" width="50" height="14" rx="3" fill="#1c2a18" stroke="#f4f0d8" stroke-width="1.5"/>
+<text x="29" y="14" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#f4f0d8">7+8=?</text>
+</svg></a>
+      <div class="fbody">
+        <div class="fwords"><p class="flabel" data-k="flabel">Pour commencer</p>
+        <p class="fname disp">Math Frogger</p>
+        <p class="fsent">Traverse la route et la rivière. En chemin, mange les nombres que la règle demande.</p></div>
+        <a class="btn l2 primary" id="jouer" data-primary href="mathfrogger-html5/index.html" aria-label="Jouer : Math Frogger"><span class="face" data-k="play">Jouer</span></a>
+      </div>
+    </div>
+    <div class="after">
+      <p class="hint" data-k="hint">Choisis une image pour ouvrir le jeu.</p>
+      <p class="adults-m"><a class="link" href="#adultes" data-k="adults">Pour accompagner un joueur</a></p>
+    </div>
+  </section>
+  <script>window.MathArcadeI18n && MathArcadeI18n.apply(document);</script>
+  <section class="shelf first" id="calcul">
+    <div class="shead"><h2 data-k="s1">Calcul</h2><p data-k="s1l">Opérations, pairs et impairs, multiples, nombres premiers.</p></div>
+    <div class="tiles">
+      <a class="tile l2" href="numberfall-html5/index.html" data-game="numberfall" data-pc aria-label="Numberfall. Le camion lance des caisses avec un calcul. Tape le résultat avant qu’elles touchent le sol."><span class="face"><span class="pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<defs>
+<linearGradient id="nf-sky" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0" stop-color="#ffd29a"/>
+<stop offset="0.55" stop-color="#ffb89e"/>
+<stop offset="1" stop-color="#a9d8e8"/>
+</linearGradient>
+</defs>
+<rect width="200" height="120" fill="url(#nf-sky)"/>
+<circle cx="40" cy="40" r="22" fill="#ffeaa3" stroke="#1d2939" stroke-width="2"/>
+<path d="M0 88 L40 60 L70 80 L110 50 L150 78 L200 60 L200 90 L0 90 Z" fill="#7c6fa8" stroke="#1d2939" stroke-width="2"/>
+<path d="M0 100 Q40 80 80 95 T160 92 T200 96 L200 110 L0 110 Z" fill="#5fa05a" stroke="#1d2939" stroke-width="2"/>
+<rect y="105" width="200" height="15" fill="#d4a574"/>
+<line x1="0" y1="105" x2="200" y2="105" stroke="#1d2939" stroke-width="2"/>
+<g transform="translate(125, 70)">
+<rect x="0" y="0" width="55" height="32" fill="#e74c3c" stroke="#1d2939" stroke-width="2" rx="3"/>
+<rect x="3" y="3" width="49" height="6" fill="#b1331f"/>
+<rect x="20" y="12" width="20" height="14" fill="#fff4dc" stroke="#1d2939" stroke-width="1.5"/>
+<text x="30" y="22" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1d2939">CARGO</text>
+<circle cx="12" cy="34" r="6" fill="#1d2939"/>
+<circle cx="12" cy="34" r="2" fill="#cfcfcf"/>
+<circle cx="42" cy="34" r="6" fill="#1d2939"/>
+<circle cx="42" cy="34" r="2" fill="#cfcfcf"/>
+</g>
+<g transform="translate(85 50) rotate(-12)">
+<rect x="-12" y="-12" width="24" height="24" fill="#c89865" stroke="#1d2939" stroke-width="2"/>
+<rect x="-3" y="-12" width="6" height="24" fill="#e8d4a0"/>
+<text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1d2939">7+4</text>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Numberfall</span><span class="tmark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pc"/></svg><span data-k="mark">Sur ordinateur</span></span></span></span></a>
+      <a class="tile l2" href="mathinvaders-html5/index.html" data-game="mathinvaders" data-pc aria-label="Math Invaders. Des soucoupes descendent avec un calcul. Tape un résultat : toutes les soucoupes qui donnent ce résultat disparaissent."><span class="face"><span class="pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<defs>
+<radialGradient id="mi-planet" cx="0.4" cy="0.4">
+<stop offset="0" stop-color="#a5cdf2"/>
+<stop offset="0.6" stop-color="#5a8acf"/>
+<stop offset="1" stop-color="#2a4a8a"/>
+</radialGradient>
+</defs>
+<rect width="200" height="120" fill="#0a0e26"/>
+<g fill="#fff">
+<circle cx="20" cy="20" r="1"/>
+<circle cx="55" cy="35" r="1.2"/>
+<circle cx="130" cy="15" r="1"/>
+<circle cx="170" cy="40" r="1.5"/>
+<circle cx="40" cy="60" r="1"/>
+<circle cx="100" cy="25" r="1.2"/>
+<circle cx="180" cy="80" r="1"/>
+</g>
+<circle cx="170" cy="30" r="14" fill="url(#mi-planet)"/>
+<ellipse cx="170" cy="30" rx="20" ry="5" fill="none" stroke="rgba(200,220,255,0.5)" stroke-width="1.5" transform="rotate(-18 170 30)"/>
+<g>
+<g transform="translate(50, 75)">
+<ellipse cx="0" cy="2" rx="14" ry="6" fill="#2b8a45" stroke="#0a0e1e" stroke-width="1.5"/>
+<path d="M-10 -1 Q-10 -8 0 -8 Q10 -8 10 -1" fill="#5cd97a" stroke="#0a0e1e" stroke-width="1.5"/>
+<circle cx="-3" cy="-4" r="2" fill="#fff"/>
+<circle cx="3" cy="-4" r="2" fill="#fff"/>
+<circle cx="-3" cy="-4" r="1" fill="#0a0e1e"/>
+<circle cx="3" cy="-4" r="1" fill="#0a0e1e"/>
+<rect x="-10" y="6" width="20" height="6" fill="#fff4dc" stroke="#0a0e1e" stroke-width="1" rx="1"/>
+<text x="0" y="11" text-anchor="middle" font-family="Lilita One" font-size="6" fill="#0a0e1e">3+5</text>
+</g>
+<g transform="translate(100, 65)">
+<ellipse cx="0" cy="2" rx="14" ry="6" fill="#a5851f" stroke="#0a0e1e" stroke-width="1.5"/>
+<path d="M-10 -1 Q-10 -8 0 -8 Q10 -8 10 -1" fill="#f4c84c" stroke="#0a0e1e" stroke-width="1.5"/>
+<circle cx="-3" cy="-4" r="2" fill="#fff"/>
+<circle cx="3" cy="-4" r="2" fill="#fff"/>
+<circle cx="-3" cy="-4" r="1" fill="#0a0e1e"/>
+<circle cx="3" cy="-4" r="1" fill="#0a0e1e"/>
+<rect x="-10" y="6" width="20" height="6" fill="#fff4dc" stroke="#0a0e1e" stroke-width="1" rx="1"/>
+<text x="0" y="11" text-anchor="middle" font-family="Lilita One" font-size="6" fill="#0a0e1e">6×4</text>
+</g>
+<g transform="translate(150, 75)">
+<ellipse cx="0" cy="2" rx="14" ry="6" fill="#2b7a8a" stroke="#0a0e1e" stroke-width="1.5"/>
+<path d="M-10 -1 Q-10 -8 0 -8 Q10 -8 10 -1" fill="#5ccfe6" stroke="#0a0e1e" stroke-width="1.5"/>
+<circle cx="-3" cy="-4" r="2" fill="#fff"/>
+<circle cx="3" cy="-4" r="2" fill="#fff"/>
+<circle cx="-3" cy="-4" r="1" fill="#0a0e1e"/>
+<circle cx="3" cy="-4" r="1" fill="#0a0e1e"/>
+<rect x="-10" y="6" width="20" height="6" fill="#fff4dc" stroke="#0a0e1e" stroke-width="1" rx="1"/>
+<text x="0" y="11" text-anchor="middle" font-family="Lilita One" font-size="6" fill="#0a0e1e">9-2</text>
+</g>
+</g>
+<g transform="translate(100, 105)">
+<ellipse cx="0" cy="0" rx="14" ry="3" fill="#3a4470"/>
+<rect x="-6" y="-6" width="12" height="6" fill="#5a6494"/>
+<circle cx="0" cy="-10" r="7" fill="#5cd97a" stroke="#f4f0e4" stroke-width="1.5"/>
+<circle cx="0" cy="-10" r="3" fill="#fff"/>
+<circle cx="0" cy="-10" r="1.5" fill="#0a0e1e"/>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Math Invaders</span><span class="tmark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pc"/></svg><span data-k="mark">Sur ordinateur</span></span></span></span></a>
+      <a class="tile l2" href="mathris-html5/index.html" data-game="mathris" data-pc aria-label="Mathris. Des boîtes tombent dans l’usine. Clique sur celles que la règle désigne."><span class="face"><span class="pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="#1c2235"/>
+<g stroke="rgba(255,255,255,0.05)" stroke-width="0.5">
+<line x1="0" y1="20" x2="200" y2="20"/>
+<line x1="0" y1="40" x2="200" y2="40"/>
+<line x1="0" y1="60" x2="200" y2="60"/>
+<line x1="0" y1="80" x2="200" y2="80"/>
+<line x1="40" y1="0" x2="40" y2="120"/>
+<line x1="80" y1="0" x2="80" y2="120"/>
+<line x1="120" y1="0" x2="120" y2="120"/>
+<line x1="160" y1="0" x2="160" y2="120"/>
+</g>
+<rect x="0" y="6" width="200" height="6" fill="#3a4660" stroke="#0e1118" stroke-width="1"/>
+<rect y="105" width="200" height="15" fill="#0e1118"/>
+<line x1="0" y1="105" x2="200" y2="105" stroke="#3a4660" stroke-width="1.5"/>
+<g transform="translate(45, 30)">
+<rect x="0" y="0" width="36" height="22" fill="#d6a868" stroke="#1a1f2e" stroke-width="1.5" rx="2"/>
+<rect x="0" y="0" width="36" height="5" fill="#b3895a"/>
+<circle cx="6" cy="8" r="1.5" fill="#1a1f2e"/>
+<circle cx="30" cy="8" r="1.5" fill="#1a1f2e"/>
+<text x="18" y="18" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1a1f2e">5+3</text>
+</g>
+<g transform="translate(95, 55)">
+<rect x="0" y="0" width="36" height="22" fill="#d6a868" stroke="#1a1f2e" stroke-width="1.5" rx="2"/>
+<rect x="0" y="0" width="36" height="5" fill="#b3895a"/>
+<circle cx="6" cy="8" r="1.5" fill="#1a1f2e"/>
+<circle cx="30" cy="8" r="1.5" fill="#1a1f2e"/>
+<text x="18" y="18" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1a1f2e">12÷3</text>
+</g>
+<g transform="translate(140, 80)">
+<rect x="0" y="0" width="42" height="22" fill="#ff3a4a" stroke="#1a1f2e" stroke-width="2" rx="2"/>
+<text x="21" y="14" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff">8+5−2</text>
+</g>
+<g transform="translate(15, 95)">
+<ellipse cx="0" cy="11" rx="8" ry="2" fill="rgba(0,0,0,0.4)"/>
+<rect x="-5" y="-2" width="10" height="9" fill="#ffd24d" stroke="#0e1118" stroke-width="1" rx="2"/>
+<circle cx="0" cy="-7" r="4" fill="#ff8a3d" stroke="#0e1118" stroke-width="1"/>
+<rect x="-4" y="-9" width="8" height="2" fill="#fff4dc"/>
+<circle cx="-1" cy="-7" r="0.7" fill="#0e1118"/>
+<circle cx="1" cy="-7" r="0.7" fill="#0e1118"/>
+</g>
+<rect x="60" y="10" width="80" height="12" fill="#232a3d" stroke="#f4ecd8" stroke-width="1.5" rx="2"/>
+<text x="100" y="19" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#ffd24d" data-k="scene.mathris" data-k-html>DÉTRUIRE SI IMPAIR</text>
+</svg></span><span class="ttext"><span class="tname disp">Mathris</span><span class="tmark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pc"/></svg><span data-k="mark">Sur ordinateur</span></span></span></span></a>
+      <a class="tile l2" href="balancescale-html5/index.html" data-game="balancescale" data-pc aria-label="Balance Scale. Chaque balance est un indice. Trouve combien pèse chaque fruit."><span class="face"><span class="pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<defs>
+<linearGradient id="bs-sky" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0" stop-color="#f8eed0"/>
+<stop offset="1" stop-color="#ead5a8"/>
+</linearGradient>
+</defs>
+<rect width="200" height="120" fill="url(#bs-sky)"/>
+<rect x="86" y="95" width="28" height="8" fill="#6b4e2a" stroke="#2b2418" stroke-width="2"/>
+<rect x="96" y="60" width="8" height="38" fill="#6b4e2a" stroke="#2b2418" stroke-width="2"/>
+<g transform="rotate(-8 100 60)">
+<rect x="35" y="57" width="130" height="7" fill="#8b6334" stroke="#2b2418" stroke-width="2" rx="2"/>
+<line x1="45" y1="64" x2="45" y2="82" stroke="#2b2418" stroke-width="1.5"/>
+<line x1="155" y1="64" x2="155" y2="82" stroke="#2b2418" stroke-width="1.5"/>
+<polygon points="30,82 38,90 52,90 60,82" fill="#cfa867" stroke="#2b2418" stroke-width="2"/>
+<polygon points="140,82 148,90 162,90 170,82" fill="#cfa867" stroke="#2b2418" stroke-width="2"/>
+<circle cx="40" cy="77" r="6" fill="#dc5a5a" stroke="#2b2418" stroke-width="1.5"/>
+<rect x="47" y="71" width="10" height="10" fill="#468cdc" stroke="#2b2418" stroke-width="1.5" rx="1"/>
+<rect x="143" y="71" width="24" height="11" fill="#fff7e0" stroke="#2b2418" stroke-width="1.5" rx="2"/>
+<text x="155" y="80" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#2b2418">11</text>
+</g>
+<circle cx="100" cy="60" r="4" fill="#ddb05a" stroke="#2b2418" stroke-width="1.5"/>
+<g transform="translate(20, 20)">
+<polygon points="6,2 10,10 2,10" fill="#5ab464" stroke="#2b2418" stroke-width="1.5"/>
+<polygon points="24,2 30,6 24,10 18,6" fill="#c8a040" stroke="#2b2418" stroke-width="1.5"/>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Balance Scale</span><span class="tmark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pc"/></svg><span data-k="mark">Sur ordinateur</span></span></span></span></a>
+      <a class="tile l2" href="mathfrogger-html5/index.html" data-game="mathfrogger" aria-label="Math Frogger. Traverse la route et la rivière. En chemin, mange les nombres que la règle demande."><span class="face"><span class="pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="#a8e0f5"/>
+<rect y="0" width="200" height="22" fill="#3a7a3a"/>
+<g>
+<circle cx="30" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="30" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">8</text>
+<circle cx="70" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="70" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">12</text>
+<circle cx="110" cy="11" r="9" fill="#7ae89a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="110" y="14" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1c2a18">15</text>
+<circle cx="150" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="150" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">7</text>
+<circle cx="180" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="180" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">3</text>
+</g>
+<rect y="24" width="200" height="30" fill="#4a8acf"/>
+<rect x="40" y="30" width="60" height="10" rx="5" fill="#8b5a2b" stroke="#3a2418" stroke-width="1.5"/>
+<rect x="130" y="44" width="50" height="8" rx="4" fill="#8b5a2b" stroke="#3a2418" stroke-width="1.5"/>
+<rect y="54" width="200" height="12" fill="#6cc26b"/>
+<rect y="66" width="200" height="36" fill="#3a3a3e"/>
+<line x1="0" y1="78" x2="200" y2="78" stroke="#ffd24d" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="0" y1="90" x2="200" y2="90" stroke="#ffd24d" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="30" y="68" width="36" height="10" rx="2" fill="#e85a5a" stroke="#1c2a18" stroke-width="1.5"/>
+<rect x="40" y="68" width="18" height="5" fill="#1c2a18"/>
+<rect x="120" y="80" width="36" height="10" rx="2" fill="#5aa8e8" stroke="#1c2a18" stroke-width="1.5"/>
+<rect x="130" y="80" width="18" height="5" fill="#1c2a18"/>
+<rect y="102" width="200" height="18" fill="#6cc26b"/>
+<g transform="translate(100, 110)">
+<ellipse cx="-5" cy="-1" rx="5" ry="3" fill="#3a7a3a" stroke="#1c2a18" stroke-width="1.2"/>
+<ellipse cx="5" cy="-1" rx="5" ry="3" fill="#3a7a3a" stroke="#1c2a18" stroke-width="1.2"/>
+<ellipse cx="0" cy="-3" rx="7" ry="6" fill="#6cc26b" stroke="#1c2a18" stroke-width="1.5"/>
+<circle cx="-3" cy="-7" r="3" fill="#6cc26b" stroke="#1c2a18" stroke-width="1"/>
+<circle cx="3" cy="-7" r="3" fill="#6cc26b" stroke="#1c2a18" stroke-width="1"/>
+<circle cx="-3" cy="-7" r="1.8" fill="#fff"/>
+<circle cx="3" cy="-7" r="1.8" fill="#fff"/>
+<circle cx="-3" cy="-7" r="1" fill="#1c2a18"/>
+<circle cx="3" cy="-7" r="1" fill="#1c2a18"/>
+</g>
+<rect x="4" y="4" width="50" height="14" rx="3" fill="#1c2a18" stroke="#f4f0d8" stroke-width="1.5"/>
+<text x="29" y="14" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#f4f0d8">7+8=?</text>
+</svg></span><span class="ttext"><span class="tname disp">Math Frogger</span></span></span></a>
+      <a class="tile l2" href="mathbert-html5/index.html" data-game="mathbert" aria-label="Math*bert. Saute de cube en cube. Descendre ajoute 1, monter enlève 1 : ramène les cubes orange à 0."><span class="face"><span class="pic" style="--fond:#1c1530"><svg viewBox="0 0 200 120" aria-hidden="true">
+<g fill="#fff">
+<circle cx="18" cy="14" r="1"/>
+<circle cx="45" cy="22" r="1.2"/>
+<circle cx="170" cy="18" r="1"/>
+<circle cx="185" cy="38" r="1.3"/>
+<circle cx="30" cy="40" r="0.9"/>
+<circle cx="155" cy="30" r="1"/>
+<circle cx="95" cy="12" r="1.1"/>
+</g>
+<g>
+<g transform="translate(100, 30)">
+<polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
+</g>
+<g transform="translate(88, 48)">
+<polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
+</g>
+<g transform="translate(112, 48)">
+<polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
+</g>
+<g transform="translate(76, 66)">
+<polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
+</g>
+<g transform="translate(100, 66)">
+<polygon points="-12,0 0,6 0,18 -12,12" fill="#c25618" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,6 12,0 12,12 0,18" fill="#8a3812" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,-6 12,0 0,6 -12,0" fill="#ff8a3d" stroke="#0a0e1e" stroke-width="1.2"/>
+<text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff" stroke="#0a0e1e" stroke-width="0.5" paint-order="stroke fill">+2</text>
+</g>
+<g transform="translate(124, 66)">
+<polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
+</g>
+<g transform="translate(64, 84)">
+<polygon points="-12,0 0,6 0,18 -12,12" fill="#2e7780" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,6 12,0 12,12 0,18" fill="#1c4a55" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,-6 12,0 0,6 -12,0" fill="#5cc7d4" stroke="#0a0e1e" stroke-width="1.2"/>
+</g>
+<g transform="translate(88, 84)">
+<polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
+</g>
+<g transform="translate(112, 84)">
+<polygon points="-12,0 0,6 0,18 -12,12" fill="#2e8a3e" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,6 12,0 12,12 0,18" fill="#1c5a2a" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,-6 12,0 0,6 -12,0" fill="#5cd97a" stroke="#0a0e1e" stroke-width="1.2"/>
+<text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff" stroke="#0a0e1e" stroke-width="0.5" paint-order="stroke fill">0</text>
+</g>
+<g transform="translate(136, 84)">
+<polygon points="-12,0 0,6 0,18 -12,12" fill="#5a5478" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,6 12,0 12,12 0,18" fill="#3e3858" stroke="#0a0e1e" stroke-width="1.2"/>
+<polygon points="0,-6 12,0 0,6 -12,0" fill="#8a83b0" stroke="#0a0e1e" stroke-width="1.2"/>
+</g>
+</g>
+<g transform="translate(100, 18)">
+<ellipse cx="0" cy="5" rx="7" ry="2" fill="rgba(0,0,0,0.4)"/>
+<circle cx="0" cy="0" r="6" fill="#ffd24d" stroke="#0a0e1e" stroke-width="1.2"/>
+<circle cx="-2" cy="-1" r="1.5" fill="#fff"/>
+<circle cx="2" cy="-1" r="1.5" fill="#fff"/>
+<circle cx="-2" cy="-1" r="0.7" fill="#0a0e1e"/>
+<circle cx="2" cy="-1" r="0.7" fill="#0a0e1e"/>
+<ellipse cx="0" cy="2" rx="2.5" ry="1.5" fill="#ff8a3d" stroke="#0a0e1e" stroke-width="0.8"/>
+</g>
+<g transform="translate(130, 38)">
+<ellipse cx="0" cy="8" rx="4" ry="1.5" fill="rgba(0,0,0,0.4)"/>
+<circle cx="0" cy="0" r="5" fill="#e2434b" stroke="#0a0e1e" stroke-width="1.2"/>
+<circle cx="-1.5" cy="-1.5" r="1.5" fill="rgba(255,255,255,0.5)"/>
+<circle cx="1.8" cy="1" r="0.8" fill="#8a1f24"/>
+</g>
+<g transform="translate(14, 14)">
+<rect x="0" y="0" width="24" height="12" rx="3" fill="#1c1530" stroke="#5cd97a" stroke-width="1.2"/>
+<text x="12" y="9" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#5cd97a">↘ +1</text>
+</g>
+<g transform="translate(162, 14)">
+<rect x="0" y="0" width="24" height="12" rx="3" fill="#1c1530" stroke="#ff5c7c" stroke-width="1.2"/>
+<text x="12" y="9" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#ff5c7c">↖ −1</text>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Math*bert</span></span></span></a>
+      <a class="tile l2" href="mathasteroids-html5/index.html" data-game="mathasteroids" aria-label="Math Asteroids. Pilote le vaisseau. Tire seulement sur les rochers qui donnent le bon résultat."><span class="face"><span class="pic" style="--fond:#0a0c1e"><svg viewBox="0 0 200 120" aria-hidden="true">
+<g fill="#fff">
+<circle cx="22" cy="18" r="1"/>
+<circle cx="52" cy="35" r="1.2"/>
+<circle cx="95" cy="15" r="1"/>
+<circle cx="148" cy="28" r="1.3"/>
+<circle cx="178" cy="45" r="1"/>
+<circle cx="30" cy="95" r="1.2"/>
+<circle cx="170" cy="100" r="1"/>
+<circle cx="110" cy="95" r="1"/>
+<circle cx="75" cy="75" r="0.8"/>
+</g>
+<g transform="translate(72, 6)">
+<rect width="56" height="15" rx="4" fill="#0a0e1e" stroke="#5cd9ff" stroke-width="1.5"/>
+<text x="28" y="11" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#e8ecff">= <tspan fill="#ffd24d">12</tspan></text>
+</g>
+<g transform="translate(38, 50)">
+<circle r="22" fill="#5cd97a" opacity="0.25"/>
+<polygon points="-14,-4 -10,-12 -2,-14 8,-12 14,-4 12,6 4,14 -8,12 -14,4" fill="#bdb094" stroke="#5cd97a" stroke-width="2"/>
+<circle cx="-5" cy="3" r="1.5" fill="rgba(0,0,0,0.3)"/>
+<circle cx="5" cy="-5" r="1" fill="rgba(0,0,0,0.3)"/>
+<rect x="-13" y="-5" width="26" height="10" rx="3" fill="#5cd97a" stroke="#0a0e1e" stroke-width="1.5"/>
+<text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#0a0e1e">5+7</text>
+</g>
+<g transform="translate(160, 38)">
+<polygon points="-13,-2 -8,-11 1,-13 10,-9 13,-2 11,7 2,13 -7,11 -12,4" fill="#a89c80" stroke="#1a1e30" stroke-width="2"/>
+<circle cx="-4" cy="-2" r="1.5" fill="rgba(0,0,0,0.3)"/>
+<circle cx="6" cy="4" r="1" fill="rgba(0,0,0,0.3)"/>
+<rect x="-12" y="-5" width="24" height="10" rx="3" fill="#0a0e1e" stroke="#e8ecff" stroke-width="1.5"/>
+<text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#fff">6×4</text>
+</g>
+<g transform="translate(150, 92)">
+<polygon points="-12,-3 -9,-10 0,-13 9,-10 12,-2 9,7 0,11 -8,8 -12,3" fill="#9c8f76" stroke="#1a1e30" stroke-width="2"/>
+<circle cx="3" cy="-3" r="1.5" fill="rgba(0,0,0,0.3)"/>
+<rect x="-12" y="-5" width="24" height="10" rx="3" fill="#0a0e1e" stroke="#e8ecff" stroke-width="1.5"/>
+<text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#fff">9−2</text>
+</g>
+<g transform="translate(58, 95)">
+<polygon points="-11,-3 -7,-10 2,-12 9,-8 11,-1 8,7 0,10 -8,7 -11,2" fill="#b2a486" stroke="#1a1e30" stroke-width="2"/>
+<rect x="-12" y="-5" width="24" height="10" rx="3" fill="#0a0e1e" stroke="#e8ecff" stroke-width="1.5"/>
+<text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#fff">8+3</text>
+</g>
+<g transform="translate(100, 64) rotate(-150)">
+<polygon points="-10,-4 -16,0 -10,4" fill="#ff8a3d"/>
+<polygon points="-10,-3 -14,0 -10,3" fill="#ffd24d"/>
+<polygon points="14,0 -8,-8 -5,0 -8,8" fill="#5cd9ff" stroke="#0a0e1e" stroke-width="1.5"/>
+<circle cx="2" cy="0" r="2.5" fill="#0a0e1e"/>
+</g>
+<g stroke="#ffd24d" stroke-width="2" stroke-linecap="round" fill="none">
+<line x1="82" y1="58" x2="68" y2="56" opacity="0.85"/>
+<line x1="60" y1="54" x2="50" y2="52" opacity="0.55"/>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Math Asteroids</span></span></span></a>
+      <a class="tile l2" href="mathsnake-html5/index.html" data-game="mathsnake" aria-label="Math Snake. Guide le serpent vers les bonnes pommes : nombres pairs, premiers, multiples."><span class="face"><span class="pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="#1b2c20"/>
+<g opacity="0.4">
+<rect x="0" y="15" width="200" height="15" fill="#16241b"/>
+<rect x="0" y="45" width="200" height="15" fill="#16241b"/>
+<rect x="0" y="75" width="200" height="15" fill="#16241b"/>
+<rect x="0" y="105" width="200" height="15" fill="#16241b"/>
+</g>
+<g transform="translate(54, 7)">
+<rect width="92" height="16" rx="4" fill="#0e1a14" stroke="#5cd97a" stroke-width="1.5"/>
+<text x="46" y="12" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff" data-k="scene.mathsnake" data-k-html>MANGE <tspan fill="#ffd24d">PAIRS</tspan></text>
+</g>
+<g>
+<g fill="#3aa55a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="30" cy="82" r="7"/></g>
+<g fill="#5cd97a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="44" cy="82" r="7"/></g>
+<g fill="#3aa55a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="58" cy="82" r="7"/></g>
+<g fill="#5cd97a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="58" cy="68" r="7"/></g>
+<g fill="#3aa55a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="58" cy="54" r="7"/></g>
+<g fill="#5cd97a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="72" cy="54" r="7"/></g>
+<g fill="#3aa55a" stroke="#1c5a2a" stroke-width="1.5"><circle cx="86" cy="54" r="7"/></g>
+<g transform="translate(102, 54)">
+<circle r="8" fill="#7ae89a" stroke="#1c5a2a" stroke-width="1.5"/>
+<circle cx="3" cy="-3" r="2.5" fill="#fff"/>
+<circle cx="3" cy="3" r="2.5" fill="#fff"/>
+<circle cx="4" cy="-3" r="1" fill="#0e1a14"/>
+<circle cx="4" cy="3" r="1" fill="#0e1a14"/>
+<path d="M9 0 L13 0 L11 -2 M13 0 L11 2" stroke="#ff5c7c" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+</g>
+</g>
+<g>
+<g transform="translate(140, 35)">
+<circle r="10" fill="#ff5c5c" stroke="#0e1a14" stroke-width="1.5"/>
+<circle cx="-3" cy="-3" r="2.5" fill="rgba(255,255,255,0.5)"/>
+<ellipse cx="4" cy="-9" rx="3" ry="1.5" fill="#5cd97a" stroke="#1c5a2a" stroke-width="1"/>
+<text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#0e1a14" stroke-width="0.6" paint-order="stroke fill">8</text>
+</g>
+<g transform="translate(170, 75)">
+<circle r="10" fill="#ff5c5c" stroke="#0e1a14" stroke-width="1.5"/>
+<circle cx="-3" cy="-3" r="2.5" fill="rgba(255,255,255,0.5)"/>
+<ellipse cx="4" cy="-9" rx="3" ry="1.5" fill="#5cd97a" stroke="#1c5a2a" stroke-width="1"/>
+<text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#0e1a14" stroke-width="0.6" paint-order="stroke fill">12</text>
+</g>
+<g transform="translate(135, 95)">
+<circle r="9" fill="#b5b078" stroke="#0e1a14" stroke-width="1.5"/>
+<text x="0" y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#0e1a14" stroke-width="0.6" paint-order="stroke fill">7</text>
+</g>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Math Snake</span></span></span></a>
+      <a class="tile l2" href="mathwhackamole-html5/index.html" data-game="mathwhackamole" aria-label="Math Whack-a-Mole. Des taupes sortent avec un nombre. Tape seulement sur celles que la règle demande."><span class="face"><span class="pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="#5cb85c"/>
+<rect width="200" height="30" fill="#7ad17a"/>
+<g transform="translate(54, 6)">
+<rect width="92" height="16" rx="4" fill="#2a1a10" stroke="#ffd24d" stroke-width="1.5"/>
+<text x="46" y="12" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff" data-k="scene.mathwhackamole" data-k-html>TAPE <tspan fill="#ffd24d">PREMIERS</tspan></text>
+</g>
+<g>
+<ellipse cx="40" cy="82" rx="22" ry="7" fill="#6b4421"/>
+<ellipse cx="40" cy="80" rx="18" ry="5.5" fill="#1a0c08"/>
+<ellipse cx="100" cy="100" rx="22" ry="7" fill="#6b4421"/>
+<ellipse cx="100" cy="98" rx="18" ry="5.5" fill="#1a0c08"/>
+<ellipse cx="160" cy="82" rx="22" ry="7" fill="#6b4421"/>
+<ellipse cx="160" cy="80" rx="18" ry="5.5" fill="#1a0c08"/>
+</g>
+<g transform="translate(40, 60)">
+<ellipse rx="14" ry="15" fill="#9c6638" stroke="#3a2418" stroke-width="1.5"/>
+<ellipse cy="5" rx="7" ry="6" fill="#e8c89a"/>
+<circle cx="-4" cy="-3" r="2" fill="#fff"/>
+<circle cx="4" cy="-3" r="2" fill="#fff"/>
+<circle cx="-4" cy="-3" r="1" fill="#1a1410"/>
+<circle cx="4" cy="-3" r="1" fill="#1a1410"/>
+<ellipse cy="1" rx="2" ry="1.5" fill="#ff5c7c" stroke="#3a2418" stroke-width="0.8"/>
+<rect x="-7" y="6" width="14" height="7" rx="2" fill="#fff7e0" stroke="#2a1a10" stroke-width="1"/>
+<text y="12" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#2a1a10">7</text>
+</g>
+<g transform="translate(160, 60)">
+<ellipse rx="14" ry="15" fill="#9c6638" stroke="#3a2418" stroke-width="1.5"/>
+<ellipse cy="5" rx="7" ry="6" fill="#e8c89a"/>
+<circle cx="-4" cy="-3" r="2" fill="#fff"/>
+<circle cx="4" cy="-3" r="2" fill="#fff"/>
+<circle cx="-4" cy="-3" r="1" fill="#1a1410"/>
+<circle cx="4" cy="-3" r="1" fill="#1a1410"/>
+<ellipse cy="1" rx="2" ry="1.5" fill="#ff5c7c" stroke="#3a2418" stroke-width="0.8"/>
+<rect x="-7" y="6" width="14" height="7" rx="2" fill="#fff7e0" stroke="#2a1a10" stroke-width="1"/>
+<text y="12" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#2a1a10">4</text>
+</g>
+<g transform="translate(55, 40) rotate(-25)">
+<rect x="-3" y="0" width="6" height="34" fill="#7a5a3a" stroke="#2a1a10" stroke-width="1.5"/>
+<rect x="-15" y="-10" width="30" height="16" fill="#9c8a7a" stroke="#2a1a10" stroke-width="1.5"/>
+<rect x="-15" y="-5" width="30" height="3" fill="#5a4a3a"/>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Math Whack<span class="hy">-</span>a<span class="hy">-</span>Mole</span></span></span></a>
+      <a class="tile l2" href="mathmatch3-html5/index.html" data-game="mathmatch3" aria-label="Math Match-3. Échange deux tuiles voisines. Aligne trois nombres qui obéissent à la règle."><span class="face"><span class="pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="#1a1428"/>
+<g fill="#fff" opacity="0.7">
+<circle cx="20" cy="15" r="1"/>
+<circle cx="180" cy="22" r="1.2"/>
+<circle cx="35" cy="100" r="0.8"/>
+<circle cx="175" cy="105" r="1"/>
+</g>
+<g transform="translate(54, 6)">
+<rect width="92" height="16" rx="4" fill="#26204a" stroke="#ffd24d" stroke-width="1.5"/>
+<text x="46" y="12" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff" data-k="scene.mathmatch3" data-k-html>3+ <tspan fill="#ffd24d">PAIRS</tspan></text>
+</g>
+<g transform="translate(58, 30)">
+<g transform="translate(0,0)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">3</text></g>
+<g transform="translate(22,0)"><rect width="20" height="20" rx="4" fill="#5cd97a" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">2</text></g>
+<g transform="translate(44,0)"><rect width="20" height="20" rx="4" fill="#5cd97a" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">4</text></g>
+<g transform="translate(66,0)"><rect width="20" height="20" rx="4" fill="#5cd97a" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">6</text></g>
+<g transform="translate(0,22)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">5</text></g>
+<g transform="translate(22,22)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">7</text></g>
+<g transform="translate(44,22)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">9</text></g>
+<g transform="translate(66,22)"><rect width="20" height="20" rx="4" fill="#5cd97a" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">8</text></g>
+<g transform="translate(0,44)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">1</text></g>
+<g transform="translate(22,44)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">3</text></g>
+<g transform="translate(44,44)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">5</text></g>
+<g transform="translate(66,44)"><rect width="20" height="20" rx="4" fill="#8a83b0" stroke="#0f0820" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff">7</text></g>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Math Match<span class="hy">-</span>3</span></span></span></a>
+      <a class="tile l2" href="mathtd-html5/index.html" data-game="mathtd" aria-label="Math Tower Defense. Des nombres avancent sur le chemin. Pose des tours qui soustraient ou divisent pour les ramener à 0."><span class="face"><span class="pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="#5cb85c"/>
+<g>
+<path d="M0 60 L60 60 L60 30 L120 30 L120 90 L200 90" stroke="#a87a3a" stroke-width="18" fill="none"/>
+<path d="M0 60 L60 60 L60 30 L120 30 L120 90 L200 90" stroke="rgba(255,244,220,0.4)" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
+</g>
+<g>
+<g transform="translate(35, 35)">
+<rect x="-10" y="-10" width="20" height="20" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
+<circle r="8" fill="#5cd9ff" stroke="#1a1a14" stroke-width="1.5"/>
+<text y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#1a1a14" stroke-width="0.6" paint-order="stroke fill">−1</text>
+</g>
+<g transform="translate(90, 55)">
+<rect x="-10" y="-10" width="20" height="20" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
+<circle r="8" fill="#5cd97a" stroke="#1a1a14" stroke-width="1.5"/>
+<text y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#1a1a14" stroke-width="0.6" paint-order="stroke fill">−3</text>
+</g>
+<g transform="translate(150, 65)">
+<rect x="-10" y="-10" width="20" height="20" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
+<circle r="8" fill="#ffd24d" stroke="#1a1a14" stroke-width="1.5"/>
+<text y="3" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff" stroke="#1a1a14" stroke-width="0.6" paint-order="stroke fill">÷2</text>
+</g>
+</g>
+<g>
+<g transform="translate(72, 30)">
+<ellipse cy="7" rx="7" ry="2" fill="rgba(0,0,0,0.3)"/>
+<circle r="8" fill="#e2434b" stroke="#1a1a14" stroke-width="1.5"/>
+<circle cx="-2" cy="-2" r="1.5" fill="#fff"/>
+<circle cx="2" cy="-2" r="1.5" fill="#fff"/>
+<circle cx="-2" cy="-2" r="0.7" fill="#1a1a14"/>
+<circle cx="2" cy="-2" r="0.7" fill="#1a1a14"/>
+<rect x="-7" y="9" width="14" height="7" rx="2" fill="#fff" stroke="#1a1a14" stroke-width="1"/>
+<text y="15" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1a1a14">8</text>
+</g>
+<g transform="translate(120, 60)">
+<ellipse cy="7" rx="7" ry="2" fill="rgba(0,0,0,0.3)"/>
+<circle r="8" fill="#f0a040" stroke="#1a1a14" stroke-width="1.5"/>
+<circle cx="-2" cy="-2" r="1.5" fill="#fff"/>
+<circle cx="2" cy="-2" r="1.5" fill="#fff"/>
+<circle cx="-2" cy="-2" r="0.7" fill="#1a1a14"/>
+<circle cx="2" cy="-2" r="0.7" fill="#1a1a14"/>
+<rect x="-7" y="9" width="14" height="7" rx="2" fill="#fff" stroke="#1a1a14" stroke-width="1"/>
+<text y="15" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1a1a14">3</text>
+</g>
+</g>
+<g transform="translate(192, 90)">
+<rect x="-10" y="-12" width="20" height="20" fill="#cfa867" stroke="#1a1a14" stroke-width="1.5"/>
+<rect x="-10" y="-16" width="4" height="4" fill="#cfa867" stroke="#1a1a14" stroke-width="1"/>
+<rect x="-2" y="-16" width="4" height="4" fill="#cfa867" stroke="#1a1a14" stroke-width="1"/>
+<rect x="6" y="-16" width="4" height="4" fill="#cfa867" stroke="#1a1a14" stroke-width="1"/>
+<rect x="-2" y="-5" width="4" height="8" fill="#5a3a18"/>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Math Tower Defense</span></span></span></a>
+    </div>
+    <p class="snote" data-k="snote" hidden>Les jeux marqués « Sur ordinateur » demandent un clavier ou une souris.</p>
+  </section>
+  <section class="shelf" id="lettres">
+    <div class="shead"><h2 data-k="s2">Lettres</h2><p data-k="s2l" data-k-html>Les lettres qui se ressemblent : <span class="nb">b, d, p, q</span>. Et la mémoire des suites de lettres.</p></div>
+    <div class="tiles">
+      <figure class="figure"><div class="shapes"><div><svg viewBox="0 0 48 112" aria-hidden="true"><g transform="translate(0 0)"><use href="#forme"/></g></svg><span>b</span></div><div><svg viewBox="0 0 48 112" aria-hidden="true"><g transform="translate(0 0)"><use href="#forme" transform="translate(48 0) scale(-1 1)"/></g></svg><span>d</span></div><div><svg viewBox="0 0 48 112" aria-hidden="true"><g transform="translate(0 38)"><use href="#forme" transform="translate(0 72) scale(1 -1)"/></g></svg><span>p</span></div><div><svg viewBox="0 0 48 112" aria-hidden="true"><g transform="translate(0 38)"><use href="#forme" transform="translate(48 72) scale(-1 -1)"/></g></svg><span>q</span></div></div><figcaption data-k="figcap">Une seule forme, tournée quatre fois.</figcaption></figure>
+      <a class="tile l2" href="paratroopers-html5/index.html" data-game="paratroopers" data-pc aria-label="Parachutistes. Des lettres descendent en parachute. Vise celles qu’on te demande, p ou q, b ou d, et laisse passer les autres."><span class="face"><span class="pic" style="--fond:#5cd9ff"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="none"/>
+<ellipse cx="40" cy="25" rx="20" ry="7" fill="#fff" opacity="0.8"/>
+<ellipse cx="160" cy="35" rx="16" ry="6" fill="#fff" opacity="0.8"/>
+<rect y="100" width="200" height="20" fill="#5cb85c"/>
+<g transform="translate(10, 82)">
+<rect x="0" y="0" width="26" height="18" fill="#fff4dc" rx="2" stroke="#1a1a14" stroke-width="1.5"/>
+<rect x="26" y="6" width="10" height="12" fill="#ff8a3d" rx="1" stroke="#1a1a14" stroke-width="1.5"/>
+<circle cx="6" cy="18" r="4.5" fill="#1a1a14"/>
+<circle cx="28" cy="18" r="4.5" fill="#1a1a14"/>
+<rect x="6" y="3" width="14" height="6" fill="#ffd24d" rx="1" stroke="#1a1a14" stroke-width="1"/>
+<text x="13" y="8" text-anchor="middle" font-family="Lilita One" font-size="5" fill="#1a1a14" data-k="scene.paratroopers" data-k-html>SAUVETAGE</text>
+</g>
+<g transform="translate(100, 100)">
+<rect x="-12" y="-4" width="24" height="6" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
+<circle cx="0" cy="-4" r="8" fill="#5a6494" stroke="#1a1a14" stroke-width="1.5"/>
+<line x1="0" y1="-4" x2="10" y2="-18" stroke="#1a1a14" stroke-width="3.5" stroke-linecap="round"/>
+</g>
+<g transform="translate(140, 20)">
+<ellipse cx="0" cy="0" rx="12" ry="7" fill="#ff5c7c" stroke="#1a1a14" stroke-width="1.5"/>
+<rect x="-14" y="-2" width="5" height="3" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1"/>
+<line x1="-16" y1="-5" x2="16" y2="-5" stroke="#1a1a14" stroke-width="1.2"/>
+<line x1="0" y1="-5" x2="0" y2="0" stroke="#1a1a14" stroke-width="1.2"/>
+<text x="-1" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#fff">b</text>
+</g>
+<g transform="translate(60, 48)">
+<path d="M-12 0 A12 12 0 0 1 12 0 Z" fill="#ffd24d" stroke="#1a1a14" stroke-width="1.5"/>
+<line x1="-12" y1="0" x2="0" y2="12" stroke="#1a1a14" stroke-width="1"/>
+<line x1="12" y1="0" x2="0" y2="12" stroke="#1a1a14" stroke-width="1"/>
+<circle cx="0" cy="13" r="3.5" fill="#fff4dc" stroke="#1a1a14" stroke-width="1"/>
+<line x1="0" y1="16.5" x2="0" y2="23" stroke="#1a1a14" stroke-width="1.5"/>
+<line x1="-4" y1="20" x2="4" y2="20" stroke="#1a1a14" stroke-width="1.2"/>
+<text x="0" y="-3" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1a1a14">p</text>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Parachutistes</span><span class="tmark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pc"/></svg><span data-k="mark">Sur ordinateur</span></span></span></span></a>
+      <a class="tile l2" href="letterwhack-html5/index.html" data-game="letterwhack" aria-label="Letter Whack. Des lettres sortent des trous. Tape seulement sur celle qu’on te demande : b, d, p ou q."><span class="face"><span class="pic" style="--fond:#2e1228"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="none"/>
+<ellipse cx="100" cy="70" rx="78" ry="42" fill="rgba(255,210,77,0.12)"/>
+<g fill="#160510" stroke="#fff4e0" stroke-width="2">
+<ellipse cx="45" cy="82" rx="24" ry="9"/>
+<ellipse cx="100" cy="92" rx="27" ry="10"/>
+<ellipse cx="155" cy="82" rx="24" ry="9"/>
+<ellipse cx="72" cy="48" rx="22" ry="8"/>
+<ellipse cx="128" cy="48" rx="22" ry="8"/>
+</g>
+<rect x="62" y="8" width="76" height="26" fill="#ffd24d" stroke="#fff4e0" stroke-width="2" rx="8"/>
+<text x="100" y="27" text-anchor="middle" font-family="Lilita One" font-size="20" fill="#2a1024" data-k="scene.letterwhack" data-k-html>Trouve b</text>
+<g transform="translate(45, 66)">
+<circle cx="0" cy="0" r="16" fill="#ff5c7c" stroke="#fff4e0" stroke-width="2"/>
+<text x="0" y="7" text-anchor="middle" font-family="Lilita One" font-size="28" fill="#fff4e0">d</text>
+</g>
+<g transform="translate(100, 71)">
+<circle cx="0" cy="0" r="18" fill="#5cd97a" stroke="#fff4e0" stroke-width="2"/>
+<text x="0" y="8" text-anchor="middle" font-family="Lilita One" font-size="32" fill="#2a1024">b</text>
+<path d="M-18 -20 L-10 -34 L-2 -20" fill="#ffd24d" stroke="#fff4e0" stroke-width="1.5"/>
+</g>
+<g transform="translate(155, 66)">
+<circle cx="0" cy="0" r="16" fill="#7ad1ff" stroke="#fff4e0" stroke-width="2"/>
+<text x="0" y="7" text-anchor="middle" font-family="Lilita One" font-size="28" fill="#2a1024">p</text>
+</g>
+<g transform="translate(134, 24) rotate(28)">
+<rect x="-4" y="15" width="8" height="42" fill="#8b5a2b" stroke="#2a1024" stroke-width="2" rx="3"/>
+<rect x="-18" y="0" width="36" height="18" fill="#fff4e0" stroke="#2a1024" stroke-width="2" rx="5"/>
+<rect x="-12" y="3" width="24" height="12" fill="#ff8a3d" rx="3"/>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Letter Whack</span></span></span></a>
+      <a class="tile l2" href="recallcrates-html5/index.html" data-game="recallcrates" aria-label="Recall Crates. La caisse s’ouvre un instant sur quelques lettres. Tape-les au clavier, dans le même ordre."><span class="face"><span class="pic" style="--fond:#2e1228"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="none"/>
+<ellipse cx="100" cy="60" rx="60" ry="30" fill="rgba(255, 210, 77, 0.15)"/>
+<g transform="translate(100, 55)">
+<line x1="-40" y1="-25" x2="-40" y2="-10" stroke="#ff5c7c" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+<line x1="40" y1="-30" x2="40" y2="-15" stroke="#ffd24d" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+<rect x="-35" y="-18" width="70" height="36" fill="#e2434b" stroke="#7a1226" stroke-width="2" rx="4"/>
+<line x1="-33" y1="-6" x2="33" y2="-6" stroke="rgba(0,0,0,0.2)" stroke-width="1.5"/>
+<line x1="-33" y1="6" x2="33" y2="6" stroke="rgba(0,0,0,0.2)" stroke-width="1.5"/>
+<rect x="-33" y="-3" width="66" height="6" fill="#ffd24d"/>
+<g transform="translate(-18, -4)">
+<rect x="-8" y="-10" width="16" height="20" fill="#fff7e0" stroke="#2a1024" stroke-width="1.5" rx="3"/>
+<text x="0" y="4" text-anchor="middle" font-family="Lilita One" font-size="14" fill="#2a1024">b</text>
+</g>
+<g transform="translate(0, -4)">
+<rect x="-8" y="-10" width="16" height="20" fill="#fff7e0" stroke="#2a1024" stroke-width="1.5" rx="3"/>
+<text x="0" y="4" text-anchor="middle" font-family="Lilita One" font-size="14" fill="#2a1024">d</text>
+</g>
+<g transform="translate(18, -4)">
+<rect x="-8" y="-10" width="16" height="20" fill="#fff7e0" stroke="#2a1024" stroke-width="1.5" rx="3"/>
+<text x="0" y="4" text-anchor="middle" font-family="Lilita One" font-size="14" fill="#2a1024">p</text>
+</g>
+</g>
+<g transform="translate(25, 95)">
+<rect x="-10" y="-8" width="20" height="16" rx="3" fill="#2a1024" stroke="#ffd24d" stroke-width="1.2"/>
+<text x="0" y="4" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#ffd24d">A</text>
+</g>
+<g transform="translate(175, 95)">
+<rect x="-10" y="-8" width="20" height="16" rx="3" fill="#2a1024" stroke="#ffd24d" stroke-width="1.2"/>
+<text x="0" y="4" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#ffd24d">Z</text>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Recall Crates</span></span></span></a>
+      <a class="tile l2" href="beebuzzsays-html5/index.html" data-game="beebuzzsays" aria-label="Bee Buzz Says. L’abeille se pose sur des lettres, une par une. Refais le même chemin."><span class="face"><span class="pic" style="--fond:#ffbf33"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="none"/>
+<g stroke="#7a531a" stroke-width="2" fill="#ffd24d">
+<polygon points="100,30 118,40 118,60 100,70 82,60 82,40"/>
+<polygon points="64,50 82,60 82,80 64,90 46,80 46,60"/>
+<polygon points="136,50 154,60 154,80 136,90 118,80 118,60"/>
+<polygon points="100,70 118,80 118,100 100,110 82,100 82,80" fill="#fff2c4"/>
+</g>
+<text x="100" y="98" text-anchor="middle" font-family="Lilita One" font-size="20" fill="#3a2410">b</text>
+<g transform="translate(100,50)">
+<ellipse cx="0" cy="0" rx="11" ry="8" fill="#ffcf3a" stroke="#2a1a05" stroke-width="2"/>
+<rect x="-3" y="-8" width="3" height="16" fill="#2a1a05"/>
+<rect x="3" y="-7" width="2.4" height="14" fill="#2a1a05"/>
+<ellipse cx="-3" cy="-9" rx="7" ry="4" fill="rgba(255,255,255,0.75)" transform="rotate(-25 -3 -9)"/>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Bee Buzz Says</span></span></span></a>
+    </div>
+    <p class="snote" data-k="snote" hidden>Les jeux marqués « Sur ordinateur » demandent un clavier ou une souris.</p>
+  </section>
+  <section class="shelf" id="autres">
+    <div class="shead"><h2 data-k="s3">Autres jeux</h2><p data-k="s3l">Un jeu de réflexes et un jeu d’enchères à plusieurs.</p></div>
+    <div class="tiles">
+      <a class="tile l2" href="missilecommand-html5/index.html" data-game="missilecommand" aria-label="Missile Command. Des météores tombent sur six villes. Vise et tire pour les arrêter."><span class="face"><span class="pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<defs>
+<linearGradient id="mc-sky" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0" stop-color="#1a0a3a"/>
+<stop offset="0.6" stop-color="#5a2a6a"/>
+<stop offset="1" stop-color="#ff7a8a"/>
+</linearGradient>
+</defs>
+<rect width="200" height="120" fill="url(#mc-sky)"/>
+<g fill="#fff4dc">
+<circle cx="20" cy="15" r="1"/>
+<circle cx="60" cy="25" r="1.2"/>
+<circle cx="100" cy="10" r="1"/>
+<circle cx="140" cy="22" r="1.4"/>
+<circle cx="175" cy="14" r="1"/>
+<circle cx="40" cy="40" r="0.8"/>
+<circle cx="80" cy="35" r="1"/>
+</g>
+<path d="M0 90 L30 75 L60 88 L90 70 L120 85 L150 72 L180 86 L200 78 L200 100 L0 100 Z" fill="#241738"/>
+<rect y="95" width="200" height="25" fill="#3a2a4a"/>
+<line x1="0" y1="95" x2="200" y2="95" stroke="#fff4dc" stroke-width="1"/>
+<g>
+<rect x="34" y="86" width="6" height="9" fill="#ff6b9d" stroke="#1a1428" stroke-width="0.8"/>
+<rect x="42" y="82" width="7" height="13" fill="#7ad1ff" stroke="#1a1428" stroke-width="0.8"/>
+<rect x="51" y="87" width="6" height="8" fill="#8aea7a" stroke="#1a1428" stroke-width="0.8"/>
+<rect x="142" y="86" width="6" height="9" fill="#ffd17a" stroke="#1a1428" stroke-width="0.8"/>
+<rect x="150" y="82" width="7" height="13" fill="#ff9d7a" stroke="#1a1428" stroke-width="0.8"/>
+<rect x="159" y="87" width="6" height="8" fill="#c97aff" stroke="#1a1428" stroke-width="0.8"/>
+</g>
+<g>
+<polygon points="14,95 18,82 28,82 32,95" fill="#ffd17a" stroke="#1a1428" stroke-width="0.8"/>
+<path d="M16 82 Q23 76 30 82" fill="#fff4dc" stroke="#1a1428" stroke-width="0.8"/>
+<circle cx="21" cy="80" r="0.8" fill="#1a1428"/>
+<circle cx="25" cy="80" r="0.8" fill="#1a1428"/>
+<polygon points="170,95 174,82 184,82 188,95" fill="#ffd17a" stroke="#1a1428" stroke-width="0.8"/>
+<path d="M172 82 Q179 76 186 82" fill="#fff4dc" stroke="#1a1428" stroke-width="0.8"/>
+<circle cx="177" cy="80" r="0.8" fill="#1a1428"/>
+<circle cx="181" cy="80" r="0.8" fill="#1a1428"/>
+</g>
+<g>
+<path d="M120 5 Q105 30 90 60" stroke="#ff5c7c" stroke-width="2" fill="none" stroke-dasharray="2 3" opacity="0.6"/>
+<g transform="translate(90, 60)">
+<ellipse cx="0" cy="0" rx="3" ry="5" fill="#ff5c7c" stroke="#1a1428" stroke-width="0.8"/>
+<polygon points="-1.5,4 0,8 1.5,4" fill="#ffd17a"/>
+</g>
+</g>
+<g>
+<circle cx="135" cy="55" r="16" fill="#7ad1ff" opacity="0.3"/>
+<circle cx="135" cy="55" r="10" fill="#fff4dc" opacity="0.85"/>
+<circle cx="135" cy="55" r="16" stroke="#7ad1ff" stroke-width="1.5" fill="none"/>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Missile Command</span></span></span></a>
+      <a class="tile l2" href="bidchallenge-html5/index.html" data-game="bidchallenge" data-pc aria-label="Bid Challenge. Chacun reçoit 20 étoiles et mise en secret sur 10 lieux. À 2, 3 ou 4 sur le même écran."><span class="face"><span class="pic" style="--fond:#fff8df"><svg viewBox="0 0 200 120" aria-hidden="true">
+<circle cx="172" cy="20" r="10" fill="#ffd84d"/>
+<line x1="40" y1="46" x2="26" y2="76" stroke="#2b2418" stroke-width="3"/>
+<line x1="40" y1="46" x2="54" y2="76" stroke="#2b2418" stroke-width="3"/>
+<circle cx="40" cy="46" r="24" fill="none" stroke="#2b2418" stroke-width="2.5"/>
+<g stroke="#2b2418" stroke-width="1.5">
+<circle cx="64" cy="46" r="5" fill="#e0535f"/><circle cx="16" cy="46" r="5" fill="#ffcc33"/>
+<circle cx="40" cy="22" r="5" fill="#3f86d6"/><circle cx="40" cy="70" r="5" fill="#4fae62"/>
+</g>
+<rect x="78" y="38" width="44" height="38" fill="#f6ecd4" stroke="#2b2418" stroke-width="2.5"/>
+<polygon points="74,40 100,22 126,40" fill="#c9463c" stroke="#2b2418" stroke-width="2.5" stroke-linejoin="round"/>
+<g fill="#5b86c4"><rect x="84" y="46" width="8" height="7"/><rect x="96" y="46" width="8" height="7"/><rect x="108" y="46" width="8" height="7"/></g>
+<rect x="95" y="62" width="10" height="14" fill="#8c5a3c" stroke="#2b2418" stroke-width="1.5"/>
+<line x1="158" y1="48" x2="158" y2="78" stroke="#2b2418" stroke-width="3"/>
+<path d="M136 50 A22 22 0 0 1 180 50 Z" fill="#e0535f" stroke="#2b2418" stroke-width="2.5" stroke-linejoin="round"/>
+<g stroke="#a8780f" stroke-width="1.5" fill="#ffcc33">
+<polygon points="60,88 63,96 72,96 65,101 68,110 60,104 52,110 55,101 48,96 57,96"/>
+<polygon points="100,86 103.5,95 113,95 105.5,100.5 108.5,110 100,104 91.5,110 94.5,100.5 87,95 96.5,95"/>
+<polygon points="140,88 143,96 152,96 145,101 148,110 140,104 132,110 135,101 128,96 137,96"/>
+</g>
+</svg></span><span class="ttext"><span class="tname disp">Bid Challenge</span><span class="tmark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pc"/></svg><span data-k="mark">Sur ordinateur</span></span><span class="tmark" data-k="players">2 à 4 joueurs</span></span></span></a>
+    </div>
+    <p class="snote" data-k="snote" hidden>Les jeux marqués « Sur ordinateur » demandent un clavier ou une souris.</p>
+  </section>
+  <section class="adults" id="adultes">
+    <h2 data-k="a.h">Pour accompagner un joueur</h2>
+    <div class="cols"><div>
+      <h3 data-k="a1.h">Ce qu’il faut</h3><p data-k="a1.p">Un navigateur suffit, sur ordinateur, tablette ou téléphone. Le site est gratuit, sans compte et sans publicité. Six jeux demandent un ordinateur : ils portent la mention « Sur ordinateur ».</p>
+      <h3 data-k="a2.h">Ce qu’on y travaille</h3><p data-k="a2.p">Onze jeux portent sur le calcul mental et les propriétés des nombres. Quatre portent sur les lettres. Les deux derniers sont là pour le plaisir : un jeu de réflexes et un jeu d’enchères pour deux à quatre joueurs.</p>
+      <div class="gwrap"><table class="gtable"><caption data-k="tbl.caption">Les 17 jeux</caption><thead><tr><th data-k="tbl.game" scope="col">Jeu</th><th data-k="tbl.what" scope="col">Ce qu’on y travaille</th><th data-k="tbl.screen" scope="col">Écran</th></tr></thead><tbody>
+        <tr><td data-k="name.numberfall">Numberfall</td><td data-k="pract.numberfall">Calcul mental : opérations</td><td data-k="screen.pc">Ordinateur</td></tr>
+        <tr><td data-k="name.mathinvaders">Math Invaders</td><td data-k="pract.mathinvaders">Calcul mental : opérations</td><td data-k="screen.pc">Ordinateur</td></tr>
+        <tr><td data-k="name.mathris">Mathris</td><td data-k="pract.mathris">Trier des nombres selon une règle</td><td data-k="screen.pc">Ordinateur</td></tr>
+        <tr><td data-k="name.balancescale">Balance Scale</td><td data-k="pract.balancescale">Logique : trouver une valeur cachée</td><td data-k="screen.pc">Ordinateur</td></tr>
+        <tr><td data-k="name.mathfrogger">Math Frogger</td><td data-k="pract.mathfrogger">Pairs, impairs, multiples, nombres premiers</td><td data-k="screen.any">Tous écrans</td></tr>
+        <tr><td data-k="name.mathbert">Math*bert</td><td data-k="pract.mathbert">Ajouter 1, enlever 1</td><td data-k="screen.any">Tous écrans</td></tr>
+        <tr><td data-k="name.missilecommand">Missile Command</td><td data-k="pract.missilecommand">Viser et réagir vite, sans calcul</td><td data-k="screen.any">Tous écrans</td></tr>
+        <tr><td data-k="name.mathasteroids">Math Asteroids</td><td data-k="pract.mathasteroids">Calcul mental : viser le bon résultat</td><td data-k="screen.any">Tous écrans</td></tr>
+        <tr><td data-k="name.mathsnake">Math Snake</td><td data-k="pract.mathsnake">Pairs, premiers, multiples, ordre croissant</td><td data-k="screen.any">Tous écrans</td></tr>
+        <tr><td data-k="name.mathwhackamole">Math Whack-a-Mole</td><td data-k="pract.mathwhackamole">Pairs, premiers, multiples</td><td data-k="screen.any">Tous écrans</td></tr>
+        <tr><td data-k="name.mathmatch3">Math Match-3</td><td data-k="pract.mathmatch3">Repérer les nombres qui suivent une règle</td><td data-k="screen.any">Tous écrans</td></tr>
+        <tr><td data-k="name.mathtd">Math Tower Defense</td><td data-k="pract.mathtd">Soustraire et diviser pour arriver à 0</td><td data-k="screen.any">Tous écrans</td></tr>
+        <tr><td data-k="name.paratroopers">Parachutistes</td><td data-k="pract.paratroopers">Distinguer p de q, b de d</td><td data-k="screen.pc">Ordinateur</td></tr>
+        <tr><td data-k="name.letterwhack">Letter Whack</td><td data-k="pract.letterwhack">Distinguer b, d, p, q, vite</td><td data-k="screen.any">Tous écrans</td></tr>
+        <tr><td data-k="name.recallcrates">Recall Crates</td><td data-k="pract.recallcrates">Retenir une suite de lettres dans l’ordre</td><td data-k="screen.any">Tous écrans</td></tr>
+        <tr><td data-k="name.beebuzzsays">Bee Buzz Says</td><td data-k="pract.beebuzzsays">Retenir une suite de lettres qui s’allonge</td><td data-k="screen.any">Tous écrans</td></tr>
+        <tr><td data-k="name.bidchallenge">Bid Challenge</td><td data-k="pract.bidchallenge">Compter ses 20 étoiles, prévoir</td><td data-k="screen.pc">Ordinateur</td></tr>
+      </tbody></table></div>
+    </div><div>
+      <h3 data-k="a3.h" data-k-html>Les lettres <span class="nb">b, d, p, q</span></h3><figure class="figure"><div class="shapes"><div><svg viewBox="0 0 48 112" aria-hidden="true"><g transform="translate(0 0)"><use href="#forme"/></g></svg><span>b</span></div><div><svg viewBox="0 0 48 112" aria-hidden="true"><g transform="translate(0 0)"><use href="#forme" transform="translate(48 0) scale(-1 1)"/></g></svg><span>d</span></div><div><svg viewBox="0 0 48 112" aria-hidden="true"><g transform="translate(0 38)"><use href="#forme" transform="translate(0 72) scale(1 -1)"/></g></svg><span>p</span></div><div><svg viewBox="0 0 48 112" aria-hidden="true"><g transform="translate(0 38)"><use href="#forme" transform="translate(48 72) scale(-1 -1)"/></g></svg><span>q</span></div></div><figcaption data-k="figcap">Une seule forme, tournée quatre fois.</figcaption></figure><p data-k="a3.p1">Ces quatre lettres ont la même forme, tournée d’un côté ou de l’autre. Quatre jeux entraînent à les distinguer. Letter Whack et Parachutistes demandent de reconnaître vite la bonne lettre. Recall Crates et Bee Buzz Says demandent de retenir une suite de lettres dans l’ordre.</p><p data-k="a3.p2">Ces jeux sont un entraînement. Ils ne posent pas de diagnostic et ne remplacent pas un bilan chez l’orthophoniste.</p><p data-k="a3.p3">Le texte du site est composé en Andika, une police dessinée pour les lecteurs débutants : b, d, p et q y ont chacun leur forme.</p>
+      <h3 data-k="a4.h">Ce que le site enregistre</h3><p data-k="a4.p">Le meilleur score de chaque jeu et la date de la dernière partie. Pour Letter Whack, Recall Crates et Bee Buzz Says, le site garde aussi le détail des dernières parties : score, lettres confondues avec leur miroir, longueur de la suite retenue, temps de réponse. Tout reste dans le navigateur de cet appareil. Les scores ne sont envoyés nulle part.</p><p><a class="link" href="report.html" data-k="loglink">Suivi des jeux de lettres</a></p>
+      <h3 data-k="saves.h">Garder ou déplacer les scores</h3><p data-k="saves.p">Les scores sont enregistrés dans ce navigateur : vider ses données ou changer d’appareil les fait disparaître. L’export les range dans un fichier ; l’import les remet en place.</p>
+      <div class="brow" role="group" data-k-attr="aria-label:saves.group" aria-label="Sauvegarde des scores"><button type="button" class="btn plain l2" id="export-saves"><span class="face" data-k="saves.export">Exporter les scores</span></button><button type="button" class="btn plain l2" id="import-saves"><span class="face" data-k="saves.import">Importer des scores</span></button></div>
+      <input type="file" id="save-file" accept="application/json,.json" hidden>
+      <p class="status" id="save-status" role="status"></p>
+      <h3 data-k="a6.h">Envoyer le lien</h3><p data-k="a6.p" data-k-html>Le site s’ouvre dans la langue du navigateur. Pour l’ouvrir en français sur tous les appareils, ajouter <code>?lang=fr</code> à la fin de l’adresse. Chaque jeu a sa propre adresse, que l’on peut envoyer seule.</p>
+    </div></div>
+  </section>
+  <section class="settings"><h3 data-k="settings">Réglages</h3>
+    <div class="brow"><button type="button" class="btn plain l2" data-sound aria-pressed="true"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound-on"/></svg><span data-sound-label>Son : activé</span></span></button></div></section>
+  <footer>
+    <p data-maker>Fait par kikenandez, Studio84. D’autres ressources pour apprendre : <a class="link" href="https://www.studio84.fr/?utm_source=play&amp;utm_medium=games_site&amp;utm_campaign=math_games" target="_blank" rel="noopener" data-newwin aria-label="studio84.fr (nouvelle fenêtre)">studio84.fr</a></p><p class="fine" data-k="lic">Jeux sous licence CC BY-NC-SA 4.0 : libres à utiliser et à partager hors usage commercial, en citant kikenandez.</p>
+    <div class="brow"><a class="btn plain l2" href="https://www.patreon.com/c/kikenandez" target="_blank" rel="noopener" data-newwin aria-label="Soutenir le projet sur Patreon (nouvelle fenêtre)"><span class="face" data-k="support">Soutenir le projet sur Patreon</span></a></div>
   </footer>
 </main>
-<script src="i18n.js"></script>
-<script src="i18n-legacy.js"></script>
+<noscript><p class="wrap fine">Les jeux ont besoin de JavaScript pour fonctionner.</p></noscript>
 <script src="games-registry.js"></script>
 <script src="hub-progress.js"></script>
 <script src="save-data.js"></script>
 <script src="pwa.js"></script>
 <script src="audio.js"></script>
-<script>
-  // Studio84 CTA — localized using the same language source the arcade already uses.
-  (function () {
-    var lang = (window.MathArcadeI18n && window.MathArcadeI18n.lang) || 'en';
-    var t = {
-      en: 'More learning resources at Studio84 \u2192',
-      fr: 'Plus de ressources p\u00e9dagogiques sur Studio84 \u2192',
-      es: 'M\u00e1s recursos educativos en Studio84 \u2192'
-    };
-    var el = document.getElementById('studio84-cta');
-    if (el && t[lang]) el.textContent = t[lang];
-  })();
-</script>
 </body>
 </html>

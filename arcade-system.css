@@ -10,10 +10,18 @@
 :root{
   --papier:#fff4dc; --encre:#0a0e1e; --encre-douce:#3a4160; --jeton:#ffd24d; --stylo:#1c39b0; --creux:#f3e4bd;
   --display:"Lilita One","Display fallback",sans-serif;
-  --text:Andika,Verdana,Tahoma,"Noto Sans","DejaVu Sans",sans-serif;
+  --text:Andika,"Text fallback","Text fallback 2",Verdana,Tahoma,"Noto Sans","DejaVu Sans",sans-serif;
   --fond:transparent;
 }
 @font-face{font-family:"Display fallback";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("LiberationSans-Bold"),local("Roboto Bold"),local("Roboto-Bold");font-weight:700;size-adjust:86%}
+/* Until Andika arrives, the text is drawn in a face of the device, scaled to run as wide as Andika, so that
+   lines break in the same places and nothing moves when the web font replaces it. Measured against Andika
+   on the hub's own sentences: DejaVu Sans 91% (bold 85%), Roboto 105% (bold 108%). Verdana is given the
+   DejaVu figures, which was not measured here. A face none of whose local sources exists is skipped. */
+@font-face{font-family:"Text fallback";src:local("Verdana"),local("DejaVu Sans"),local("DejaVuSans");font-weight:400;size-adjust:91%}
+@font-face{font-family:"Text fallback";src:local("Verdana Bold"),local("Verdana-Bold"),local("DejaVu Sans Bold"),local("DejaVuSans-Bold");font-weight:700;size-adjust:85%}
+@font-face{font-family:"Text fallback 2";src:local("Roboto"),local("Roboto-Regular");font-weight:400;size-adjust:105%}
+@font-face{font-family:"Text fallback 2";src:local("Roboto Bold"),local("Roboto-Bold");font-weight:700;size-adjust:108%}
 *,*::before,*::after{box-sizing:border-box}
 html{font-size:100%;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--papier);color:var(--encre);font:400 1.125rem/1.5 var(--text);font-synthesis:none}
@@ -120,6 +128,20 @@ footer{margin-top:48px;border-top:2px solid var(--encre);padding-top:24px;paddin
 footer p{max-width:34em}
 footer p + p{margin-top:8px}
 footer .btn{margin-top:16px}
+/* The table of the 17 games becomes stacked blocks when its column is narrower than the table needs
+   (34em: a phone, a narrow column, text enlarged to 200%, or the wider fallback face). The media query
+   says the same for a browser without container queries. */
+.gwrap{container-type:inline-size;margin-top:16px}
+.gwrap .gtable{margin-top:0}
+@container (max-width:34em){
+  .gtable thead{display:none}
+  .gtable caption{display:block;padding:8px 12px;background:var(--creux);border-bottom:2px solid var(--encre)}
+  .gtable,.gtable tbody,.gtable tr,.gtable td{display:block}
+  .gtable tr{padding:8px 12px;border-bottom:2px solid var(--encre)}
+  .gtable tr:last-child{border-bottom:0}
+  .gtable td{padding:0;border:0}
+  .gtable td:last-child{color:var(--encre-douce)}
+}
 @media (max-width:599px){
   .gtable thead{display:none}
   .gtable caption{display:block;padding:8px 12px;background:var(--creux);border-bottom:2px solid var(--encre)}
@@ -166,7 +188,7 @@ footer .btn{margin-top:16px}
   .fsent{display:block;margin-top:8px;max-width:34em}
   .fbody .btn{align-self:flex-start;width:352px;max-width:100%}
   .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .adults .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:64px;align-items:start}
+  .adults .cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:64px;align-items:start}
 }
 @media (min-width:1280px){
   h1{font-size:3.5rem;line-height:1.15;max-width:none}

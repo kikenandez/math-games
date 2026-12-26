@@ -18,8 +18,9 @@
   }
 
   // Order: a ?lang= link, then a language the player picked, then the browser's
-  // language, then English. English used to be stored on every first visit, so a
-  // stored 'en' only counts as a pick when the switcher (or a link) set it.
+  // language, then French (the site's source language). English used to be stored
+  // on every first visit, so a stored 'en' only counts as a pick when the switcher
+  // (or a link) set it.
   let lang;
   if (supported.includes(requested)) {
     lang = requested;
@@ -27,7 +28,7 @@
   } else if (supported.includes(stored) && (chosen || stored !== 'en')) {
     lang = stored;
   } else {
-    lang = browserLang() || 'en';
+    lang = browserLang() || 'fr';
   }
   localStorage.setItem('mathArcadeLang', lang);
   document.documentElement.lang = lang;
@@ -43,7 +44,8 @@
     let text = row ? (row[lang] !== undefined ? row[lang] : row.fr) : undefined;
     if (text === undefined) return key;
     if (vars) for (const name in vars) text = text.split('{' + name + '}').join(String(vars[name]));
-    return text;
+    // {@name.mathsnake} inside a sentence is another key of the table: a game is named in one place only.
+    return text.replace(/\{@([\w.]+)\}/g, (all, other) => s(other));
   }
 
   // 1 280 in French (a no-break space, U+00A0), 1,280 in English, 1280 in Spanish and 11 111 from five digits.
@@ -101,18 +103,29 @@
     });
   }
 
-  // Remember a pick and reload in it.
+  // Remember a pick. A page built on keyed strings alone (data-system on <html>) changes in place and
+  // tells its own script with a "mathArcadeLang" event; an older page reloads.
   function setLang(code) {
     if (!supported.includes(code)) return;
     localStorage.setItem('mathArcadeLang', code);
     localStorage.setItem('mathArcadeLangChosen', '1');
     const url = new URL(window.location.href);
+    if (document.documentElement.hasAttribute('data-system')) {
+      lang = code;
+      api.lang = code;
+      document.documentElement.lang = code;
+      if (url.searchParams.has('lang')) { url.searchParams.set('lang', code); history.replaceState(null, '', url.toString()); }
+      applyKeyed(document);
+      document.dispatchEvent(new CustomEvent('mathArcadeLang', { detail: code }));
+      return;
+    }
     url.searchParams.set('lang', code);
     window.location.href = url.toString();
   }
 
   // t() is the legacy English-keyed lookup; i18n-legacy.js replaces it on the pages that still use it.
-  window.MathArcadeI18n = { lang, supported, t: (value) => value, s, num, seconds, date, apply: applyKeyed, setLang };
+  const api = { lang, supported, t: (value) => value, s, num, seconds, date, apply: applyKeyed, setLang };
+  window.MathArcadeI18n = api;
 
   document.addEventListener('DOMContentLoaded', () => applyKeyed(document));
 })();

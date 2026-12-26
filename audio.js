@@ -208,7 +208,17 @@
     if (s.includes('LEVEL') || s.includes('WAVE')) return start();
   }
 
+  // A page with its own sound control (an element with data-sound) keeps the state there:
+  // aria-pressed is true while the sound is on, and the page writes the label.
+  function updateOwnControl() {
+    const own = document.querySelector('[data-sound]');
+    if (!own) return;
+    own.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    document.dispatchEvent(new CustomEvent('mathArcadeSound', { detail: !muted }));
+  }
+
   function updateButton() {
+    updateOwnControl();
     const btn = document.getElementById('sound-toggle');
     if (!btn) return;
     btn.textContent = muted ? '🔇' : '🔊';
@@ -218,6 +228,12 @@
   }
 
   function addButton() {
+    const own = document.querySelector('[data-sound]');
+    if (own) {
+      own.addEventListener('click', () => { ensure(); setMuted(!muted); click(); });
+      updateOwnControl();
+      return;
+    }
     if (document.getElementById('sound-toggle')) return;
     const style = document.createElement('style');
     style.textContent = '#sound-toggle{position:fixed;right:14px;bottom:58px;z-index:9999;width:42px;height:34px;border-radius:999px;border:2px solid rgba(255,244,220,.75);background:rgba(5,6,20,.78);color:#fff4dc;box-shadow:0 4px 0 rgba(0,0,0,.45);font-size:17px;cursor:pointer}#sound-toggle.muted{opacity:.72}#sound-toggle:focus-visible{outline:2px solid #7ad1ff;outline-offset:2px}';
@@ -264,7 +280,7 @@
     const t = performance.now();
     if (t - lastUi < 90) return;
     lastUi = t;
-    if (target.closest && target.closest('#sound-toggle')) return;
+    if (target.closest && target.closest('#sound-toggle, [data-sound]')) return;
     if (target.closest && target.closest('button, a, .opt, .swatch, .card')) click();
     else if (target.tagName === 'CANVAS') boing();
   }

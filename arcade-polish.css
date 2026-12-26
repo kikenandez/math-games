@@ -5,16 +5,13 @@
  * own palette and layout; this file only adds what every game was missing:
  *
  *   1. a legibility floor for the small HUD and how-to-play text
- *   2. motion for cards, buttons and HUD values (the "sticker slap")
+ *   2. motion for buttons and HUD values, and the dim behind a card; a card
+ *      itself never moves
  *   3. visible keyboard focus
  *   4. a reduced-motion path
  *
- * Keyframes use the individual `scale` / `translate` / `rotate` properties so
- * they compose with any `transform` a game already sets on the same element.
  * See DESIGN.md for the rules behind these values.
  */
-
-@view-transition { navigation: auto; }
 
 :root {
   --arcade-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -163,7 +160,6 @@ input:focus-visible,
    4. Reduced motion: every change is immediate.
    ------------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
   .arcade-played .overlay.arcade-dim:not(.hidden)::before,
   #tweaks.open,
   .arcade-bump { animation: none; }

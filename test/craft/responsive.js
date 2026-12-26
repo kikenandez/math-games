@@ -62,7 +62,8 @@ function measure() {
     const acc = { overflow: 0, outside: 0, outsideFallback: 0, columns: [], h1: 0, btnIn: 0, btnTop: 0, overlaps: 0, small: 0, runs: 0, ex: [] };
     let row1024 = null; let row1280 = null; let btn360 = [];
     for (const [w, h] of lib.SIZES) for (const lang of lib.LANGS) for (const fonts of [true, false]) {
-      const { page, context } = await lib.open(browser, srv.url + pg, { width: w, height: h, lang, fonts });
+      // 1024x768 is a tablet on its side: touch, so the tiles that need a computer are last in their shelf.
+      const { page, context } = await lib.open(browser, srv.url + pg, { width: w, height: h, lang, fonts, touch: w <= 1024 });
       const m = await page.evaluate(measure); await context.close();
       acc.runs += 1; acc.overflow = Math.max(acc.overflow, m.overflow);
       if (fonts) { acc.outside += m.outside; if (m.outside) acc.ex.push(w + ' ' + lang + ': ' + m.outsideEx.join(' | ')); } else acc.outsideFallback += m.outside;
@@ -85,7 +86,7 @@ function measure() {
     rep.line(pg + ' gold button inside the viewport', acc.btnIn === acc.runs, acc.btnIn + ' of ' + acc.runs);
     rep.line(pg + ' gold button at or above y 640 at 360 px', btn360.length === 6 && Math.max.apply(null, btn360) <= 640, btn360.join(',') || 'no button');
     rep.line(pg + ' nothing on top of the gold button', acc.btnTop === acc.runs, acc.btnTop + ' of ' + acc.runs);
-    rep.line(pg + ' one whole row of tiles in the first screen at 1024x768 and 1280x800', row1024 !== null && row1024 <= 768 && row1280 <= 800, Math.round(row1024) + ', ' + Math.round(row1280));
+    rep.line(pg + ' one whole row of tiles in the first screen at 1024x768 (touch) and 1280x800', row1024 !== null && row1024 <= 768 && row1280 <= 800, Math.round(row1024) + ', ' + Math.round(row1280));
     rep.line(pg + ' pressable things overlapping', acc.overlaps === 0, acc.overlaps);
     // 375 x 553, a small iPhone's visible area
     for (const fonts of [true, false]) {

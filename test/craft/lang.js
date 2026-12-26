@@ -19,11 +19,21 @@ const lib = require('./lib');
         const out = { keyed: 0, ok: 0, htmlLang: document.documentElement.lang, bad: [], one: 0, oneBad: [], names3: 0 };
         for (const el of document.querySelectorAll('[data-k]')) {
           out.keyed += 1; const row = T[el.dataset.k];
-          const want = row && row[lang]; const got = el.dataset.kHtml !== undefined ? el.innerHTML : el.textContent;
-          if (want !== undefined && norm(got) === norm(want)) out.ok += 1; else if (out.bad.length < 3) out.bad.push(el.dataset.k);
+          // {@name.x} inside a sentence is another key of the table
+          const want = row && row[lang] !== undefined ? row[lang].replace(/\{@([\w.]+)\}/g, (all, k) => (T[k] ? T[k][lang] : all)) : undefined; const html = el.dataset.kHtml !== undefined; const got = html ? el.innerHTML : el.textContent;
+          const same = (x) => { if (!html) return x; const t = document.createElementNS(el.namespaceURI, el.localName); t.innerHTML = x; return t.innerHTML; }; // markup as the browser writes it back
+          if (want !== undefined && norm(got) === norm(same(want))) out.ok += 1; else if (out.bad.length < 3) out.bad.push(el.dataset.k);
         }
-        const lines = (el) => { const r = el.getBoundingClientRect(); const lh = parseFloat(getComputedStyle(el).lineHeight) || r.height; return r.height ? Math.round(r.height / lh) : 0; };
-        for (const el of document.querySelectorAll('[data-primary] .face, .btn .face, [role=radio], .tmark, .flabel, nav a')) { if (!el.getBoundingClientRect().width) continue; out.one += 1; if (lines(el) > 1 && el.scrollHeight > parseFloat(getComputedStyle(el).lineHeight) * 1.6) out.oneBad.push(el.textContent.trim().slice(0, 24)); }
+        const lines = (el) => {
+          // lines of text: the tops of the text nodes' boxes, grouped when closer than half a line (an icon or a
+          // narrowed hyphen beside the text is not a line)
+          const tops = []; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          while (w.nextNode()) { if (!w.currentNode.textContent.trim()) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); for (const x of r.getClientRects()) if (x.width > 0) tops.push(x.top + x.height / 2); }
+          tops.sort((p, q) => p - q); const half = (parseFloat(getComputedStyle(el).lineHeight) || 20) / 2; let n = 0; let last = -1e9;
+          for (const t of tops) { if (t - last > half) n += 1; last = t; }
+          return n;
+        };
+        for (const el of document.querySelectorAll('[data-primary] .face, .btn .face, [role=radio], .tmark, .flabel, nav a')) { if (!el.getBoundingClientRect().width) continue; out.one += 1; if (lines(el) > 1) out.oneBad.push(el.textContent.trim().slice(0, 24)); }
         for (const el of document.querySelectorAll('.tname, .fname')) if (lines(el) > 2) out.names3 += 1;
         return out;
       }, lang);

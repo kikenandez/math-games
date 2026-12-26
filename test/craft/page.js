@@ -32,7 +32,7 @@ const lib = require('./lib');
         const inter = Array.from(document.querySelectorAll('a[href], button, input:not([type=hidden])')).filter(vis);
         const levels = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).filter(vis).map((h) => +h.tagName[1]);
         let skipped = 0; for (let i = 1; i < levels.length; i += 1) if (levels[i] > levels[i - 1] + 1) skipped += 1;
-        const scenes = Array.from(document.querySelectorAll('.tile svg'));
+        const scenes = Array.from(document.querySelectorAll('.tile .pic > svg'));
         return { unnamed: inter.filter((el) => !name(el)).length, total: inter.length, h1: document.querySelectorAll('h1').length, skipped,
           scenes: scenes.length, hidden: scenes.filter((s) => s.closest('[aria-hidden=true]')).length, live: !!document.querySelector('[aria-live], [role=status]') };
       });

@@ -1,7 +1,7 @@
 {
   "name": "Math Arcade",
   "short_name": "Math Arcade",
-  "description": "A static browser-native math and letter arcade.",
+  "description": "Jeux de calcul et de lettres, de 6 à 99 ans.",
   "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
