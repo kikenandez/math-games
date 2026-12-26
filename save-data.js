@@ -1,6 +1,6 @@
 (function () {
   const EXPORT_VERSION = 1;
-  const EXTRA_KEYS = ['mathArcadeLang', 'mathArcadeMuted'];
+  const EXTRA_KEYS = ['mathArcadeLang', 'mathArcadeLangChosen', 'mathArcadeMuted'];
 
   function games() {
     return window.MathArcadeGames || [];
