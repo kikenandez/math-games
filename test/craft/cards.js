@@ -7,6 +7,8 @@ const lib = require('./lib');
 const DEFAULT = ['letterwhack-html5', 'mathtd-html5', 'mathfrogger-html5'];
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const games = args.length ? args : DEFAULT;
+// the gold button of the card that is showing: a card of the design system marks it, an older card calls it .big-btn
+const PRIMARY = '.overlay:not(.hidden) section:not([hidden]) [data-primary], .overlay:not(.hidden) .big-btn';
 
 const expose = async (page) => {
   await page.route('**/game.js', async (route) => {
@@ -18,18 +20,18 @@ const expose = async (page) => {
     document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => { window.__craftFirst = window.__craftSnap && window.__craftSnap(); }));
     window.__craftSnap = () => {
       const o = document.querySelector('.overlay:not(.hidden)'); if (!o) return null;
-      const card = o.querySelector('.card'); const btn = o.querySelector('.big-btn');
+      const card = o.querySelector('.card'); const btn = Array.from(o.querySelectorAll('[data-primary], .big-btn')).find((b) => b.getBoundingClientRect().width > 0);
       const box = (e) => { if (!e) return ''; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(','); };
       const anims = document.getAnimations().filter((a) => a.effect && a.effect.target && a.playState !== 'finished');
       const inCard = anims.filter((a) => card && card.contains(a.effect.target));
       const dim = anims.filter((a) => a.effect.target === o);
       const props = (a) => Array.from(new Set(a.effect.getKeyframes().flatMap((k) => Object.keys(k)))).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k));
-      const tag = o.querySelector('.arcade-best-tag');
+      const tags = o.querySelectorAll('.arcade-best-tag, [data-best-tag]:not([hidden])'); const tag = tags[0];
       return {
         card: box(card), btn: box(btn), inCard: inCard.map((a) => (a.animationName || 'transition ' + (a.transitionProperty || '')) + ' on ' + (a.effect.target.className || a.effect.target.tagName)),
         dim: dim.map((a) => ({ name: a.animationName, pseudo: a.effect.pseudoElement, ms: a.effect.getTiming().duration, props: props(a) })),
         dimOpacity: getComputedStyle(o, '::before').opacity,
-        tags: o.querySelectorAll('.arcade-best-tag').length, tagAnims: tag ? tag.getAnimations().length : 0,
+        tags: tags.length, tagAnims: tag ? tag.getAnimations().length : 0,
         confetti: document.querySelectorAll('.arcade-confetti').length, pieces: document.querySelectorAll('.arcade-confetti i').length,
         all: anims.length,
       };
@@ -57,7 +59,7 @@ async function endRun(page, score) {
       const first = await page.evaluate(() => window.__craftFirst); const later = await page.evaluate(() => window.__craftSnap());
       rep.line(tag + 'title card at load: animations on the card, the dim, anywhere', first && first.inCard.length === 0 && first.dim.length === 0 && first.all === 0, first ? first.inCard.length + ', ' + first.dim.length + ', ' + first.all : 'no card');
       rep.line(tag + 'title card and its button: same box in the first frame and 1 s later', first && first.card === later.card && first.btn === later.btn, first && first.card === later.card && first.btn === later.btn ? '0 px' : (first && first.card) + ' -> ' + later.card + '; ' + (first && first.btn) + ' -> ' + later.btn);
-      await page.click('.overlay:not(.hidden) .big-btn'); await page.mouse.move(4, 4);
+      await page.click(PRIMARY); await page.mouse.move(4, 4);
       await page.waitForTimeout(300);
       const playing = await page.evaluate(() => !document.querySelector('.overlay:not(.hidden)'));
       if (!playing) { rep.line(tag + 'the run starts on the primary button', false, 'overlay still shown'); await context.close(); continue; }
@@ -85,19 +87,19 @@ async function endRun(page, score) {
       let f = await endRun(page, 40);
       await page.waitForTimeout(700); let mid = await page.evaluate(() => window.__craftSnap());
       rep.line(tag + 'first run ends (stored best 0): tags, confetti', f.tags === 0 && mid.tags === 0 && mid.confetti === 0, mid.tags + ', ' + mid.confetti);
-      const dimOk = reduced ? (f.dim.length === 0 && f.dimOpacity === '1') : (f.dim.length === 1 && f.dim[0].pseudo === '::before' && f.dim[0].ms === 200 && f.dim[0].props.join() === 'opacity');
+      const dimOk = reduced ? (f.dim.length === 0 && f.dimOpacity === mid.dimOpacity && parseFloat(f.dimOpacity) > 0.5) : (f.dim.length === 1 && f.dim[0].pseudo === '::before' && f.dim[0].ms === 200 && f.dim[0].props.join() === 'opacity');
       rep.line(tag + (reduced ? 'dim at its final opacity in the first frame, no animation' : 'dim after play: opacity only, 200 ms'), dimOk, JSON.stringify(f.dim) + ' opacity ' + f.dimOpacity);
       rep.line(tag + 'end card: animations inside the card', f.inCard.length === 0 && mid.inCard.length === 0, f.inCard.concat(mid.inCard).join(' ') || '0');
       rep.line(tag + 'end card and its button: same box in the first frame and later', f.card === mid.card && f.btn === mid.btn, f.card === mid.card && f.btn === mid.btn ? '0 px' : f.card + ' -> ' + mid.card);
       await context.close();
       // --- a stored best above 0 is beaten ---
       ({ page, context } = await lib.open(browser, srv.url + game + '/', { width: 1280, height: 800, lang: 'fr', reducedMotion: reduced, before: expose, settle: 600, storage: { [key]: '50' } }));
-      await page.click('.overlay:not(.hidden) .big-btn'); await page.mouse.move(4, 4); await page.waitForTimeout(400);
+      await page.click(PRIMARY); await page.mouse.move(4, 4); await page.waitForTimeout(400);
       const t0 = Date.now(); f = await endRun(page, 80);
       const early = await page.evaluate(() => window.__craftSnap()); const tEarly = Date.now() - t0;
       await page.waitForTimeout(Math.max(0, 600 - (Date.now() - t0)));
       mid = await page.evaluate(() => {
-        const s = window.__craftSnap(); const o = document.querySelector('.overlay:not(.hidden)'); const btn = o.querySelector('.big-btn'); const r = btn.getBoundingClientRect();
+        const s = window.__craftSnap(); const o = document.querySelector('.overlay:not(.hidden)'); const btn = Array.from(o.querySelectorAll('[data-primary], .big-btn')).find((b) => b.getBoundingClientRect().width > 0); const r = btn.getBoundingClientRect();
         const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); const box = document.querySelector('.arcade-confetti'); const card = o.querySelector('.card');
         s.hit = !!hit && (hit === btn || btn.contains(hit));
         s.under = !!box && box.parentElement === o && !!(box.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING) && getComputedStyle(box).zIndex === 'auto' && getComputedStyle(card).position !== 'static';

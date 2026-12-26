@@ -55,10 +55,11 @@ const WIDTHS = [360, 600, 768, 1024, 1280];
   rep.line('gradient, infinite, text-overflow in the sheet', count(/gradient|infinite|text-overflow|line-clamp/g) === 0, count(/gradient|infinite|text-overflow|line-clamp/g));
   const colours = Array.from(new Set(css.match(/#[0-9a-fA-F]{3,8}\b/g) || [])).filter((c) => !Object.values(T).includes(c.toLowerCase()));
   rep.line('colours other than the six tokens', colours.length === 0, colours.join(' ') || '0');
-  const shadows = (css.match(/[^{}]+\{[^}]*box-shadow[^}]*\}/g) || []).filter((r) => !/focus/.test(r.split('{')[0]));
-  rep.line('box-shadow outside the focus ring', shadows.length === 0, shadows.length);
+  // the level 3 card has a static shadow (0 8px 0, 0 14px 0 from 600 px); nothing else has one, and none is animated
+  const shadows = (css.match(/[^{}]+\{[^}]*box-shadow[^}]*\}/g) || []).filter((r) => !/focus/.test(r.split('{')[0]) && !(/^\s*\.card\s*$/.test(r.split('{')[0]) && /box-shadow:0 (8|14)px 0 var\(--encre\)/.test(r)));
+  rep.line('box-shadow outside the focus ring and the card\'s static shadow', shadows.length === 0, shadows.length);
   const lengths = Array.from(new Set((css.replace(/@media[^{]+\{/g, '').match(/(?:margin|padding|gap|inset|top|left|right|bottom)[a-z-]*:[^;}]+/g) || []).join(' ').match(/\b\d+px/g) || []))
-    .filter((v) => ![0, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64].includes(parseInt(v, 10)));
-  rep.line('spacing values off the scale (4 8 12 16 24 32 48 64; 2, 3 and 6 are outlines and the slab)', lengths.length === 0, lengths.join(' ') || '0');
+    .filter((v) => ![0, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 14].includes(parseInt(v, 10)));
+  rep.line('spacing values off the scale (4 8 12 16 24 32 48 64; 2, 3 and 6 are outlines and the slab, 14 the room under the card for its shadow)', lengths.length === 0, lengths.join(' ') || '0');
   await browser.close(); await srv.close(); rep.end();
 })().catch((e) => { console.error(e); process.exit(1); });

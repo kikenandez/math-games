@@ -41,6 +41,10 @@
   // while an .overlay (title / briefing / game-over card) is visible, so they can
   // never sit on top of on-screen controls or be tapped by accident mid-run.
   // Pages without any .overlay keep the controls always visible.
+  //
+  // A page on the design system (data-system on <html>) has no floating
+  // controls: its back link, sound button and language chooser are inside the
+  // card, in the page's own HTML (see the end of this file).
   // ---------------------------------------------------------------------------
   function isGamePage() {
     return !!document.querySelector('canvas#game');
@@ -120,17 +124,129 @@
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // The card of a page on the design system (data-system on <html>).
+  //
+  // One .card inside the .overlay holds the chrome row (back link, sound,
+  // language), the emblem and a heading; under them one [data-card] part shows
+  // at a time: title, end, pause, settings. The card never moves; showing one
+  // puts focus on its gold button, and everything marked [data-play] (the HUD)
+  // cannot be reached while a card is up. Escape presses the gold button of a
+  // part marked data-escape (pause, settings).
+  // ---------------------------------------------------------------------------
+  function isSystemPage() {
+    return document.documentElement.hasAttribute('data-system');
+  }
+
+  const i18n = () => window.MathArcadeI18n;
+  const text = (key, vars) => { const t = i18n(); return t && t.s ? t.s(key, vars) : key; };
+  const escapeHtml = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  function overlay() { return document.querySelector('.overlay'); }
+  function part(name) { const o = overlay(); return o ? o.querySelector('[data-card="' + name + '"]') : null; }
+  function currentCard() {
+    const o = overlay();
+    if (!o || o.classList.contains('hidden')) return null;
+    const shown = o.querySelector('[data-card]:not([hidden])');
+    return shown ? shown.getAttribute('data-card') : null;
+  }
+
+  // The heading of the card is the game's name on the title card, and the name of the state elsewhere.
+  // Lilita One's hyphen is as long as a dash: inside a name it is drawn narrower.
+  function renderHeading() {
+    const o = overlay();
+    const heading = o ? o.querySelector('[data-card-heading]') : null;
+    const shown = o ? o.querySelector('[data-card]:not([hidden])') : null;
+    if (!heading || !shown || !shown.getAttribute('data-heading')) return;
+    heading.innerHTML = escapeHtml(text(shown.getAttribute('data-heading'))).replace(/-/g, '<span class="hy">-</span>');
+  }
+
+  function renderSteps() {
+    document.querySelectorAll('.steps').forEach((list) => {
+      const badges = list.querySelectorAll('.badge');
+      badges.forEach((badge, index) => badge.setAttribute('aria-label', text('step', { n: index + 1, t: badges.length })));
+    });
+  }
+
+  function renderSound() {
+    const button = document.querySelector('[data-sound]');
+    if (!button) return;
+    const on = button.getAttribute('aria-pressed') !== 'false';
+    const label = text(on ? 'snd.on' : 'snd.off');
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    const icon = button.querySelector('use');
+    if (icon) icon.setAttribute('href', on ? '#i-sound-on' : '#i-sound-off');
+  }
+
+  function renderChrome() {
+    renderHeading();
+    renderSteps();
+    renderSound();
+  }
+
+  function setPlayReachable(reachable) {
+    document.querySelectorAll('[data-play]').forEach((el) => { el.inert = !reachable; });
+  }
+
+  // focus: false leaves focus where it is (the title card at page load is the page itself).
+  function showCard(name, options) {
+    const o = overlay();
+    const target = part(name);
+    if (!o || !target) return;
+    o.querySelectorAll('[data-card]').forEach((el) => { el.hidden = el !== target; });
+    renderHeading();
+    o.classList.remove('hidden');
+    setPlayReachable(false);
+    const card = o.querySelector('.card');
+    if (card) card.scrollTop = 0;
+    const primary = target.querySelector('[data-primary]');
+    if (primary && !(options && options.focus === false)) primary.focus({ preventScroll: true });
+  }
+
+  function hideCard() {
+    const o = overlay();
+    if (!o) return;
+    if (o.contains(document.activeElement)) document.activeElement.blur();
+    o.classList.add('hidden');
+    setPlayReachable(true);
+  }
+
+  function initSystemPage() {
+    renderChrome();
+    setPlayReachable(!currentCard());
+    document.addEventListener('mathArcadeLang', renderChrome);
+    document.addEventListener('mathArcadeSound', renderSound);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const name = currentCard();
+      const shown = name ? part(name) : null;
+      if (!shown || !shown.hasAttribute('data-escape')) return;
+      const primary = shown.querySelector('[data-primary]');
+      if (primary) { event.preventDefault(); primary.click(); }
+    });
+  }
+
   window.MathArcadeShell = {
     createCanvasStage,
     isGamePage,
+    isSystemPage,
     overlayVisible,
     chromeVisible,
-    watchChrome
+    watchChrome,
+    showCard,
+    hideCard,
+    currentCard
   };
 
+  function init() {
+    if (isSystemPage()) initSystemPage();
+    else addHubLink();
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', addHubLink);
+    document.addEventListener('DOMContentLoaded', init);
   } else {
-    addHubLink();
+    init();
   }
 })();

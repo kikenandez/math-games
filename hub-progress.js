@@ -1,7 +1,6 @@
 // Math Arcade hub. The page is whole without this script: French text, 17 tiles and the gold button are
 // plain links. The script adds what depends on the device, the language and what has been played:
 //
-//   - the language chooser (one tab stop, arrow keys, no reload)
 //   - names, tile labels and the sound label in the active language
 //   - on a touch device, the computer-only tiles last in their shelf, in the document itself, so that
 //     reading order, focus order and what the eye sees agree
@@ -131,31 +130,6 @@
     });
   }
 
-  // ---- language chooser ------------------------------------------------------
-  function renderChooser() {
-    document.querySelectorAll('[role=radiogroup] [role=radio]').forEach((radio) => {
-      const on = radio.getAttribute('data-lang') === i18n.lang;
-      radio.setAttribute('aria-checked', on ? 'true' : 'false');
-      radio.tabIndex = on ? 0 : -1;
-    });
-  }
-
-  function watchChooser() {
-    const group = document.querySelector('[role=radiogroup]');
-    if (!group) return;
-    const radios = Array.from(group.querySelectorAll('[role=radio]'));
-    const pick = (radio) => { i18n.setLang(radio.getAttribute('data-lang')); radio.focus(); };
-    radios.forEach((radio, index) => {
-      radio.addEventListener('click', () => pick(radio));
-      radio.addEventListener('keydown', (event) => {
-        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-        if (!step) return;
-        event.preventDefault();
-        pick(radios[(index + step + radios.length) % radios.length]);
-      });
-    });
-  }
-
   // ---- sound, maker line, links that open a new window -----------------------
   function renderSound() {
     const button = document.querySelector('[data-sound]');
@@ -187,7 +161,6 @@
   }
 
   function render() {
-    renderChooser();
     renderTiles();
     renderFeatured();
     renderSound();
@@ -197,7 +170,6 @@
 
   function init() {
     orderForDevice();
-    watchChooser();
     rememberOpened();
     render();
     document.addEventListener('mathArcadeLang', render);

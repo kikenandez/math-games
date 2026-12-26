@@ -103,19 +103,46 @@
     });
   }
 
-  // Remember a pick. A page built on keyed strings alone (data-system on <html>) changes in place and
-  // tells its own script with a "mathArcadeLang" event; an older page reloads.
+  // The language chooser of a page: a radio group of three segments, one tab stop, arrow keys.
+  function renderChoosers() {
+    document.querySelectorAll('[role=radiogroup] [role=radio][data-lang]').forEach((radio) => {
+      const on = radio.getAttribute('data-lang') === lang;
+      radio.setAttribute('aria-checked', on ? 'true' : 'false');
+      radio.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  function watchChoosers() {
+    document.querySelectorAll('[role=radiogroup]').forEach((group) => {
+      const radios = Array.from(group.querySelectorAll('[role=radio][data-lang]'));
+      const pick = (radio) => { setLang(radio.getAttribute('data-lang')); radio.focus(); };
+      radios.forEach((radio, index) => {
+        radio.addEventListener('click', () => pick(radio));
+        radio.addEventListener('keydown', (event) => {
+          const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+          if (!step) return;
+          event.preventDefault();
+          pick(radios[(index + step + radios.length) % radios.length]);
+        });
+      });
+    });
+    renderChoosers();
+  }
+
+  // Remember a pick. A page whose every string is read from the table when it is shown (data-lang-live on
+  // <html>) changes in place and tells its own script with a "mathArcadeLang" event; any other page reloads.
   function setLang(code) {
     if (!supported.includes(code)) return;
     localStorage.setItem('mathArcadeLang', code);
     localStorage.setItem('mathArcadeLangChosen', '1');
     const url = new URL(window.location.href);
-    if (document.documentElement.hasAttribute('data-system')) {
+    if (document.documentElement.hasAttribute('data-lang-live')) {
       lang = code;
       api.lang = code;
       document.documentElement.lang = code;
       if (url.searchParams.has('lang')) { url.searchParams.set('lang', code); history.replaceState(null, '', url.toString()); }
       applyKeyed(document);
+      renderChoosers();
       document.dispatchEvent(new CustomEvent('mathArcadeLang', { detail: code }));
       return;
     }
@@ -127,5 +154,5 @@
   const api = { lang, supported, t: (value) => value, s, num, seconds, date, apply: applyKeyed, setLang };
   window.MathArcadeI18n = api;
 
-  document.addEventListener('DOMContentLoaded', () => applyKeyed(document));
+  document.addEventListener('DOMContentLoaded', () => { applyKeyed(document); watchChoosers(); });
 })();

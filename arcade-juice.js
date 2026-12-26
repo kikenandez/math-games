@@ -1,6 +1,7 @@
 // Math Arcade — shared feedback layer for game pages.
 //
-// Pairs with arcade-polish.css. Nothing here knows about a specific game:
+// Pairs with arcade-polish.css, and with arcade-system.css on a page of the design
+// system. Nothing here knows about a specific game:
 //
 //   - MathArcadeMotion.shake   multiplier games apply to canvas screen shake
 //                              (1 normally, 0.25 when the player asks the
@@ -130,6 +131,9 @@
 
   // The tag is written before the card's first frame and does not move.
   function tagBest(overlay) {
+    // A card of the design system carries its tag in its own HTML, hidden until earned.
+    const own = overlay.querySelector('[data-best-tag]');
+    if (own) { own.hidden = false; return; }
     const chip = overlay.querySelector('.stat-chip.hi');
     if (!chip || chip.querySelector('.arcade-best-tag')) return;
     chip.classList.add('arcade-new-best');
@@ -155,6 +159,8 @@
   // its own (see arcade-polish.css). An overlay that scrolls keeps its
   // background, and so has no fade.
   function splitDims() {
+    // A page on the design system paints its dim on a layer of its own already (arcade-system.css).
+    if (document.documentElement.hasAttribute('data-system')) return;
     document.querySelectorAll('.overlay').forEach((overlay) => {
       const cs = getComputedStyle(overlay);
       if (cs.overflowY !== 'visible') return;

@@ -21,13 +21,22 @@ async function run(browser, url, lang, opts) {
         new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__craft.cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
         new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__craft.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
         new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__craft.tbt += Math.max(0, e.duration - 50); }).observe({ type: 'longtask', buffered: true });
-        const tick = () => { const b = document.querySelector('[data-primary]'); if (b && performance.getEntriesByName('first-contentful-paint').length) window.__craft.btn.push(b.getBoundingClientRect().top); requestAnimationFrame(tick); };
+        // the gold button: its top edge in every frame after first paint, and the first moment it is painted and is what a tap at its centre reaches
+        const tick = () => {
+          const b = Array.from(document.querySelectorAll('[data-primary]')).find((x) => x.getBoundingClientRect().width > 0);
+          if (b && performance.getEntriesByName('first-contentful-paint').length) {
+            const r = b.getBoundingClientRect(); window.__craft.btn.push(r.top);
+            if (!window.__craft.ready) { const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 - 3); if (hit && (hit === b || b.contains(hit)) && r.bottom <= innerHeight) window.__craft.ready = performance.now(); }
+          }
+          requestAnimationFrame(tick);
+        };
         requestAnimationFrame(tick);
       });
     } });
   await page.goto(url + '?lang=' + lang, { waitUntil: 'load' });
   await page.waitForTimeout(3000);
-  const m = await page.evaluate(() => { const fcp = performance.getEntriesByName('first-contentful-paint')[0]; const c = window.__craft; return { fcp: fcp ? fcp.startTime : -1, lcp: c.lcp, cls: c.cls, tbt: c.tbt, btnMove: c.btn.length ? Math.max(...c.btn) - Math.min(...c.btn) : -1 }; });
+  const m = await page.evaluate(() => { const fcp = performance.getEntriesByName('first-contentful-paint')[0]; const c = window.__craft; return { fcp: fcp ? fcp.startTime : -1, lcp: c.lcp, cls: c.cls, tbt: c.tbt, ready: c.ready || -1, btnMove: c.btn.length ? Math.max(...c.btn) - Math.min(...c.btn) : -1 }; });
+  if (o.press) m.started = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('[data-primary]')).find((x) => x.getBoundingClientRect().width > 0); b.click(); return !document.querySelector('.overlay:not(.hidden)'); });
   await context.close();
   m.requests = requests;
   return m;
@@ -60,6 +69,17 @@ async function run(browser, url, lang, opts) {
   rep.line(pg + ' transfer without fonts, gzip', bytes <= 70000, (bytes / 1000).toFixed(1) + ' kB in ' + own.length + ' files');
   const fontFiles = reqs.filter((u) => /fonts\.gstatic\.com/.test(u)).length;
   rep.line(pg + ' font files requested', fontFiles <= 3, fontFiles);
-  rep.note('the reference game line (Tape-lettre, button clickable within 2.5 s) is added with T12');
+  // The reference game: its gold button is painted and can be pressed within 2.5 s, and the card does not move.
+  const game = 'letterwhack-html5/'; const g = { ready: 0, cls: 0, fcp: 0, move: 0, started: true };
+  for (const lang of lib.LANGS) {
+    const runs = []; for (let i = 0; i < 5; i += 1) runs.push(await run(browser, srv.url + game, lang, { press: true }));
+    g.ready = Math.max(g.ready, median(runs.map((r) => (r.ready < 0 ? 1e9 : r.ready)))); g.cls = Math.max(g.cls, median(runs.map((r) => r.cls)));
+    g.fcp = Math.max(g.fcp, median(runs.map((r) => r.fcp))); g.move = Math.max(g.move, median(runs.map((r) => r.btnMove))); if (runs.some((r) => !r.started)) g.started = false;
+  }
+  rep.line(game + ' gold button painted and reachable, cold, median of 5, slowest of fr en es', g.ready <= 2500, Math.round(g.ready) + ' ms (first paint ' + Math.round(g.fcp) + ' ms)');
+  rep.line(game + ' layout shift; gold button moves between first paint and 3 s', g.cls <= 0.05 && g.move <= 1, g.cls.toFixed(3) + ', ' + g.move.toFixed(1) + ' px');
+  rep.line(game + ' a press on the gold button starts the run', g.started, g.started ? 'yes' : 'no');
+  const slowGame = await run(browser, srv.url + game, 'fr', { slowFonts: true });
+  rep.line(game + ' gold button reachable with fonts delayed 3 s', slowGame.ready > 0 && slowGame.ready <= 2500, Math.round(slowGame.ready) + ' ms');
   await browser.close(); await srv.close(); rep.end();
 })().catch((e) => { console.error(e); process.exit(1); });

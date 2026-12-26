@@ -62,9 +62,13 @@ test('every game page loads the shared chrome scripts in order', () => {
 
 test('shared motion: a card never moves, nothing loops, and losing looks like winning', () => {
   const css = read('arcade-polish.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const system = read('arcade-system.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const juice = read('arcade-juice.js');
-  assert.ok(!/infinite/.test(css), 'no animation loops in the shared sheet');
-  assert.ok(!/\.card\s*\{[^}]*animation/.test(css), 'no animation on a card');
+  assert.ok(!/infinite/.test(css + system), 'no animation loops in the shared sheets');
+  assert.ok(!/\.card\s*\{[^}]*(animation|transition)/.test(css + system), 'no animation on a card');
+  assert.ok(/@keyframes arcade-bump\s*\{[^}]*transform:\s*scale\(1\.15\)/.test(system), 'the same pop on a page of the design system');
+  assert.ok(/\.arcade-played \.overlay::before\{animation:arcade-dim 200ms/.test(system) && /@keyframes arcade-dim\{from\{opacity:0\}\}/.test(system), 'only the dim fades, 200 ms, after play');
+  assert.ok(/overlay\.querySelector\('\[data-best-tag\]'\)/.test(juice), 'the tag of a system card is part of the card');
   assert.ok(!/\.stat-chip[^{]*\{[^}]*animation/.test(css) && !/\.how \.step[^{]*\{[^}]*animation/.test(css), 'no staggered entrance of chips or steps');
   assert.ok(!/arcade-hit|arcade-shine|arcade-card-in|arcade-best-glow/.test(css + juice), 'the shine, the card entrance, the glow and the shudder are gone');
   assert.ok(/@keyframes arcade-bump\s*\{[^}]*transform:\s*scale\(1\.15\)/.test(css), 'one pop for any HUD change');
@@ -72,7 +76,7 @@ test('shared motion: a card never moves, nothing loops, and losing looks like wi
   assert.ok(/overlay\.insertBefore\(box, overlay\.firstChild\)/.test(juice), 'the burst is drawn under the card');
 });
 
-test('every game page loads the shared polish layer', () => {
+test('every game page loads its shared style and motion layer', () => {
   assert.ok(fs.existsSync(path.join(root, 'arcade-polish.css')));
   assert.ok(fs.existsSync(path.join(root, 'arcade-juice.js')));
   const worker = read('service-worker.js');
@@ -82,11 +86,18 @@ test('every game page loads the shared polish layer', () => {
   for (const game of loadRegistry()) {
     const html = read(game.url);
     const scripts = Array.from(html.matchAll(/<script\s+src="([^"]+)"/g)).map((m) => m[1]);
-    // After the page's own <style>, so the shared type floor and motion win.
-    assert.ok(
-      html.indexOf('href="../arcade-polish.css"') > html.lastIndexOf('</style>'),
-      `${game.id} links arcade-polish.css after its inline styles`
-    );
+    if (isSystemPage(html)) {
+      // A page of the design system takes its type, its card and its motion from the system sheet alone,
+      // linked before the page's own <style> (which holds only the playfield's pieces).
+      assert.ok(html.includes('href="../arcade-system.css"') && html.indexOf('href="../arcade-system.css"') < html.indexOf('<style>'), `${game.id} links arcade-system.css before its own styles`);
+      assert.ok(!html.includes('arcade-polish.css'), `${game.id} does not load the older polish layer`);
+    } else {
+      // After the page's own <style>, so the shared type floor and motion win.
+      assert.ok(
+        html.indexOf('href="../arcade-polish.css"') > html.lastIndexOf('</style>'),
+        `${game.id} links arcade-polish.css after its inline styles`
+      );
+    }
     assert.ok(scripts.includes('../arcade-juice.js'), `${game.id} loads ../arcade-juice.js`);
     assert.ok(
       scripts.indexOf('../game-shell.js') < scripts.indexOf('../arcade-juice.js') &&
@@ -193,10 +204,20 @@ test('game-over titles and hub labels have French and Spanish text', () => {
 
 // ---- Keyed strings (strings.js) ----
 
+// The shared table, then the table each migrated game adds to it (<game>/strings.js).
 function loadStrings() {
   const window = {};
   vm.runInNewContext(read('strings.js'), { window });
+  for (const game of loadRegistry()) {
+    const own = path.join(path.dirname(game.url), 'strings.js');
+    if (fs.existsSync(path.join(root, own))) vm.runInNewContext(read(own), { window, Object });
+  }
   return window.MathArcadeStrings;
+}
+
+// A game page built on the design system carries data-system on <html>.
+function isSystemPage(html) {
+  return /<html[^>]*\sdata-system="2"/.test(html);
 }
 
 // Strings addressed to adults, where neither "tu" nor "vous" is used. Everything else speaks to a player.
@@ -296,6 +317,12 @@ test('the legacy walker leaves keyed elements alone', () => {
   assert.ok(!hub.includes('i18n-legacy.js'), 'the hub does not load the legacy dictionary');
   for (const page of ['report.html'].concat(loadRegistry().map((game) => game.url))) {
     const depth = page.includes('/') ? '\\.\\.\\/' : '';
+    if (isSystemPage(read(page))) {
+      // A migrated game is keyed like the hub: the shared table, then its own, and no legacy dictionary.
+      assert.match(read(page), /<script src="\.\.\/i18n\.js"><\/script>\s*<script src="\.\.\/strings\.js"><\/script>/, page + ' loads the keyed table after the core');
+      assert.ok(!read(page).includes('i18n-legacy.js'), page + ' does not load the legacy dictionary');
+      continue;
+    }
     assert.match(read(page), new RegExp('<script src="' + depth + 'i18n\\.js"><\\/script>\\s*<script src="' + depth + 'i18n-legacy\\.js"><\\/script>'), page + ' loads the legacy dictionary after the core');
   }
 });
@@ -359,4 +386,64 @@ test('link preview, icons and manifest are in place', () => {
   assert.equal(manifest.icons.length, 3);
   for (const icon of manifest.icons) assert.equal(size(icon.src), icon.sizes, icon.src + ' has its stated size');
   assert.ok(manifest.icons.some((icon) => icon.purpose === 'maskable'));
+});
+
+// ---- Games on the design system ----
+
+test('a migrated game has one card with four states, one gold button each, and the hub\'s picture', () => {
+  const hub = read('index.html');
+  const table = loadStrings();
+  const text = (html) => html.replace(/&amp;/g, '&').replace(/&nbsp;/g, '\u00a0').replace(/&#8239;/g, '\u202f').replace(/\s+/g, ' ').trim();
+  const migrated = loadRegistry().filter((game) => isSystemPage(read(game.url)));
+  assert.ok(migrated.some((game) => game.id === 'letterwhack'), 'the reference game is on the design system');
+  for (const game of migrated) {
+    const html = read(game.url);
+    // one card, one heading, and a chrome row that is part of the card: back link, sound, language
+    assert.equal((html.match(/class="card"/g) || []).length, 1, `${game.id} has one card`);
+    assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${game.id} has one h1`);
+    const card = html.slice(html.indexOf('class="card"'));
+    assert.match(card, /<div class="chrome">\s*<a class="link back" href="\.\.\/index\.html"[\s\S]*?data-sound[\s\S]*?role="radiogroup"/, `${game.id}: the back link, the sound button and the chooser are inside the card`);
+    assert.ok(!/hub-link|lang-switcher|sound-toggle/.test(html), `${game.id} has no floating control`);
+    // every state has exactly one gold button, and the page has a title card and an end card at least
+    const parts = Array.from(card.matchAll(/<section data-card="(\w+)"([^>]*)>([\s\S]*?)<\/section>/g));
+    const names = parts.map((m) => m[1]);
+    for (const needed of ['title', 'end', 'pause']) assert.ok(names.includes(needed), `${game.id} has a ${needed} card`);
+    for (const [, name, attrs, inner] of parts) {
+      assert.equal((inner.match(/data-primary/g) || []).length, 1, `${game.id}, ${name}: one primary button`);
+      assert.equal((inner.match(/class="btn l2 primary"/g) || []).length, 1, `${game.id}, ${name}: one gold button`);
+      assert.ok(table[(attrs.match(/data-heading="([^"]+)"/) || [])[1]], `${game.id}, ${name}: its heading is a key of the table`);
+      assert.equal(name === 'title', !/\shidden/.test(attrs), `${game.id}, ${name}: only the title card shows at load`);
+    }
+    assert.match(parts.find((m) => m[1] === 'title')[3], /data-k="play"/, `${game.id}: the start button says "Jouer"`);
+    assert.match(parts.find((m) => m[1] === 'end')[3], /data-k="again"/, `${game.id}: the replay button says "Rejouer"`);
+    // the emblem is the scene of the game's tile on the hub, and sits on the same ground
+    const tile = hub.match(new RegExp('<a class="tile l2"[^>]*data-game="' + game.id + '"[\\s\\S]*?</a>'))[0];
+    const scene = (source) => source.match(/<svg viewBox="0 0 200 120"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, '');
+    assert.equal(scene(card), scene(tile), `${game.id}: the emblem is the hub tile's picture`);
+    assert.equal((card.match(/class="emblem pic" style="--fond:(#[0-9a-f]+)"/) || [])[1], (tile.match(/--fond:(#[0-9a-f]+)/) || [])[1], `${game.id}: same ground as the tile`);
+    // the HTML carries the French of every key it shows
+    const keyed = Array.from(html.matchAll(/<(\w+)[^>]*\sdata-k="([^"]+)"( data-k-html)?[^>]*>([\s\S]*?)<\/\1>/g));
+    assert.ok(keyed.length >= 15, `${game.id} is keyed`);
+    for (const [, , key, , inner] of keyed) {
+      assert.ok(table[key], `${game.id}: "${key}" is in the table`);
+      assert.equal(text(inner), text(table[key].fr), `${game.id}: the HTML carries the French of "${key}"`);
+    }
+    // nothing on the card is two-tone or drawn with an emoji
+    assert.ok(!/class="acc"|⚙|🔊|🔇|◀|▶/.test(html), `${game.id}: no two-tone title, no emoji control`);
+  }
+});
+
+test('language changes in place only where a page says so, and the chooser is wired in one place', () => {
+  const core = read('i18n.js');
+  assert.match(core, /hasAttribute\('data-lang-live'\)/);
+  assert.ok(!/watchChooser|renderChooser\(/.test(read('hub-progress.js')), 'the hub leaves the chooser to i18n.js');
+  assert.match(read('index.html'), /<html lang="fr" data-system="2" data-lang-live>/);
+  // A game that changes language in place reads its strings when it shows them, never once at load.
+  for (const game of loadRegistry()) {
+    const html = read(game.url);
+    if (!/<html[^>]*data-lang-live/.test(html)) continue;
+    const source = read(path.join(path.dirname(game.url), 'game.js'));
+    assert.ok(!/URLSearchParams\(location\.search\)\.get\('lang'\)|localStorage\.getItem\('mathArcadeLang'\)/.test(source), `${game.id} takes its language from MathArcadeI18n`);
+    assert.match(source, /addEventListener\('mathArcadeLang'/, `${game.id} writes its text again when the language changes`);
+  }
 });

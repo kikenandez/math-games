@@ -50,7 +50,7 @@ baseline of these checks on `main` is in the pull request that added them.
 - `noregress.js` drives each page with a virtual clock and a seeded `Math.random`, and renders a differing
   pair again, up to four times, before it counts: a few games race their fonts or their first frame.
 - Canvas text and canvas contrast are not measured.
-- Card lines (title, end, pause and settings cards of a game) arrive in `cards.js` with the first migrated game.
+- Card lines (title, end, pause and settings cards of a game) are in `gamecard.js`; motion on the same cards is in `cards.js`.
 
 ## System style sheet (T4)
 
@@ -65,3 +65,21 @@ baseline of these checks on `main` is in the pull request that added them.
 `node test/craft/hub.js` measures what the standing checks do not: the first screen against the proof's figures at the seven sizes, the headline's size, tile order with touch and with a mouse, the featured game on a first and on a return visit, progress lines, duplicate ids, a language picked on the chooser from hub to game and back, the chooser by keyboard, the sound button, the table of the games against the registry, the sentences that are held back, and the mark's four open bowls at 40 and 48 px.
 
 `noregress.js --base=HEAD --skip=index.html` compares the 18 other pages with the previous commit while the hub itself is being changed.
+
+## A game on the design system (T12)
+
+`node test/craft/gamecard.js [game-folder ...]` (default: Tape-lettre; `--quick` for three sizes instead of seven) opens a migrated game in its four card states (title, end of a run, pause, settings) and on the play screen, at the seven sizes in three languages. Pause and settings are reached as a player reaches them (the P key, the settings button); the end of a run goes through the game's own `gameOver()`, exposed in the served copy as in `cards.js`. It reports, for the card: sideways scroll, text outside its box, the gold button whole on screen and hit at its centre, one gold button per screen, text sizes (14 px in the chrome row, 16 px for sentences), targets of 48 px that are 8 px apart, keyed strings, one-line buttons and labels at 360 px, one `h1`, focus on the gold button when a card opens after play, the same with the fallback faces and with text at 200%, contrast, the Tab order and the two-ring focus, Escape and P, a language change while a run waits, the settings, names in the accessibility tree, and the two end sentences. For the play screen: no chrome, no HUD piece over another or off screen, HUD text of 14 px or more, HUD buttons of 48 px with a name.
+
+What a migrated page carries, beside the selectors above:
+
+| Selector | What it is |
+|---|---|
+| `<html data-system="2">` | the page is on the design system; `data-lang-live` when it changes language without a reload |
+| `.overlay` > `.card` | the one card; `.overlay.hidden` while the game is played |
+| `[data-card="title" \| "end" \| "pause" \| "settings"]` | the part of the card for one state, `hidden` unless it shows; `data-heading` is the key of its heading; `data-escape` when Escape presses its gold button |
+| `[data-card-heading]` | the card's `h1` |
+| `[data-play]` | the HUD and anything else that belongs to the play screen: it cannot be reached while a card is up |
+| `[data-best-tag]` | the "Nouveau record" tag, part of the end card and hidden until a stored best is beaten |
+| `[data-sound]`, `[role=radiogroup]` | the sound button and the language chooser, inside the card's `.chrome` row |
+
+`perf.js` now ends with the reference game's lines: its gold button painted and reachable within 2.5 s on the slow phone profile, the card's layout shift, and a press that starts the run.
