@@ -22,7 +22,7 @@ If you enjoy these games, please consider [supporting on Patreon ❤](https://ww
 | Space Rocks (Le vaisseau) | Shoot only the rocks matching the target answer |
 | Math Snake (Le serpent) | Eat only apples that match the active rule |
 | Mole Tap (Les taupes) | Whack only the numbers that satisfy the rule |
-| Math Match-3 | Swap adjacent tiles to clear rule-matching lines |
+| Math Match-3 (Les tuiles) | Swap adjacent tiles to clear rule-matching lines |
 | Math Tower Defense (Les tours) | Place operator towers to reduce enemies to zero |
 | Paratroopers (Les parachutistes) | Shoot target letters while rescuing friendly look-alikes |
 | Letter Tap (Tape-lettre) | Tap target letters and ignore b/d/p/q look-alikes |

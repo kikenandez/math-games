@@ -101,7 +101,7 @@ window.MathArcadeStrings = {
   'sent.mathsnake': { fr: 'Guide le serpent vers les bonnes pommes\u00a0: nombres pairs, premiers, multiples.', en: 'Steer the snake to the right apples: evens, primes, multiples.', es: 'Guía la serpiente hacia las manzanas buenas: pares, primos, múltiplos.' },
   'name.mathwhackamole': { fr: 'Les taupes', en: 'Mole Tap', es: 'Los topos' },
   'sent.mathwhackamole': { fr: 'Des taupes sortent avec un nombre. Tape seulement sur celles que la règle demande.', en: 'Moles pop up holding numbers. Tap only the ones the rule asks for.', es: 'Salen topos con un número. Toca solo los que pide la regla.' },
-  'name.mathmatch3': { fr: 'Math Match-3', en: 'Math Match-3', es: 'Math Match-3' },
+  'name.mathmatch3': { fr: 'Les tuiles', en: 'Math Match-3', es: 'Las fichas' },
   'sent.mathmatch3': { fr: 'Échange deux tuiles voisines. Aligne trois nombres qui obéissent à la règle.', en: 'Swap two tiles that touch. Line up three numbers that fit the rule.', es: 'Cambia de sitio dos fichas vecinas. Alinea tres números que cumplan la regla.' },
   'name.mathtd': { fr: 'Les tours', en: 'Math Tower Defense', es: 'Las torres' },
   'sent.mathtd': { fr: 'Des nombres avancent sur le chemin. Pose des tours qui soustraient ou divisent pour les ramener à 0.', en: 'Numbers walk along the path. Place towers that subtract or divide to bring them down to 0.', es: 'Unos números avanzan por el camino. Coloca torres que restan o dividen para dejarlos en 0.' },

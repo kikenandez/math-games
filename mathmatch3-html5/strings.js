@@ -1,0 +1,31 @@
+// Les tuiles: the game's own strings, added to the shared table (strings.js). French is the source.
+// Copied from the copy deck by a script: \u00a0 is a no-break space, \u202f a narrow one.
+Object.assign(window.MathArcadeStrings = window.MathArcadeStrings || {}, {
+  'mm.line': { fr: 'Échange deux tuiles voisines pour aligner des nombres qui suivent la règle.', en: 'Swap two tiles that touch to line up numbers that fit the rule.', es: 'Cambia de sitio dos fichas vecinas para alinear números que cumplan la regla.' },
+  'mm.rule': { fr: 'Un échange qui ne forme pas de ligne est annulé, sans coûter de coup. Chaque niveau apporte une nouvelle règle, de nouvelles tuiles et de nouveaux coups. Le bouton Indice montre un échange possible et coûte 1 coup. Avec une souris, un clic droit pose un repère sur une tuile et coûte 25 points. Quand les tuiles qui tombent forment une nouvelle ligne, ses points sont multipliés.', en: 'A swap that makes no line is undone and costs no move. Each level brings a new rule, new tiles and new moves. The Hint button shows a swap that works and costs 1 move. With a mouse, a right click puts a marker on a tile and costs 25 points. When falling tiles make a new line, its points are multiplied.', es: 'Un cambio que no forma ninguna línea se anula y no cuesta jugada. Cada nivel trae una regla nueva, fichas nuevas y jugadas nuevas. El botón Pista muestra un cambio posible y cuesta 1 jugada. Con ratón, un clic derecho pone una marca en una ficha y cuesta 25 puntos. Cuando las fichas que caen forman otra línea, sus puntos se multiplican.' },
+  'mm.keys': { fr: 'À la souris ou au doigt\u00a0: fais glisser une tuile, ou touche deux tuiles voisines. <kbd>H</kbd> pour un indice, <kbd>P</kbd> pour la pause.', en: 'With a mouse or a finger: drag a tile, or tap two tiles that touch. <kbd>H</kbd> for a hint, <kbd>P</kbd> to pause.', es: 'Con ratón o con el dedo: arrastra una ficha, o toca dos fichas vecinas. <kbd>H</kbd> para una pista, <kbd>P</kbd> para la pausa.' },
+  'mm.st1': { fr: 'Échange', en: 'Swap', es: 'Cambia' },
+  'mm.st1s': { fr: 'Fais glisser une tuile vers sa voisine, ou touche deux tuiles voisines l’une après l’autre.', en: 'Drag a tile onto its neighbour, or tap two tiles that touch, one after the other.', es: 'Arrastra una ficha hacia su vecina, o toca dos fichas vecinas, una tras otra.' },
+  'mm.st2': { fr: 'Aligne', en: 'Line up', es: 'Alinea' },
+  'mm.st2s': { fr: 'Forme une ligne ou une colonne de nombres qui suivent tous la règle écrite en haut.', en: 'Make a row or a column of numbers that all fit the rule written at the top.', es: 'Forma una fila o una columna de números que cumplan todos la regla escrita arriba.' },
+  'mm.st3': { fr: 'Marque', en: 'Score', es: 'Suma' },
+  'mm.st3s': { fr: 'La ligne disparaît et donne des points. Atteins les points du niveau avant d’avoir joué tous tes coups.', en: 'The line clears and scores points. Reach the level’s points before your moves run out.', es: 'La línea desaparece y da puntos. Alcanza los puntos del nivel antes de quedarte sin jugadas.' },
+  'mm.end': { fr: 'Il ne restait plus de coups, et les points du niveau n’étaient pas atteints.', en: 'No moves were left, and the level’s points were not reached.', es: 'No quedaban jugadas, y no se habían alcanzado los puntos del nivel.' },
+  'mm.moves': { fr: 'Coups', en: 'Moves', es: 'Jugadas' },
+  'mm.hint': { fr: 'Indice', en: 'Hint', es: 'Pista' },
+  'mm.hint.name': { fr: 'Indice\u00a0: montre un échange possible, coûte 1 coup', en: 'Hint: shows a swap that works, costs 1 move', es: 'Pista: muestra un cambio posible, cuesta 1 jugada' },
+  'mm.box': { fr: 'Règle', en: 'Rule', es: 'Regla' },
+  'mm.goal': { fr: 'Points du niveau', en: 'Level points', es: 'Puntos del nivel' },
+  'mm.rule.even': { fr: 'Aligne au moins {n} nombres pairs', en: 'Line up at least {n} even numbers', es: 'Alinea al menos {n} números pares' },
+  'mm.rule.odd': { fr: 'Aligne au moins {n} nombres impairs', en: 'Line up at least {n} odd numbers', es: 'Alinea al menos {n} números impares' },
+  'mm.rule.m3': { fr: 'Aligne au moins {n} multiples de 3', en: 'Line up at least {n} multiples of 3', es: 'Alinea al menos {n} múltiplos de 3' },
+  'mm.rule.prime': { fr: 'Aligne au moins {n} nombres premiers', en: 'Line up at least {n} prime numbers', es: 'Alinea al menos {n} números primos' },
+  'mm.rule.ge7': { fr: 'Aligne au moins {n} nombres de 7 ou plus', en: 'Line up at least {n} numbers of 7 or more', es: 'Alinea al menos {n} números de 7 o más' },
+  'mm.rule.m5': { fr: 'Aligne au moins {n} multiples de 5', en: 'Line up at least {n} multiples of 5', es: 'Alinea al menos {n} múltiplos de 5' },
+  'mm.set.sky': { fr: 'Fond\u00a0: {v}', en: 'Background: {v}', es: 'Fondo: {v}' },
+  'mm.set.min': { fr: 'Ligne\u00a0: {v} nombres ou plus', en: 'Line: {v} numbers or more', es: 'Línea: {v} números o más' },
+  'mm.set.hint': { fr: 'Facile\u00a0: plus de tuiles suivent la règle. Difficile\u00a0: moins.', en: 'Easy: more tiles fit the rule. Hard: fewer.', es: 'Fácil: más fichas cumplen la regla. Difícil: menos.' },
+  'mm.theme.violet': { fr: 'violet', en: 'violet', es: 'violeta' },
+  'mm.theme.ocean': { fr: 'océan', en: 'ocean', es: 'océano' },
+  'mm.theme.ember': { fr: 'braise', en: 'ember', es: 'brasa' }
+});
