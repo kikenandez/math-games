@@ -6,6 +6,13 @@
 // exposed too when the game has one). Nothing else of the page is changed.
 const lib = require('./lib');
 const NO_BEST = ['balancescale-html5'];
+// The record's storage key is the one the registry gives (Les taupes keeps `mathwhack_best`, not its folder's name).
+const REGISTRY = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'games-registry.js'), 'utf8');
+function bestKey(game) {
+  const m = REGISTRY.match(new RegExp("url: '" + game + "/index\\.html',\\s*bestKey: '([^']+)'"));
+  if (!m) throw new Error('no bestKey in the registry for ' + game);
+  return m[1];
+}
 const DEFAULT = ['letterwhack-html5', 'mathtd-html5', 'mathfrogger-html5'];
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const games = args.length ? args : DEFAULT;
@@ -59,7 +66,7 @@ async function endRun(page, score) {
   const rep = lib.reporter('C4');
   const srv = await lib.serve(); const browser = await lib.launch();
   for (const game of games) {
-    const key = game.replace('-html5', '') + '_best';
+    const key = bestKey(game);
     for (const reduced of [false, true]) {
       const tag = game + (reduced ? ' reduced motion' : '') + ': ';
       // --- first run, no stored best ---

@@ -21,7 +21,7 @@ If you enjoy these games, please consider [supporting on Patreon ❤](https://ww
 | Meteor Watch (Les météores) | Defend 6 cities — chain blasts for combo score |
 | Space Rocks (Le vaisseau) | Shoot only the rocks matching the target answer |
 | Math Snake (Le serpent) | Eat only apples that match the active rule |
-| Math Whack-a-Mole | Whack only the numbers that satisfy the rule |
+| Mole Tap (Les taupes) | Whack only the numbers that satisfy the rule |
 | Math Match-3 | Swap adjacent tiles to clear rule-matching lines |
 | Math Tower Defense (Les tours) | Place operator towers to reduce enemies to zero |
 | Paratroopers (Les parachutistes) | Shoot target letters while rescuing friendly look-alikes |

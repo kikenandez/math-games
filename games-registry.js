@@ -84,7 +84,7 @@
     },
     {
       id: 'mathwhackamole',
-      title: 'Math Whack-a-Mole',
+      title: 'Mole Tap',
       url: 'mathwhackamole-html5/index.html',
       bestKey: 'mathwhack_best',
       lastPlayedKey: 'mathArcade.lastPlayed.mathwhackamole',

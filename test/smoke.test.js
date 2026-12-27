@@ -635,6 +635,18 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
   assert.ok(read('index.html').includes('>Le vaisseau<'), 'the hub\'s HTML carries the French name');
   for (const file of ['index.html', 'mathasteroids-html5/index.html', 'mathasteroids-html5/strings.js', 'strings.js', 'games-registry.js'])
     assert.doesNotMatch(read(file), /Math Asteroids|MATH ASTEROIDS/, file + ' no longer says the first name');
+  // Les taupes: Math Whack-a-Mole in every language until its card was rebuilt.
+  const moles = games.find((entry) => entry.id === 'mathwhackamole');
+  assert.deepEqual({ ...table['name.mathwhackamole'] }, { fr: 'Les taupes', en: 'Mole Tap', es: 'Los topos' });
+  assert.equal(moles.title, table['name.mathwhackamole'].en, 'the registry carries the English name');
+  assert.deepEqual([moles.url, moles.bestKey, moles.lastPlayedKey],
+    ['mathwhackamole-html5/index.html', 'mathwhack_best', 'mathArcade.lastPlayed.mathwhackamole'], 'folder and storage keys are unchanged');
+  assert.match(read('mathwhackamole-html5/index.html'), /<title>Les taupes<\/title>/);
+  assert.match(read('mathwhackamole-html5/index.html'), /data-heading="name\.mathwhackamole"/);
+  assert.match(read('mathwhackamole-html5/game.js'), /document\.title = tx\('name\.mathwhackamole'\)/);
+  assert.ok(read('index.html').includes('>Les taupes<'), 'the hub\'s HTML carries the French name');
+  for (const file of ['index.html', 'mathwhackamole-html5/index.html', 'mathwhackamole-html5/strings.js', 'strings.js', 'games-registry.js'])
+    assert.doesNotMatch(read(file), /Math Whack-a-Mole|WHACK-A-MOLE/, file + ' no longer says the first name');
   // the log page names the letter games through the older dictionary
   assert.match(read('report.js'), /title: 'Letter Tap'/);
   assert.match(read('report.js'), /title: 'Recall Crates'/);
