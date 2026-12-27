@@ -13,9 +13,10 @@ const STATES = ['title', 'end', 'pause', 'settings'];
 // What differs from one game to the next. ends: the ways a run ends, as the game's own gameOver() takes
 // them, and the key of the sentence the end card shows for each. clock: something that moves while a run
 // goes and must stand still behind a card (begin: what a player does first, when the clock needs it).
-// hud: the first HUD label, in Spanish.
+// hud: the first HUD label, in Spanish. log: the game's runs are kept on the practice log, so its end card
+// links to it (a game without a history must not).
 const GAME = {
-  'letterwhack-html5': { ends: { tap: 'lw.end.tap', left: 'lw.end.left' }, clock: (s) => s.timeLeft, hud: 'Puntos' },
+  'letterwhack-html5': { ends: { tap: 'lw.end.tap', left: 'lw.end.left' }, clock: (s) => s.timeLeft, hud: 'Puntos', log: true },
   'mathtd-html5': { ends: { 'base destroyed!': 'td.end' }, begin: async (page) => { await page.keyboard.press('Space'); await page.waitForTimeout(1300); },
     clock: (s) => s.waveSpawnTimer + s.enemies.reduce((sum, e) => sum + e.progress, 0), hud: 'Vidas' },
 };
@@ -319,7 +320,7 @@ function collectContrast() {
       const nums = []; for (const n of ['1\u00a0280', '1,280', '1280']) for (let i = 0; i < kinds.length; i += 1) nums.push(n);
       const want = 3 * kinds.length;
       rep.line(g + 'end card: one sentence for each way a run ends (' + kinds.length + '), in three languages', res.every((r) => r.ok) && new Set(res.map((r) => r.what)).size === want, new Set(res.map((r) => r.what)).size + ' sentences of ' + want);
-      rep.line(g + 'end card: score written as each language writes it, no tag on a first run, no metrics block, a link to the log', res.every((r, i) => r.score === nums[i] && r.tag === 0 && r.metrics === 0 && /report\.html/.test(r.log)), res.map((r) => r.score).join(' '));
+      rep.line(g + 'end card: score written as each language writes it, no tag on a first run, no metrics block, ' + (G.log ? 'a link to the log' : 'no link to the log (this game has no history there)'), res.every((r, i) => r.score === nums[i] && r.tag === 0 && r.metrics === 0 && /report\.html/.test(r.log) === !!G.log), res.map((r) => r.score).join(' '));
     }
   }
   await browser.close(); await srv.close(); rep.end();

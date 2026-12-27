@@ -434,6 +434,8 @@ test('a migrated game has one card with four states, one gold button each, and t
     }
     assert.match(parts.find((m) => m[1] === 'title')[3], /data-k="play"/, `${game.id}: the start button says "Jouer"`);
     assert.match(parts.find((m) => m[1] === 'end')[3], /data-k="again"/, `${game.id}: the replay button says "Rejouer"`);
+    // only a game whose runs are kept on the practice log links to it from its end card
+    assert.equal(/href="\.\.\/report\.html"/.test(parts.find((m) => m[1] === 'end')[3]), !!game.historyKey, `${game.id}: a link to the log if, and only if, the log has its runs`);
     // the emblem is the scene of the game's tile on the hub, and sits on the same ground
     const tile = hub.match(new RegExp('<a class="tile l2"[^>]*data-game="' + game.id + '"[\\s\\S]*?</a>'))[0];
     const scene = (source) => source.match(/<svg viewBox="0 0 200 120"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, '');
