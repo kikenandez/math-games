@@ -28,6 +28,7 @@ const GAME = {
   'beebuzzsays-html5': { ends: { slow: 'bz.end.slow', wrong: 'bz.end.wrong' }, clock: (s) => s.watchTimer + s.inputTimer + s.nextTimer, hud: 'Puntos', log: true, pauseKey: 'Escape', running: 'watch', expose: ', session: session' },
   'paratroopers-html5': { ends: { heli: 'pt.end.heli', truck: 'pt.end.truck', pile: 'pt.end.pile', para: 'pt.end.para' }, clock: (s) => s.elapsed, hud: 'Puntos', steps: 2, brief: true,
     setting: 'pace', stored: /"pace":"fast".*"colorCues":false.*"theme":"dusk"/ },
+  'mathinvaders-html5': { ends: { reached: 'mi.end' }, clock: (s) => s.elapsed + s.invaders.reduce((sum, iv) => sum + iv.x, 0), hud: 'Puntos' },
   'numberfall-html5': { ends: { landed: 'nf.end' }, clock: (s) => s.spawnTimer + s.boxes.reduce((sum, b) => sum + b.age, 0), hud: 'Puntos', setting: 'truckColor', stored: /"palette":"noon".*"truckColor":"teal".*"allowNegatives":true/ },
   'mathfrogger-html5': { ends: { "TIME'S UP!": 'fg.end.time', 'squashed!': 'fg.end.car', 'SPLASH!': 'fg.end.water', 'swept off!': 'fg.end.swept' }, clock: (s) => s.countdown, hud: 'Puntos' },
 };

@@ -4,6 +4,10 @@
 // =====================================================================
 
 (() => {
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
+
   // ---------- Canvas ----------
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
@@ -98,7 +102,8 @@
 
   // ---------- State ----------
   const state = {
-    phase: 'title', // title | playing | wave_clear | paused | game_over
+    phase: 'title', // title | playing | wave_clear | game_over
+    paused: false,  // a card (pause or settings) is over a wave being played
     score: 0,
     best: parseInt(localStorage.getItem('mathinvaders_best') || '0', 10) || 0,
     wave: 1,
@@ -307,7 +312,8 @@
     if (dt > 0.1) dt = 0.1;
     if (dt < 0) dt = 0;
     try {
-      if (state.phase === 'playing') update(dt);
+      if (state.paused) { /* a card is up: the wave waits behind it */ }
+      else if (state.phase === 'playing') update(dt);
       else if (state.phase === 'wave_clear') updateWaveClear(dt);
       else updateIdle(dt);
       draw();
@@ -458,7 +464,7 @@
 
   // ---------- Submit ----------
   function submitAnswer() {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     const buf = state.inputBuffer;
     if (buf === '' || buf === '-') return;
     const val = parseInt(buf, 10);
@@ -625,15 +631,13 @@
 
   // ---------- HUD ----------
   function updateHUD() {
-    document.getElementById('score').textContent = state.score;
-    document.getElementById('wave').textContent = state.wave;
-    const wg = document.getElementById('warn-group');
-    if (state.wrongSpeedBonus > 0) {
-      wg.style.display = 'flex';
-      document.getElementById('spd-val').textContent = '+' + state.wrongSpeedBonus.toFixed(2);
-    } else {
-      wg.style.display = 'none';
-    }
+    document.getElementById('score').textContent = i18n.num(state.score);
+    document.getElementById('wave').textContent = i18n.num(state.wave);
+    // the saucers go faster for the rest of the wave after an answer that hit nothing
+    const warn = document.getElementById('warn-badge');
+    warn.hidden = !(state.wrongSpeedBonus > 0);
+    const amount = state.wrongSpeedBonus.toFixed(2);
+    document.getElementById('spd-val').textContent = '+' + (i18n.lang === 'en' ? amount : amount.replace('.', ','));
   }
   function updateAnswerDisplay() {
     const el = document.getElementById('ans-val');
@@ -647,30 +651,35 @@
 
   // ---------- Input ----------
   function pressDigit(d) {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     if (state.inputBuffer.length >= INPUT_MAX_LEN) return;
     if (state.inputBuffer === '0') state.inputBuffer = '';
     state.inputBuffer += d;
     updateAnswerDisplay();
   }
   function pressMinus() {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     if (state.inputBuffer === '') state.inputBuffer = '-';
     else if (state.inputBuffer.startsWith('-')) state.inputBuffer = state.inputBuffer.slice(1);
     else state.inputBuffer = '-' + state.inputBuffer;
     updateAnswerDisplay();
   }
   function pressBackspace() {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     state.inputBuffer = state.inputBuffer.slice(0, -1);
     updateAnswerDisplay();
   }
 
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link, a button or a slider belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'game_over') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
+      return;
     }
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
+    if ((e.key === 'p' || e.key === 'P') && !(control && control.tagName === 'INPUT')) { e.preventDefault(); togglePause(); return; }
+    if (state.paused) return;
     if (e.key === 'Enter') { e.preventDefault(); submitAnswer(); return; }
     if (e.key === 'Backspace') { e.preventDefault(); pressBackspace(); return; }
     if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pressDigit(e.key); return; }
@@ -678,8 +687,10 @@
   });
 
   // ---------- Phase changes ----------
+  let hintTimers = [];
   function startGame() {
     state.phase = 'playing';
+    state.paused = false;
     state.score = 0;
     state.wave = 1;
     state.invaders = [];
@@ -702,53 +713,47 @@
     state.shake = 0;
     state.baseRecoil = 0;
     spawnFormation(1);
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
     updateHUD();
     updateAnswerDisplay();
-    setTimeout(() => {
-      document.getElementById('first-hint').classList.add('show');
-      setTimeout(() => document.getElementById('first-hint').classList.remove('show'), 4500);
-    }, 600);
+    // what to do, said once as the run starts
+    const hint = document.getElementById('first-hint');
+    hintTimers.forEach(clearTimeout);
+    hintTimers = [setTimeout(() => hint.classList.add('show'), 600), setTimeout(() => hint.classList.remove('show'), 5100)];
   }
 
+  // A pause is a card over the playfield: "Pause", or the settings. The wave waits behind it.
+  function pause(card) {
+    if (state.phase !== 'playing' && state.phase !== 'wave_clear') return;
+    state.paused = true;
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
   function togglePause() {
-    if (state.phase === 'playing') {
-      state.phase = 'paused';
-      document.body.classList.add('paused');
-    } else if (state.phase === 'paused') {
-      state.phase = 'playing';
-      document.body.classList.remove('paused');
-    }
+    if (state.paused) resume(); else pause();
   }
 
   function gameOver() {
     state.phase = 'game_over';
+    state.paused = false;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('mathinvaders_best', String(state.best));
     }
-    showGameOverCard();
+    document.getElementById('first-hint').classList.remove('show');
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-wave').textContent = i18n.num(state.wave);
+    shell.showCard('end');
   }
-  function showGameOverCard() {
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <h1><span class="math">GAME</span> <span class="inv">OVER</span></h1>
-      <div class="sub">the formation breached the defense line</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">Score</div><div class="stat-val">${state.score}</div></div>
-        <div class="stat-chip"><div class="stat-label">Wave</div><div class="stat-val">${state.wave}</div></div>
-        <div class="stat-chip"><div class="stat-label">Kills</div><div class="stat-val">${state.kills}</div></div>
-        <div class="stat-chip hi"><div class="stat-label">Best</div><div class="stat-val">${state.best}</div></div>
-      </div>
-      <button class="big-btn" id="restart-btn">PLAY AGAIN</button>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
-  }
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
   document.getElementById('start-btn').addEventListener('click', startGame);
 
   // =====================================================================
@@ -1312,64 +1317,46 @@
   // =====================================================================
   // TWEAKS PANEL
   // =====================================================================
-  function setupTweaks() {
-    // Difficulty
-    const diffRow = document.getElementById('diff-row');
-    diffRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.difficulty);
-      opt.addEventListener('click', () => {
-        TWEAKS.difficulty = opt.dataset.value;
-        diffRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === TWEAKS.difficulty));
-        persistTweaks();
-      });
-    });
-    // Deep-space theme
-    const themeRow = document.getElementById('theme-row');
-    if (themeRow) themeRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.theme);
-      opt.addEventListener('click', () => {
-        TWEAKS.theme = opt.dataset.value;
-        themeRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o === opt));
-        persistTweaks();
-      });
-    });
-    // Sliders
-    const slider = (id, key, fmt) => {
+  const DIFFS = ['easy', 'moderate', 'hard', 'inferno'];
+  const THEMES = ['void', 'nebula', 'aurora'];
+  const SLIDERS = [['form-speed', 'formSpeed', 'mi.set.form'], ['ufo-freq', 'ufoFreq', 'mi.set.ufo'], ['bg-speed', 'bgSpeed', 'mi.set.bg']];
+  const next = (list, value) => list[(list.indexOf(value) + 1) % list.length];
+  function timesText(value) {
+    const n = Number(value).toFixed(1);
+    return (i18n.lang === 'en' ? n : n.replace('.', ',')) + '\u00a0×';
+  }
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    const yesNo = (on) => tx(on ? 'mi.yes' : 'mi.no');
+    face('set-diff', tx('set.diff', { v: tx('mi.diff.' + TWEAKS.difficulty) }));
+    face('set-theme', tx('mi.set.theme', { v: tx('mi.theme.' + TWEAKS.theme) }));
+    face('set-neg', tx('mi.set.neg', { v: yesNo(TWEAKS.allowNegatives) }));
+    face('set-spam', tx('mi.set.spam', { v: yesNo(TWEAKS.antiSpam) }));
+    for (const [id, key, label] of SLIDERS) document.getElementById(id + '-label').textContent = tx(label, { v: timesText(TWEAKS[key]) });
+  }
+  function setupSettings() {
+    if (!DIFFS.includes(TWEAKS.difficulty)) TWEAKS.difficulty = 'inferno';
+    if (!THEMES.includes(TWEAKS.theme)) TWEAKS.theme = 'void';
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); try { draw(); } catch (e) {} });
+    change('set-diff', () => { TWEAKS.difficulty = next(DIFFS, TWEAKS.difficulty); });
+    change('set-theme', () => { TWEAKS.theme = next(THEMES, TWEAKS.theme); });
+    change('set-neg', () => { TWEAKS.allowNegatives = !TWEAKS.allowNegatives; });
+    change('set-spam', () => { TWEAKS.antiSpam = !TWEAKS.antiSpam; });
+    for (const [id, key] of SLIDERS) {
       const el = document.getElementById(id);
-      const val = document.getElementById(id + '-val');
       el.value = TWEAKS[key];
-      val.textContent = fmt(TWEAKS[key]);
-      el.addEventListener('input', () => {
-        TWEAKS[key] = parseFloat(el.value);
-        val.textContent = fmt(TWEAKS[key]);
-        persistTweaks();
-      });
-    };
-    slider('form-speed', 'formSpeed', v => `${v.toFixed(1)}×`);
-    slider('ufo-freq', 'ufoFreq', v => `${v.toFixed(1)}×`);
-    slider('bg-speed', 'bgSpeed', v => `${v.toFixed(1)}×`);
-    // Checkboxes
-    const negCheck = document.getElementById('neg-check');
-    negCheck.checked = !!TWEAKS.allowNegatives;
-    negCheck.addEventListener('change', () => { TWEAKS.allowNegatives = negCheck.checked; persistTweaks(); });
-    const spamCheck = document.getElementById('spam-check');
-    spamCheck.checked = !!TWEAKS.antiSpam;
-    spamCheck.addEventListener('change', () => { TWEAKS.antiSpam = spamCheck.checked; persistTweaks(); });
-
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
-      try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch (e) {}
+      el.addEventListener('input', () => { TWEAKS[key] = parseFloat(el.value); renderSettings(); persistTweaks(); });
+    }
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
-    const gear = document.getElementById('gear-btn');
-    gear.addEventListener('click', () => {
-      const isOpen = document.getElementById('tweaks').classList.contains('open');
-      if (isOpen) {
-        hideTweaks();
-        try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch (e) {}
-      } else {
-        showTweaks();
-      }
-    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
@@ -1377,15 +1364,14 @@
       window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*');
     } catch (e) {}
   }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
+  setupSettings();
+  document.title = tx('name.mathinvaders');
   try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   // ---------- Kick off ----------
