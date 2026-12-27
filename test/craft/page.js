@@ -46,12 +46,15 @@ const lib = require('./lib');
       }
     }
     // C13
-    for (const [w, h] of [[1280, 800], [768, 1024]]) {
-      const { page, context } = await lib.open(browser, srv.url + pg, { width: w, height: h, lang: 'fr' });
+    // The hub is measured twice at each width: as a first visit, and with the longest name of the site
+    // (Los paracaidistas) in the featured frame, where the last game played is shown.
+    const visits = pg === 'index.html' ? [['', 'fr', null], [', longest name featured', 'es', { 'mathArcade.lastPlayed.paratroopers': new Date().toISOString() }]] : [['', 'fr', null]];
+    for (const [w, h] of [[1280, 800], [768, 1024], [390, 844]]) for (const [what, lang, storage] of visits) {
+      const { page, context } = await lib.open(browser, srv.url + pg, { width: w, height: h, lang, storage });
       await page.addStyleTag({ content: 'html{font-size:200%!important}' }); await page.waitForTimeout(300);
       const d = await page.evaluate(() => { let clipped = 0; for (const el of document.querySelectorAll('body *')) { if (el.closest('svg') || !el.getBoundingClientRect().width) continue; if (Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim()) && el.scrollWidth > el.clientWidth + 1) clipped += 1; } return { clipped, side: document.documentElement.scrollWidth - window.innerWidth }; });
       await context.close();
-      r13.line(pg + ' text at 200% at ' + w + ': clipped text, sideways scroll', d.clipped === 0 && d.side <= 0, d.clipped + ', ' + d.side + ' px');
+      r13.line(pg + ' text at 200% at ' + w + what + ': clipped text, sideways scroll', d.clipped === 0 && d.side <= 0, d.clipped + ', ' + d.side + ' px');
     }
     // C14 and C16
     {

@@ -66,7 +66,8 @@ async function endRun(page, score) {
   const rep = lib.reporter('C4');
   const srv = await lib.serve(); const browser = await lib.launch();
   for (const game of games) {
-    const key = bestKey(game);
+    // a game that keeps no record has no key in the registry: a key of its own name is stored, and must change nothing
+    const key = NO_BEST.includes(game) ? game.replace('-html5', '') + '_best' : bestKey(game);
     for (const reduced of [false, true]) {
       const tag = game + (reduced ? ' reduced motion' : '') + ': ';
       // --- first run, no stored best ---

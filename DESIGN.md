@@ -136,7 +136,7 @@ Compared and not taken, as text faces with a regular and a bold: Atkinson Hyperl
 
 ### One spacing scale
 
-**4, 8, 12, 16, 24, 32, 48, 64.** Every margin, padding and gap of the system sheet is one of these (checked by script on the design proof, leaving out automatic margins; not checked again on the built pages). Lengths that are not spacing and are therefore not on the scale:
+**4, 8, 12, 16, 24, 32, 48, 64.** Every margin, padding and gap of the system sheet is one of these (`test/craft/system.js` reads them from the sheet that ships, leaving out automatic margins). Lengths that are not spacing and are therefore not on the scale:
 
 - outlines: 2 px and 3 px;
 - **the slab: 6 px** under every level 2 piece (it is part of the piece, not a margin); the figure in the Lettres shelf has 6 px under it so its edge lines up with the faces of the tiles beside it;
@@ -148,12 +148,12 @@ Compared and not taken, as text faces with a regular and a bold: Atkinson Hyperl
 
 | Level | What | Outline | Radius | Depth |
 |---|---|---|---|---|
-| 3 | A card over a playfield: title, end, pause, settings | 3 px Encre | 24 px | Static shadow `0 8px 0` Encre under 600 px, `0 14px 0` from 600 px. It never moves. |
+| 3 | A card over a playfield: title, end, pause, settings | 3 px Encre | 24 px | None. Its outline and the dimmed field behind it set it apart. (Until the after-build review it had a static shadow, `0 8px 0` and `0 14px 0`; that was the one decoration the review removed, see below.) |
 | 2 | Anything you press: buttons, game tiles, the language chooser | 3 px Encre on the face | 14 px; full pill for the chooser | **Slab and face.** The piece is an Encre block with 6 px of padding at the bottom; its face (Papier or Jeton, outlined) sits on top. Pressed, the face moves down 6 px by `transform`, 120 ms, ease-out, and covers the slab. The slab does not move and no shadow is animated. |
 | 1 | Anything that only informs: chips, how-to steps, tables, the figure, the settings strip, the tag | 2 px Encre | 8 px | none |
 | Frame | The featured game on the hub | 3 px Encre | 24 px | none: it is not pressed as one piece. The picture and the gold button inside it are both links to the game; only the button has a slab. |
 
-- **A slab means "you can press this".** Nothing that cannot be pressed has one. The level 3 card has a static shadow and no slab.
+- **A hard lower edge means "you can press this".** Nothing that cannot be pressed has one, and nothing has a shadow: the card lost its static shadow in the after-build review, because it was the one hard edge on the site that could not be pressed, and on the dimmed field it was barely seen. The card gained 8 px of height on a phone and 14 px from 600 px.
 - Targets: 48 by 48 px or more (measured: 0 smaller at all seven widths). The segments of the chooser touch each other (each 48 by 48, 2 px Encre between two). A text link has a 48 px high box.
 - One primary button per screen, in Jeton. Every other button is Papier.
 - Focus: `outline: 3px solid` Stylo at `outline-offset: 3px`, and a 3 px Papier ring inside it (`box-shadow: 0 0 0 3px`), on every focusable thing.
@@ -336,3 +336,12 @@ At the title card. The game's picture appears once there and once on the end car
 - Write the French first, as a keyed string, then English and Spanish as sentences of their own.
 - Measure before saying that something fits: the seven sizes, three languages, and the fallback fonts.
 - A claim about what the page did before a change is measured on the commit before, not remembered.
+
+### What the build taught (after-build review, December 2026)
+
+- **What held.** One sheet for every page and one card for every game: a change of the card (its shadow, its focus ring) was made once and measured on 17 games. Words as keyed strings with the French written first. A page per game written by a small generator, its output committed as a plain file. A check for each rule, written with the rule; this document's numbers compared with the built pages by `test/craft/docs.js`.
+- **Run every check on every page at the end, not only on the pages a task touched.** The review ran them all on the finished site and found three things no task had seen: the featured game's name was cut on the hub with text at 200% (a rename had made it longer after the hub was measured); the labels of the first game built were one shade off Papier (the check was tightened after that game); one check could not run on the one game that keeps no record.
+- **Measure with the longest content, not with what happens to be on the page.** The 200% text check now puts the longest name of the site in the featured frame.
+- **A decoration is whatever breaks a rule for looks.** The card's static shadow was the one hard edge on the site that could not be pressed. It was removed at the review; the card is 8 to 14 px taller for it.
+- **A card that a game raises by itself needs a moment in which it takes no tap** (500 ms): a player who is tapping fast when a run ends would otherwise start the next one without having seen the score.
+- **What no script here can say:** how the pages look in Safari, in Firefox, on a real phone or with the fallback faces of Windows and iPad; whether the French and the Spanish read well to a native reader; whether a child of six finds the gold button. These were not checked.
