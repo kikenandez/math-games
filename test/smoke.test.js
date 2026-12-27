@@ -589,6 +589,18 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
   assert.ok(read('index.html').includes('>La balance<'), 'the hub\'s HTML carries the French name');
   // its hints are written from keyed sentences: none is left in English in the game's code
   assert.doesNotMatch(read('balancescale-html5/game.js'), /Start with the clue|Compare clues|Once one fruit|This puzzle's values|hints: \[\n/);
+  // La pyramide: Math*bert in every language until its card was rebuilt.
+  const pyramid = games.find((entry) => entry.id === 'mathbert');
+  assert.deepEqual({ ...table['name.mathbert'] }, { fr: 'La pyramide', en: 'Pyramid Hop', es: 'La pirámide' });
+  assert.equal(pyramid.title, table['name.mathbert'].en, 'the registry carries the English name');
+  assert.deepEqual([pyramid.url, pyramid.bestKey, pyramid.lastPlayedKey],
+    ['mathbert-html5/index.html', 'mathbert_best', 'mathArcade.lastPlayed.mathbert'], 'folder and storage keys are unchanged');
+  assert.match(read('mathbert-html5/index.html'), /<title>La pyramide<\/title>/);
+  assert.match(read('mathbert-html5/index.html'), /data-heading="name\.mathbert"/);
+  assert.match(read('mathbert-html5/game.js'), /document\.title = tx\('name\.mathbert'\)/);
+  assert.ok(read('index.html').includes('>La pyramide<'), 'the hub\'s HTML carries the French name');
+  for (const file of ['index.html', 'mathbert-html5/index.html', 'mathbert-html5/strings.js', 'strings.js', 'games-registry.js'])
+    assert.doesNotMatch(read(file), /Math\*bert|MATH\*BERT|Mathbert/, file + ' no longer says the first name');
   // the log page names the letter games through the older dictionary
   assert.match(read('report.js'), /title: 'Letter Tap'/);
   assert.match(read('report.js'), /title: 'Recall Crates'/);

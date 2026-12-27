@@ -48,7 +48,7 @@
     },
     {
       id: 'mathbert',
-      title: 'Math*bert',
+      title: 'Pyramid Hop',
       url: 'mathbert-html5/index.html',
       bestKey: 'mathbert_best',
       lastPlayedKey: 'mathArcade.lastPlayed.mathbert',

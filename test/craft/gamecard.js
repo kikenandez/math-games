@@ -31,6 +31,7 @@ const GAME = {
   'mathinvaders-html5': { ends: { reached: 'mi.end' }, clock: (s) => s.elapsed + s.invaders.reduce((sum, iv) => sum + iv.x, 0), hud: 'Puntos' },
   // La balance has no end of run: the card after its fifteenth level (wonAll) stands where the end card does
   'balancescale-html5': { ends: { solved: 'bs.won' }, clock: (s) => s.elapsed, hud: 'Nivel', setting: 'showClueTotals', figure: '0' },
+  'mathbert-html5': { ends: { snake: 'mb.end.snake', ball: 'mb.end.ball' }, clock: (s) => s.elapsed, hud: 'Puntos' },
   'mathris-html5': { ends: { zero: 'mr.end.zero', full: 'mr.end.full' }, clock: (s) => s.elapsed, hud: 'Puntos', setting: 'fallSpeed', stored: /"theme":"rust".*"fallSpeed":1\.1/ },
   'numberfall-html5': { ends: { landed: 'nf.end' }, clock: (s) => s.spawnTimer + s.boxes.reduce((sum, b) => sum + b.age, 0), hud: 'Puntos', setting: 'truckColor', stored: /"palette":"noon".*"truckColor":"teal".*"allowNegatives":true/ },
   'mathfrogger-html5': { ends: { "TIME'S UP!": 'fg.end.time', 'squashed!': 'fg.end.car', 'SPLASH!': 'fg.end.water', 'swept off!': 'fg.end.swept' }, clock: (s) => s.countdown, hud: 'Puntos' },

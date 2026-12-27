@@ -91,7 +91,7 @@ window.MathArcadeStrings = {
   'sent.balancescale': { fr: 'Chaque balance est un indice. Trouve combien pèse chaque fruit.', en: 'Each scale is a clue. Work out what each fruit weighs.', es: 'Cada balanza es una pista. Averigua cuánto pesa cada fruta.' },
   'name.mathfrogger': { fr: 'La grenouille', en: 'Frog Hop', es: 'La rana' },
   'sent.mathfrogger': { fr: 'Traverse la route et la rivière. En chemin, mange les nombres que la règle demande.', en: 'Cross the road and the river. On the way, eat the numbers the rule asks for.', es: 'Cruza la carretera y el río. Por el camino, come los números que pide la regla.' },
-  'name.mathbert': { fr: 'Math*bert', en: 'Math*bert', es: 'Math*bert' },
+  'name.mathbert': { fr: 'La pyramide', en: 'Pyramid Hop', es: 'La pirámide' },
   'sent.mathbert': { fr: 'Saute de cube en cube. Descendre ajoute 1, monter enlève 1\u00a0: ramène les cubes orange à 0.', en: 'Hop from cube to cube. Going down adds 1, going up takes 1 away: bring the orange cubes to 0.', es: 'Salta de cubo en cubo. Bajar suma 1 y subir resta 1: deja los cubos naranjas en 0.' },
   'name.missilecommand': { fr: 'Missile Command', en: 'Missile Command', es: 'Missile Command' },
   'sent.missilecommand': { fr: 'Des météores tombent sur six villes. Vise et tire pour les arrêter.', en: 'Meteors are falling on six cities. Aim and fire to stop them.', es: 'Caen meteoritos sobre seis ciudades. Apunta y dispara para detenerlos.' },

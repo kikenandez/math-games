@@ -1,10 +1,14 @@
 // =====================================================================
-// MATH*BERT
+// LA PYRAMIDE (Pyramid Hop; the folder and the storage keys keep the first name, Math*bert)
 // Hop a pyramid. Up = +1, Down = −1. Bring every orange puzzle tile to 0.
 // "?" enemies wander and bump tile values around.
 // =====================================================================
 
 (() => {
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
+
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -86,6 +90,7 @@
     elapsed: 0,
     paused: false,
     deathT: 0, deathReason: null,
+    deathBy: null,  // 'ball' or 'snake': what the end card says
     levelClearT: 0,
     enemySpawnT: 0,
     shake: 0, shakeX: 0, shakeY: 0,
@@ -158,9 +163,10 @@
     const exact = level % 2 === 1;
     return { count: baseCount, exact };
   }
-  function describeRule(rule) {
-    const v = rule.count === 1 ? '1 visit' : `${rule.count} visits`;
-    return rule.exact ? `${v} exactly — revisit resets` : `${v} per tile`;
+  // What the bar under the pyramid says for this level.
+  function ruleText(rule) {
+    if (rule.exact) return rule.count === 1 ? tx('mb.bar.exact1') : tx('mb.bar.exact', { c: i18n.num(rule.count) });
+    return rule.count === 1 ? tx('mb.bar.once') : tx('mb.bar.times', { c: i18n.num(rule.count) });
   }
   function tileMeetsRule(t, rule) {
     // Math tiles: only the value matters — balance to 0, regardless of visit
@@ -227,7 +233,7 @@
 
   // ===== Hop input =====
   function tryHop(dirKey) {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     if (state.player.hopT > 0) return;
     if (state.deathT > 0 || state.levelClearT > 0) return;
     const dir = DIRS[dirKey];
@@ -254,11 +260,16 @@
   }
 
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link, a button or a slider belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'game_over') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
+      return;
     }
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
-    if (state.phase !== 'playing') return;
+    if ((e.key === 'p' || e.key === 'P') && !(control && control.tagName === 'INPUT')) { e.preventDefault(); togglePause(); return; }
+    if (state.phase !== 'playing' || state.paused) return;
+    if (control && control.tagName === 'INPUT') return;
     if (e.key === 'ArrowUp'    || e.key === 'w' || e.key === 'W') { e.preventDefault(); tryHop('NE'); return; }
     if (e.key === 'ArrowLeft'  || e.key === 'a' || e.key === 'A') { e.preventDefault(); tryHop('NW'); return; }
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); tryHop('SE'); return; }
@@ -280,7 +291,8 @@
     lastTime = now;
     if (dt > 0.1) dt = 0.1;
     try {
-      if (state.phase === 'playing' && !state.paused) update(dt);
+      if (state.paused) { /* a card is up: the level waits behind it */ }
+      else if (state.phase === 'playing') update(dt);
       else updateIdle(dt);
       draw();
     } catch (err) { console.error('Math*bert loop error:', err); }
@@ -339,7 +351,7 @@
       state.deathT -= dt;
       if (state.deathT <= 0) {
         state.deathT = 0;
-        if (state.lives <= 0) gameOver();
+        if (state.lives <= 0) gameOver(state.deathBy);
         else resetPlayer();
       }
     }
@@ -450,6 +462,7 @@
       if (!en.lastDir) continue;
       const sameCell = en.r === state.player.r && en.c === state.player.c;
       if (sameCell) {
+        state.deathBy = en.type === 'snake' ? 'snake' : 'ball';
         killPlayer(en.type === 'snake' ? 'snake got you!' : 'squashed by ball!');
         break;
       }
@@ -607,31 +620,25 @@
 
   // ===== HUD =====
   function updateHUD() {
-    document.getElementById('score').textContent = state.score;
+    document.getElementById('score').textContent = i18n.num(state.score);
     const pips = document.querySelectorAll('#lives .pip');
     pips.forEach((p, i) => p.classList.toggle('spent', i >= state.lives));
-    document.getElementById('level').textContent = state.level;
+    document.getElementById('lives').setAttribute('aria-label', tx('lives.left', { n: i18n.num(Math.max(0, state.lives)) }));
+    document.getElementById('level').textContent = i18n.num(state.level);
   }
   function updateBottom() {
     const wrap = document.getElementById('bottom-eq');
-    const txt = document.getElementById('bottom-eq-text');
-    const sub = wrap ? wrap.querySelector('.small') : null;
-    if (!wrap || !txt) return;
+    if (!wrap) return;
     const all = tilesArray();
     const math = all.filter(t => t.isMath);
     const rule = getLevelRule(state.level);
     const balanced = math.filter(t => t.value === 0 && t.visits > 0).length;
     const cleared  = all.filter(t => tileMeetsRule(t, rule)).length;
-    const total = all.length;
-    if (cleared === total && balanced === math.length) {
-      wrap.classList.add('cleared');
-      txt.innerHTML = 'ALL CLEAR — LEVEL COMPLETE';
-      if (sub) sub.textContent = `level ${state.level} clear`;
-      return;
-    }
-    wrap.classList.remove('cleared');
-    txt.innerHTML = `<span data-i18n="Math">Math</span> <span class="accent">${balanced}/${math.length}</span> &nbsp;·&nbsp; <span data-i18n="Tiles">Tiles</span> <span class="ok">${cleared}/${total}</span>`;
-    if (sub) sub.textContent = `L${state.level}: ${describeRule(rule)}`;
+    const done = cleared === all.length && balanced === math.length;
+    wrap.classList.toggle('cleared', done);
+    document.getElementById('bar-rule').textContent = done ? tx('mb.bar.clear', { n: i18n.num(state.level) }) : ruleText(rule);
+    document.getElementById('bar-math').textContent = balanced + '/' + math.length;
+    document.getElementById('bar-tiles').textContent = cleared + '/' + all.length;
   }
 
   // ===== Drawing =====
@@ -643,7 +650,6 @@
     drawActors();
     drawParticles();
     drawFloaters();
-    if (state.paused) drawPaused();
     ctx.restore();
   }
   function drawBackdrop() {
@@ -993,124 +999,106 @@
       ctx.restore();
     }
   }
-  function drawPaused() {
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, H);
-    ctx.font = 'bold 80px "Lilita One", sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6; ctx.strokeStyle = '#1c1530';
-    ctx.strokeText('PAUSED', W / 2, H / 2);
-    ctx.fillStyle = '#f4f0d8'; ctx.fillText('PAUSED', W / 2, H / 2);
-  }
-
   // ===== Game flow =====
   function startGame() {
     state.phase = 'playing';
+    state.paused = false;
     state.score = 0; state.lives = 3; state.level = 1;
+    state.deathBy = null;
     startLevel();
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
+  }
+
+  // A pause is a card over the playfield: "Pause", or the settings. The level waits behind it.
+  function pause(card) {
+    if (state.phase !== 'playing') return;
+    state.paused = true;
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
   }
   function togglePause() {
-    if (state.phase !== 'playing') return;
-    state.paused = !state.paused;
+    if (state.paused) resume(); else pause();
   }
-  function gameOver() {
+
+  // What took the last life: a ball, or the snake.
+  const ENDS = { snake: 'mb.end.snake', ball: 'mb.end.ball' };
+  function gameOver(why) {
     state.phase = 'game_over';
+    state.paused = false;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('mathbert_best', String(state.best));
     }
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <h1><span class="acc">GAME</span> OVER</h1>
-      <div class="sub">the pyramid wins this round</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">Score</div><div class="stat-val">${state.score}</div></div>
-        <div class="stat-chip"><div class="stat-label">Level</div><div class="stat-val">${state.level}</div></div>
-        <div class="stat-chip hi"><div class="stat-label">Best</div><div class="stat-val">${state.best}</div></div>
-      </div>
-      <button class="big-btn" id="restart-btn">PLAY AGAIN</button>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
+    const what = document.getElementById('end-what');
+    const key = ENDS[why] || ENDS.ball;
+    what.setAttribute('data-k', key);
+    what.textContent = tx(key);
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-level').textContent = i18n.num(state.level);
+    shell.showCard('end');
   }
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
   document.getElementById('start-btn').addEventListener('click', startGame);
 
   // ===== Tweaks panel =====
-  function setupTweaks() {
-    const diffRow = document.getElementById('diff-row');
-    diffRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.difficulty);
-      opt.addEventListener('click', () => {
-        TWEAKS.difficulty = opt.dataset.value;
-        diffRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === TWEAKS.difficulty));
-        if (TWEAKS.difficulty === 'easy') TWEAKS.enemySpeed = 0.6;
-        else if (TWEAKS.difficulty === 'normal') TWEAKS.enemySpeed = 1.0;
-        else TWEAKS.enemySpeed = 1.5;
-        document.getElementById('enemy-speed').value = TWEAKS.enemySpeed;
-        document.getElementById('enemy-val').textContent = `${TWEAKS.enemySpeed.toFixed(1)}×`;
-        persistTweaks();
-      });
-    });
-    const hintRow = document.getElementById('hint-row');
-    hintRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.hints);
-      opt.addEventListener('click', () => {
-        TWEAKS.hints = opt.dataset.value;
-        state.showHints = TWEAKS.hints === 'on';
-        hintRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === TWEAKS.hints));
-        persistTweaks();
-      });
-    });
-    const themeRow = document.getElementById('theme-row');
-    if (themeRow) themeRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.theme);
-      opt.addEventListener('click', () => {
-        TWEAKS.theme = opt.dataset.value;
-        themeRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o === opt));
-        persistTweaks();
-      });
-    });
+  const DIFFS = ['easy', 'normal', 'hard'];
+  const SPEED = { easy: 0.6, normal: 1.0, hard: 1.5 };
+  const SKIES = ['night', 'dusk', 'day'];
+  function timesText(value) {
+    const n = Number(value).toFixed(1);
+    return (i18n.lang === 'en' ? n : n.replace('.', ',')) + '\u00a0×';
+  }
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    face('set-diff', tx('set.diff', { v: tx('diff.' + TWEAKS.difficulty) }));
+    face('set-sky', tx('mb.set.sky', { v: tx('mb.theme.' + TWEAKS.theme) }));
+    face('set-ring', tx('mb.set.ring', { v: tx(TWEAKS.hints === 'on' ? 'mb.yes' : 'mb.no') }));
+    document.getElementById('enemy-speed').value = TWEAKS.enemySpeed;
+    document.getElementById('enemy-speed-label').textContent = tx('mb.set.speed', { v: timesText(TWEAKS.enemySpeed) });
+  }
+  function setupSettings() {
+    if (!DIFFS.includes(TWEAKS.difficulty)) TWEAKS.difficulty = 'normal';
+    if (!SKIES.includes(TWEAKS.theme)) TWEAKS.theme = 'night';
     state.showHints = TWEAKS.hints === 'on';
-    const slider = (id, key, valId, fmt) => {
-      const el = document.getElementById(id);
-      const val = document.getElementById(valId);
-      el.value = TWEAKS[key];
-      val.textContent = fmt(TWEAKS[key]);
-      el.addEventListener('input', () => {
-        TWEAKS[key] = parseFloat(el.value);
-        val.textContent = fmt(TWEAKS[key]);
-        persistTweaks();
-      });
-    };
-    slider('enemy-speed', 'enemySpeed', 'enemy-val', v => `${v.toFixed(1)}×`);
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
-      try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {}
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); try { draw(); } catch (e) {} });
+    // the difficulty sets the speed of the balls and the snake, which the slider can then change
+    change('set-diff', () => { TWEAKS.difficulty = DIFFS[(DIFFS.indexOf(TWEAKS.difficulty) + 1) % DIFFS.length]; TWEAKS.enemySpeed = SPEED[TWEAKS.difficulty]; });
+    change('set-sky', () => { TWEAKS.theme = SKIES[(SKIES.indexOf(TWEAKS.theme) + 1) % SKIES.length]; });
+    change('set-ring', () => { TWEAKS.hints = TWEAKS.hints === 'on' ? 'off' : 'on'; state.showHints = TWEAKS.hints === 'on'; });
+    const speed = document.getElementById('enemy-speed');
+    speed.addEventListener('input', () => { TWEAKS.enemySpeed = parseFloat(speed.value); renderSettings(); persistTweaks(); });
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
-    document.getElementById('gear-btn').addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {} }
-      else showTweaks();
-    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
-    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch(e) {}
+    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
   }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
-  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch(e) {}
+  setupSettings();
+  document.title = tx('name.mathbert');
+  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   // ===== Boot =====
   state.tiles = buildLevel(1);

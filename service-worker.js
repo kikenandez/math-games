@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-arcade-static-v21';
+const CACHE_NAME = 'math-arcade-static-v22';
 
 const STATIC_ASSETS = [
   './',
@@ -38,6 +38,7 @@ const STATIC_ASSETS = [
   './mathinvaders-html5/strings.js',
   './mathris-html5/strings.js',
   './balancescale-html5/strings.js',
+  './mathbert-html5/strings.js',
   './bidchallenge-html5/index.html',
   './bidchallenge-html5/game.js',
   './letterwhack-html5/index.html',
