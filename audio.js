@@ -271,6 +271,10 @@
     if (e.key !== 'm' && e.key !== 'M') return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (isTypingTarget(e.target)) return;
+    // Where letters are answers (a page marked data-letter-keys), M is a letter while the game runs: the
+    // sound key answers only while a card is up, which is also where the sound button is.
+    const shell = window.MathArcadeShell;
+    if (document.documentElement.hasAttribute('data-letter-keys') && shell && shell.currentCard && !shell.currentCard()) return;
     ensure();
     setMuted(!muted);
     click();

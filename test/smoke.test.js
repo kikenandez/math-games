@@ -406,6 +406,22 @@ test('the dictionary of drawn words is loaded only by the games that draw throug
   assert.equal(through, 13);
 });
 
+test('where letters are answers, M is a letter while the game runs', () => {
+  // The sound key (M) is shared by every page. A game that takes any letter from the keyboard as an answer
+  // marks its page, and the key then answers only while a card is up.
+  const audio = read('audio.js');
+  assert.match(audio, /hasAttribute\('data-letter-keys'\) && shell && shell\.currentCard && !shell\.currentCard\(\)\) return;/);
+  const marked = [];
+  for (const game of loadRegistry()) {
+    const dir = game.url.split('/')[0];
+    const takesLetters = /\/\^\[a-zA-Z\]\$\/\.test\(e\.key\)/.test(read(dir + '/game.js'));
+    const mark = /<html[^>]*\sdata-letter-keys[\s>]/.test(read(game.url));
+    assert.equal(mark, takesLetters, game.id + ': the page is marked if, and only if, its keyboard takes every letter');
+    if (mark) marked.push(game.id);
+  }
+  assert.deepEqual(marked, ['recallcrates', 'beebuzzsays']);
+});
+
 // ---- The log page ----
 
 test('the log page is keyed in three languages and says none of the old page\'s words', () => {

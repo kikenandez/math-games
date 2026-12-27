@@ -43,7 +43,7 @@ Open `index.html` in a browser. Everything runs client-side — no server needed
 ## Pages
 
 - **The hub** (`index.html`): one featured game with the one gold button, three shelves of tiles (Calcul, Lettres, Autres jeux), a section for teachers, carers and families, and the export and import of saved scores.
-- **A game** (`<game>-html5/index.html`): the playfield, and over it one card that shows the title, the end of a run, the pause or the settings. The top row of the card has the way back to the games, the sound button and the language chooser; it shows only while a card is up, never over a running game. **M** turns the sound on and off at any time.
+- **A game** (`<game>-html5/index.html`): the playfield, and over it one card that shows the title, the end of a run, the pause or the settings. The top row of the card has the way back to the games, the sound button and the language chooser; it shows only while a card is up, never over a running game. **M** turns the sound on and off at any time; in La caisse and L'abeille a dit, where M can be an answer, only while a card is up.
 - **The log** (`report.html`, "Suivi des jeux de lettres"): the last games of the three letter games, for the adult beside the player. It describes games played and is not a diagnosis.
 
 ## Languages
