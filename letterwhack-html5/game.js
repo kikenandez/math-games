@@ -36,8 +36,8 @@
   const SPEECH = { en: 'en-US', fr: 'fr-FR', es: 'es-ES' };
   const CANVAS = {
     en: { levelStart: 'LEVEL', find: 'FIND', wrong: 'OTHER LETTER', escaped: 'GONE!', clear: 'CLEAR' },
-    fr: { levelStart: 'NIVEAU', find: 'CIBLE', wrong: 'AUTRE LETTRE', escaped: 'REPARTIE\u202f!', clear: 'RÉUSSI' },
-    es: { levelStart: 'NIVEL', find: 'BUSCA', wrong: 'OTRA LETRA', escaped: '¡SE FUE!', clear: 'COMPLETADO' },
+    fr: { levelStart: 'NIVEAU', find: 'TROUVE', wrong: 'AUTRE LETTRE', escaped: 'REPARTIE\u202f!', clear: 'RÉUSSI' },
+    es: { levelStart: 'NIVEL', find: 'ENCUENTRA', wrong: 'OTRA LETRA', escaped: '¡SE FUE!', clear: 'COMPLETADO' },
   };
   const drawn = (key) => (CANVAS[i18n.lang] || CANVAS.fr)[key];
 
@@ -197,7 +197,7 @@
     state.floaters = []; state.particles = [];
     updateHUD();
     updateTargetHUD();
-    showFloaterCenter(`${drawn('levelStart')} ${state.level} · ${drawn('find')} ${state.target}`, '#ffd24d');
+    showFloaterCenter(`${drawn('levelStart')} ${state.level}, ${drawn('find')} ${state.target}`, '#ffd24d');
     speakTarget();
   }
 

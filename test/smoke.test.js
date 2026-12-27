@@ -420,6 +420,12 @@ test('the four games with their own table of drawn words follow the same rules',
       for (const why of copyLints(table.fr[key], table.en[key], table.es[key])) problems.push(dir + ' ' + key + ' ' + why);
     }
   }
+  // Around the words of the tables, the code writes no sign the rules refuse ("NIVEAU 1 · CIBLE b").
+  for (const dir of ['letterwhack-html5', 'recallcrates-html5', 'beebuzzsays-html5', 'bidchallenge-html5']) {
+    for (const text of codeStrings(dir)) {
+      if (/[▶◀→←♥✓⚙★·—]/.test(text)) problems.push(dir + ' writes a dot, a dash, an arrow or a symbol in "' + text + '"');
+    }
+  }
   // Les enchères: [English, French, Spanish] for each string of its board.
   const board = vm.runInNewContext('(' + read('bidchallenge-html5/game.js').match(/const S = (\{[\s\S]*?\n  \});\n/)[1] + ')');
   assert.ok(Object.keys(board).length >= 120, 'the board\'s table is read');
