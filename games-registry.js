@@ -66,7 +66,7 @@
     },
     {
       id: 'mathasteroids',
-      title: 'Math Asteroids',
+      title: 'Space Rocks',
       url: 'mathasteroids-html5/index.html',
       bestKey: 'mathasteroids_best',
       lastPlayedKey: 'mathArcade.lastPlayed.mathasteroids',

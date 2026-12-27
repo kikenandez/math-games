@@ -19,7 +19,7 @@ If you enjoy these games, please consider [supporting on Patreon ❤](https://ww
 | Frog Hop (La grenouille) | Hop through traffic, ride logs, and choose rule-matching numbers |
 | Pyramid Hop (La pyramide) | Iso-pyramid hop with direction-based +1 / −1 math |
 | Meteor Watch (Les météores) | Defend 6 cities — chain blasts for combo score |
-| Math Asteroids | Shoot only the rocks matching the target answer |
+| Space Rocks (Le vaisseau) | Shoot only the rocks matching the target answer |
 | Math Snake (Le serpent) | Eat only apples that match the active rule |
 | Math Whack-a-Mole | Whack only the numbers that satisfy the rule |
 | Math Match-3 | Swap adjacent tiles to clear rule-matching lines |

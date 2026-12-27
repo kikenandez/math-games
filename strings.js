@@ -95,7 +95,7 @@ window.MathArcadeStrings = {
   'sent.mathbert': { fr: 'Saute de cube en cube. Descendre ajoute 1, monter enlève 1\u00a0: ramène les cubes orange à 0.', en: 'Hop from cube to cube. Going down adds 1, going up takes 1 away: bring the orange cubes to 0.', es: 'Salta de cubo en cubo. Bajar suma 1 y subir resta 1: deja los cubos naranjas en 0.' },
   'name.missilecommand': { fr: 'Les météores', en: 'Meteor Watch', es: 'Los meteoritos' },
   'sent.missilecommand': { fr: 'Des météores tombent sur six villes. Vise et tire pour les arrêter.', en: 'Meteors are falling on six cities. Aim and fire to stop them.', es: 'Caen meteoritos sobre seis ciudades. Apunta y dispara para detenerlos.' },
-  'name.mathasteroids': { fr: 'Math Asteroids', en: 'Math Asteroids', es: 'Math Asteroids' },
+  'name.mathasteroids': { fr: 'Le vaisseau', en: 'Space Rocks', es: 'La nave' },
   'sent.mathasteroids': { fr: 'Pilote le vaisseau. Tire seulement sur les rochers qui donnent le bon résultat.', en: 'Fly the ship. Shoot only the rocks that make the target number.', es: 'Pilota la nave. Dispara solo a las rocas que dan el resultado pedido.' },
   'name.mathsnake': { fr: 'Le serpent', en: 'Math Snake', es: 'La serpiente' },
   'sent.mathsnake': { fr: 'Guide le serpent vers les bonnes pommes\u00a0: nombres pairs, premiers, multiples.', en: 'Steer the snake to the right apples: evens, primes, multiples.', es: 'Guía la serpiente hacia las manzanas buenas: pares, primos, múltiplos.' },

@@ -1,11 +1,15 @@
 // =====================================================================
-// MATH ASTEROIDS
+// LE VAISSEAU (Space Rocks; the folder and the storage keys keep the first name, Math Asteroids)
 // Classic 360° asteroids with one twist: every rock carries an
 // arithmetic expression. The HUD shows a TARGET answer — shoot only
 // the rocks that evaluate to it.
 // =====================================================================
 
 (() => {
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
+
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -58,6 +62,7 @@
     elapsed: 0,
     paused: false,
     deathT: 0,
+    deathBy: null,   // what took the last ship: the end card says it
     levelClearT: 0,
     shake: 0, shakeX: 0, shakeY: 0,
     mouseX: 0, mouseY: 0,
@@ -197,7 +202,7 @@
   function updateMatchCount() {
     state.matchCount = state.asteroids.filter(a => a.kind === 'expression' && a.expression.value === state.target).length;
     const el = document.getElementById('match-count');
-    if (el) el.textContent = state.matchCount;
+    if (el) el.textContent = i18n.num(state.matchCount);
   }
   function updateTargetTimerHUD() {
     const bar = document.getElementById('target-timer-fill');
@@ -239,6 +244,7 @@
 
   // ===== Bullets =====
   function fire() {
+    if (state.phase !== 'playing' || state.paused || state.deathT > 0) return;
     if (state.ship.cooldown > 0) return;
     const speed = 520;
     const tipX = state.ship.x + Math.cos(state.ship.angle) * 18;
@@ -252,6 +258,7 @@
     state.ship.cooldown = 0.18;
   }
   function hyperspace() {
+    if (state.phase !== 'playing' || state.paused || state.deathT > 0) return;
     if (state.ship.cooldown > 0) return;
     state.ship.x = rand(80, W - 80);
     state.ship.y = rand(120, H - 120);
@@ -276,11 +283,16 @@
   // ===== Input =====
   const keys = {};
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link, a button or a slider belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'game_over') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
+      return;
     }
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
-    if (state.phase !== 'playing') return;
+    if ((e.key === 'p' || e.key === 'P') && !(control && control.tagName === 'INPUT')) { e.preventDefault(); togglePause(); return; }
+    if (state.phase !== 'playing' || state.paused) return;
+    if (control && control.tagName === 'INPUT') return;
     keys[e.key.toLowerCase()] = true;
     if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); fire(); }
     if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); hyperspace(); }
@@ -296,7 +308,7 @@
     if (state.phase !== 'playing') return;
     // Only fire on left button in the canvas area (not on tweaks UI)
     const target = e.target;
-    if (target && target.closest && target.closest('#tweaks, #gear-btn, #mobile-controls, .overlay')) return;
+    if (target && target.closest && target.closest('#hud, #mobile-controls, .overlay')) return;
     if (e.button === 0) fire();
   });
   // Mobile buttons (continuous-press via pointer events)
@@ -319,16 +331,22 @@
 
   // ===== Loop =====
   let lastTime = performance.now();
+  // Only one animation frame is ever pending. Coming back to the tab used to start a second loop
+  // beside the first, and the game then ran at twice its speed.
+  let rafId = 0;
+  function scheduleFrame() { if (!rafId) rafId = requestAnimationFrame(frame); }
+  function frame(now) { rafId = 0; loop(now); }
   function loop(now) {
     let dt = (now - lastTime) / 1000;
     lastTime = now;
     if (dt > 0.1) dt = 0.1;
     try {
-      if (state.phase === 'playing' && !state.paused) update(dt);
+      if (state.paused) { /* a card is up: the rocks wait behind it */ }
+      else if (state.phase === 'playing') update(dt);
       else updateIdle(dt);
       draw();
-    } catch (err) { console.error('Math Asteroids loop error:', err); }
-    requestAnimationFrame(loop);
+    } catch (err) { console.error('Le vaisseau loop error:', err); }
+    scheduleFrame();
   }
   function updateIdle(dt) {
     state.elapsed += dt * 0.5;
@@ -463,7 +481,7 @@
       state.deathT -= dt;
       if (state.deathT <= 0) {
         state.deathT = 0;
-        if (state.lives <= 0) gameOver();
+        if (state.lives <= 0) gameOver(state.deathBy);
         else respawnShip();
       }
     }
@@ -638,11 +656,13 @@
       a.flashT = 0.5;
       updateMatchCount();
       updateHUD();
-      if (state.shield <= 0) killShip('shield depleted');
+      // one ship at a time: a shot still in flight while the ship is being lost used to take a second ship
+      if (state.shield <= 0 && state.deathT === 0) killShip('shield depleted');
     }
   }
 
   function killShip(reason) {
+    state.deathBy = reason;
     state.lives--;
     state.deathT = 1.2;
     state.shake = Math.min(0.8, state.shake + 0.5);
@@ -709,11 +729,14 @@
   // ===== Game flow =====
   function startGame() {
     state.phase = 'playing';
+    state.paused = false;
+    state.deathBy = null;
     state.score = 0; state.lives = 3; state.shield = 3; state.level = 1;
     state.bullets = []; state.asteroids = [];
     state.particles = []; state.floaters = [];
+    for (const k of Object.keys(keys)) keys[k] = false;
     startLevel();
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
   }
   function startLevel() {
     state.levelHits = 0;
@@ -729,48 +752,59 @@
     showFloaterCenter(`LEVEL ${state.level}`, '#5cd9ff');
     updateHUD();
   }
-  function togglePause() {
+  // A pause is a card over the playfield: "Pause", or the settings. The rocks wait behind it.
+  function pause(card) {
     if (state.phase !== 'playing') return;
-    state.paused = !state.paused;
+    state.paused = true;
+    for (const k of Object.keys(keys)) keys[k] = false; // no key stays held behind the card
+    shell.showCard(card || 'pause');
   }
-  function gameOver() {
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
+  function togglePause() {
+    if (state.paused) resume(); else pause();
+  }
+
+  // What took the last ship: a rock, the time for a number, or shots at other rocks.
+  const ENDS = { 'collision!': 'ma.end.rock', 'time expired': 'ma.end.time', 'shield depleted': 'ma.end.shield' };
+  function gameOver(why) {
     state.phase = 'game_over';
+    state.paused = false;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('mathasteroids_best', String(state.best));
     }
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <h1><span class="acc">SHIP</span> LOST</h1>
-      <div class="sub">all hands down</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">Score</div><div class="stat-val">${state.score}</div></div>
-        <div class="stat-chip"><div class="stat-label">Level</div><div class="stat-val">${state.level}</div></div>
-        <div class="stat-chip hi"><div class="stat-label">Best</div><div class="stat-val">${state.best}</div></div>
-      </div>
-      <button class="big-btn" id="restart-btn">PLAY AGAIN</button>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
+    const what = document.getElementById('end-what');
+    const key = ENDS[why] || ENDS['collision!'];
+    what.setAttribute('data-k', key);
+    what.textContent = tx(key);
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-level').textContent = i18n.num(state.level);
+    shell.showCard('end');
   }
   document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
 
   // ===== HUD =====
   function updateHUD() {
-    document.getElementById('score').textContent = state.score;
-    const lifePips = document.querySelectorAll('#lives .pip');
-    lifePips.forEach((p, i) => p.classList.toggle('spent', i >= state.lives));
-    document.getElementById('level').textContent = state.level;
-    const shieldPips = document.querySelectorAll('#shield .pip');
-    shieldPips.forEach((p, i) => p.classList.toggle('spent', i >= state.shield));
+    document.getElementById('score').textContent = i18n.num(state.score);
+    document.getElementById('level').textContent = i18n.num(state.level);
+    const lives = Math.max(0, state.lives);
+    document.querySelectorAll('#lives .pip').forEach((p, i) => p.classList.toggle('spent', i >= lives));
+    document.getElementById('lives').setAttribute('aria-label', tx('lives.left', { n: i18n.num(lives) }));
+    document.querySelectorAll('#shield .pip').forEach((p, i) => p.classList.toggle('spent', i >= state.shield));
+    document.getElementById('shield').setAttribute('aria-label', tx('ma.shield.left', { n: i18n.num(state.shield) }));
     updateProgress();
   }
   function updateTargetHUD() {
-    document.getElementById('target-val').textContent = state.target;
+    document.getElementById('target-val').textContent = i18n.num(state.target);
   }
   function updateProgress() {
     const pct = clamp((state.levelHits / state.levelGoal) * 100, 0, 100);
@@ -787,7 +821,6 @@
     if (state.deathT === 0 || (state.deathT > 0 && Math.floor(state.deathT * 10) % 2 === 0)) drawShip();
     drawParticles();
     drawFloaters();
-    if (state.paused) drawPaused();
     ctx.restore();
   }
   function drawBackdrop() {
@@ -1110,14 +1143,6 @@
       ctx.restore();
     }
   }
-  function drawPaused() {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
-    ctx.font = 'bold 80px "Lilita One", sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6; ctx.strokeStyle = '#0a0e1e';
-    ctx.strokeText('PAUSED', W / 2, H / 2);
-    ctx.fillStyle = '#e8ecff'; ctx.fillText('PAUSED', W / 2, H / 2);
-  }
   function roundRect(x, y, w, h, r) {
     const rr = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -1134,62 +1159,67 @@
   }
 
   // ===== Tweaks =====
-  function setupTweaks() {
-    const setRow = (id, key) => {
-      const row = document.getElementById(id);
-      row.querySelectorAll('.opt').forEach(opt => {
-        opt.classList.toggle('active', opt.dataset.value === TWEAKS[key]);
-        opt.addEventListener('click', () => {
-          TWEAKS[key] = opt.dataset.value;
-          row.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === TWEAKS[key]));
-          if (key === 'difficulty') {
-            if (TWEAKS[key] === 'easy') TWEAKS.speed = 0.7;
-            else if (TWEAKS[key] === 'normal') TWEAKS.speed = 1.0;
-            else TWEAKS.speed = 1.5;
-            document.getElementById('speed').value = TWEAKS.speed;
-            document.getElementById('speed-val').textContent = `${TWEAKS.speed.toFixed(1)}×`;
-          }
-          persistTweaks();
-        });
-      });
-    };
-    setRow('diff-row', 'difficulty');
-    setRow('theme-row', 'theme');
-    setRow('aim-row', 'aim');
-    setRow('ops-row', 'ops');
-    const sp = document.getElementById('speed');
-    const spVal = document.getElementById('speed-val');
-    sp.value = TWEAKS.speed;
-    spVal.textContent = `${TWEAKS.speed.toFixed(1)}×`;
-    sp.addEventListener('input', () => {
-      TWEAKS.speed = parseFloat(sp.value);
-      spVal.textContent = `${TWEAKS.speed.toFixed(1)}×`;
-      persistTweaks();
+  const DIFFS = ['easy', 'normal', 'hard'];
+  const SPEED = { easy: 0.7, normal: 1.0, hard: 1.5 };
+  const SKIES = ['blue', 'violet', 'aurora'];
+  const AIMS = ['rotate', 'mouse'];
+  const OPS = ['all', 'add'];
+  function timesText(value) {
+    const n = Number(value).toFixed(1);
+    return (i18n.lang === 'en' ? n : n.replace('.', ',')) + '\u00a0×';
+  }
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    face('set-diff', tx('set.diff', { v: tx('diff.' + TWEAKS.difficulty) }));
+    face('set-ops', tx('ma.set.ops', { v: tx('ma.ops.' + TWEAKS.ops) }));
+    face('set-aim', tx('ma.set.aim', { v: tx('ma.aim.' + TWEAKS.aim) }));
+    face('set-sky', tx('ma.set.sky', { v: tx('ma.theme.' + TWEAKS.theme) }));
+    document.getElementById('speed').value = TWEAKS.speed;
+    document.getElementById('speed-label').textContent = tx('ma.set.speed', { v: timesText(TWEAKS.speed) });
+    // the reminder at the foot of the screen names the keys of the chosen way to aim
+    const hint = document.getElementById('hint-text');
+    const key = TWEAKS.aim === 'mouse' ? 'ma.hint.mouse' : 'ma.hint.keys';
+    hint.setAttribute('data-k', key);
+    hint.innerHTML = tx(key);
+  }
+  function setupSettings() {
+    if (!DIFFS.includes(TWEAKS.difficulty)) TWEAKS.difficulty = 'normal';
+    if (!SKIES.includes(TWEAKS.theme)) TWEAKS.theme = 'blue';
+    if (!AIMS.includes(TWEAKS.aim)) TWEAKS.aim = 'rotate';
+    if (!OPS.includes(TWEAKS.ops)) TWEAKS.ops = 'all';
+    const next = (list, value) => list[(list.indexOf(value) + 1) % list.length];
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); try { draw(); } catch (e) {} });
+    // the difficulty sets the speed of the rocks, which the slider can then change
+    change('set-diff', () => { TWEAKS.difficulty = next(DIFFS, TWEAKS.difficulty); TWEAKS.speed = SPEED[TWEAKS.difficulty]; });
+    change('set-ops', () => { TWEAKS.ops = next(OPS, TWEAKS.ops); });
+    change('set-aim', () => { TWEAKS.aim = next(AIMS, TWEAKS.aim); });
+    change('set-sky', () => { TWEAKS.theme = next(SKIES, TWEAKS.theme); });
+    const speed = document.getElementById('speed');
+    speed.addEventListener('input', () => { TWEAKS.speed = parseFloat(speed.value); renderSettings(); persistTweaks(); });
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
-      try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {}
-    });
-    document.getElementById('gear-btn').addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {} }
-      else showTweaks();
-    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
-    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch(e) {}
+    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
   }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
-  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch(e) {}
+  setupSettings();
+  document.title = tx('name.mathasteroids');
+  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   // ===== Boot (title-screen idle background) =====
   state.ship.x = W / 2; state.ship.y = H / 2;
@@ -1207,12 +1237,12 @@
     if (!document.hidden) {
       lastTime = performance.now() - 16;
       try { draw(); } catch (e) {}
-      requestAnimationFrame(loop);
+      scheduleFrame();
     }
   });
   window.addEventListener('focus', () => {
     lastTime = performance.now() - 16;
     try { draw(); } catch (e) {}
   });
-  requestAnimationFrame(loop);
+  scheduleFrame();
 })();
