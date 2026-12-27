@@ -10,6 +10,12 @@ const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const games = args.length ? args : DEFAULT;
 // the gold button of the card that is showing: a card of the design system marks it, an older card calls it .big-btn
 const PRIMARY = '.overlay:not(.hidden) section:not([hidden]) [data-primary], .overlay:not(.hidden) .big-btn';
+// The gold button starts the run. A game that shows a card of its own before each level (Les parachutistes)
+// starts the level on that card's gold button.
+async function startRun(page, wait) {
+  await page.click(PRIMARY); await page.mouse.move(4, 4); await page.waitForTimeout(wait);
+  if (await page.evaluate(() => !!document.querySelector('.overlay:not(.hidden) [data-card="brief"]:not([hidden])'))) { await page.click('[data-card="brief"] [data-primary]'); await page.mouse.move(4, 4); await page.waitForTimeout(wait); }
+}
 
 const expose = async (page) => {
   await page.route('**/game.js', async (route) => {
@@ -60,8 +66,7 @@ async function endRun(page, score) {
       const first = await page.evaluate(() => window.__craftFirst); const later = await page.evaluate(() => window.__craftSnap());
       rep.line(tag + 'title card at load: animations on the card, the dim, anywhere', first && first.inCard.length === 0 && first.dim.length === 0 && first.all === 0, first ? first.inCard.length + ', ' + first.dim.length + ', ' + first.all : 'no card');
       rep.line(tag + 'title card and its button: same box in the first frame and 1 s later', first && first.card === later.card && first.btn === later.btn, first && first.card === later.card && first.btn === later.btn ? '0 px' : (first && first.card) + ' -> ' + later.card + '; ' + (first && first.btn) + ' -> ' + later.btn);
-      await page.click(PRIMARY); await page.mouse.move(4, 4);
-      await page.waitForTimeout(300);
+      await startRun(page, 300);
       const playing = await page.evaluate(() => !document.querySelector('.overlay:not(.hidden)'));
       if (!playing) { rep.line(tag + 'the run starts on the primary button', false, 'overlay still shown'); await context.close(); continue; }
       // --- HUD number ---
@@ -95,7 +100,7 @@ async function endRun(page, score) {
       await context.close();
       // --- a stored best above 0 is beaten ---
       ({ page, context } = await lib.open(browser, srv.url + game + '/', { width: 1280, height: 800, lang: 'fr', reducedMotion: reduced, before: expose, settle: 600, storage: { [key]: '50' } }));
-      await page.click(PRIMARY); await page.mouse.move(4, 4); await page.waitForTimeout(400);
+      await startRun(page, 400);
       const t0 = Date.now(); f = await endRun(page, 80);
       const early = await page.evaluate(() => window.__craftSnap()); const tEarly = Date.now() - t0;
       await page.waitForTimeout(Math.max(0, 600 - (Date.now() - t0)));

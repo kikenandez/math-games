@@ -24,7 +24,7 @@ If you enjoy these games, please consider [supporting on Patreon ❤](https://ww
 | Math Whack-a-Mole | Whack only the numbers that satisfy the rule |
 | Math Match-3 | Swap adjacent tiles to clear rule-matching lines |
 | Math Tower Defense (Les tours) | Place operator towers to reduce enemies to zero |
-| Paratroopers | Shoot target letters while rescuing friendly look-alikes |
+| Paratroopers (Les parachutistes) | Shoot target letters while rescuing friendly look-alikes |
 | Letter Tap (Tape-lettre) | Tap target letters and ignore b/d/p/q look-alikes |
 | Recall Crates (La caisse) | Memorize a letter sequence and type it back before landing |
 | Bee Buzz Says (L’abeille a dit) | Repeat the bee's honeycomb letter trail in order |

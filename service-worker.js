@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-arcade-static-v17';
+const CACHE_NAME = 'math-arcade-static-v18';
 
 const STATIC_ASSETS = [
   './',
@@ -34,6 +34,7 @@ const STATIC_ASSETS = [
   './beebuzzsays-html5/core.js',
   './beebuzzsays-html5/game.js',
   './beebuzzsays-html5/strings.js',
+  './paratroopers-html5/strings.js',
   './bidchallenge-html5/index.html',
   './bidchallenge-html5/game.js',
   './letterwhack-html5/index.html',

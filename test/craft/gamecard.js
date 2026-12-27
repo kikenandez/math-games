@@ -18,13 +18,16 @@ const STATES = ['title', 'end', 'pause', 'settings'];
 // what they must hold after one press on each control, for a game without a difficulty. pauseKey: the key that
 // opens the pause where P is a letter to type. running: the name of the phase a run starts in, when it is not
 // "playing". expose: more of the game's own names to reach, for a game that keeps its score outside `state`
-// (the bee keeps one per player in `session`).
+// (the bee keeps one per player in `session`). steps: how many tiles the title card has, when not three. brief:
+// the game shows a card of its own before each level, and its gold button starts the level.
 const GAME = {
   'letterwhack-html5': { ends: { tap: 'lw.end.tap', left: 'lw.end.left' }, clock: (s) => s.timeLeft, hud: 'Puntos', log: true },
   'mathtd-html5': { ends: { 'base destroyed!': 'td.end' }, begin: async (page) => { await page.keyboard.press('Space'); await page.waitForTimeout(1300); },
     clock: (s) => s.waveSpawnTimer + s.enemies.reduce((sum, e) => sum + e.progress, 0), hud: 'Vidas' },
   'recallcrates-html5': { ends: { order: 'rc.end.order', wrong: 'rc.end.letters', drop: 'rc.end.drop' }, clock: (s) => s.watchTimer + s.nextTimer + (s.crate ? s.crate.y : 0), hud: 'Puntos', log: true, pauseKey: 'Escape', running: 'watch' },
   'beebuzzsays-html5': { ends: { slow: 'bz.end.slow', wrong: 'bz.end.wrong' }, clock: (s) => s.watchTimer + s.inputTimer + s.nextTimer, hud: 'Puntos', log: true, pauseKey: 'Escape', running: 'watch', expose: ', session: session' },
+  'paratroopers-html5': { ends: { heli: 'pt.end.heli', truck: 'pt.end.truck', pile: 'pt.end.pile', para: 'pt.end.para' }, clock: (s) => s.elapsed, hud: 'Puntos', steps: 2, brief: true,
+    setting: 'pace', stored: /"pace":"fast".*"colorCues":false.*"theme":"dusk"/ },
   'numberfall-html5': { ends: { landed: 'nf.end' }, clock: (s) => s.spawnTimer + s.boxes.reduce((sum, b) => sum + b.age, 0), hud: 'Puntos', setting: 'truckColor', stored: /"palette":"noon".*"truckColor":"teal".*"allowNegatives":true/ },
   'mathfrogger-html5': { ends: { "TIME'S UP!": 'fg.end.time', 'squashed!': 'fg.end.car', 'SPLASH!': 'fg.end.water', 'swept off!': 'fg.end.swept' }, clock: (s) => s.countdown, hud: 'Puntos' },
 };
@@ -39,7 +42,10 @@ const expose = async (page) => {
 };
 const big = async (page) => { await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:200% !important}'; document.head.appendChild(s); })); await expose(page); };
 
-async function start(page) { await page.click('[data-card="title"] [data-primary]'); await page.mouse.move(2, 2); await page.waitForTimeout(350); }
+async function start(page) {
+  await page.click('[data-card="title"] [data-primary]'); await page.mouse.move(2, 2); await page.waitForTimeout(350);
+  if (cfg(current).brief) { await page.click('[data-card="brief"] [data-primary]'); await page.mouse.move(2, 2); await page.waitForTimeout(250); }
+}
 async function go(page, state) {
   if (state === 'title') return;
   await start(page);
@@ -272,6 +278,7 @@ function collectContrast() {
       rep.line(g + 'C3 chooser: arrow keys move the choice, one segment checked, one tab stop', c.lang === 'fr' && c.checked === 1 && c.stops === 1, c.lang + ', ' + c.checked + ' checked, ' + c.stops + ' tab stop');
       // Enter with focus on the page starts the run; P pauses; Escape resumes; settings; Escape resumes
       await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
+      if (G.brief) { await page.keyboard.press('Enter'); await page.waitForTimeout(250); } // the card before the level: Enter again
       const p1 = await page.evaluate(() => window.__craft.state.phase + ' ' + !document.querySelector('.overlay:not(.hidden)'));
       if (G.begin) await G.begin(page);
       await page.keyboard.press(G.pauseKey || 'p'); await page.waitForTimeout(150); const p2 = await page.evaluate(() => window.MathArcadeShell.currentCard() + ' ' + window.__craft.state.paused);
@@ -325,7 +332,8 @@ function collectContrast() {
     {
       const { page, context } = await lib.open(browser, url, { width: 390, height: 844, lang: 'fr', before: expose, settle: 250 });
       const snap = await page.locator('.card').ariaSnapshot(); await context.close();
-      rep.line(g + 'C12 title card: back link, sound, a named radio group, a list of steps each with "Étape n sur 3"', /link "Retour à tous les jeux"/.test(snap) && /button "Son activé"/.test(snap) && /radiogroup "Langue"/.test(snap) && (snap.match(/img "Étape \d sur 3"/g) || []).length === 3 && /- list:/.test(snap), (snap.match(/img "Étape \d sur 3"/g) || []).length + ' steps named');
+      const n = G.steps || 3; const named = (snap.match(new RegExp('img "Étape \\d sur ' + n + '"', 'g')) || []).length;
+      rep.line(g + 'C12 title card: back link, sound, a named radio group, a list of steps each with "Étape n sur ' + n + '"', /link "Retour à tous les jeux"/.test(snap) && /button "Son activé"/.test(snap) && /radiogroup "Langue"/.test(snap) && named === n && /- list:/.test(snap), named + ' steps named');
     }
     // ---- the end card says what ended the run, and shows the three figures ----
     {

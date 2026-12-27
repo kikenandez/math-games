@@ -219,7 +219,8 @@ footer .btn{margin-top:16px}
 .snd>.face{width:48px;height:48px;padding:0}
 .lockup{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px}
 .emblem{flex:none;width:96px;border:2px solid var(--encre);border-radius:8px}
-.cname{flex:1 1 min-content;max-width:none;font-family:var(--display);font-weight:700;font-size:1.5rem;text-wrap:balance}
+/* the longest word of a name (PARACHUTISTES) stays inside the card when text is enlarged to 200% */
+.cname{flex:1 1 min-content;max-width:none;font-family:var(--display);font-weight:700;font-size:1.5rem;font-size:min(1.5rem,12.5cqi);text-wrap:balance}
 .cline{margin-top:12px}
 .steps{display:flex;flex-direction:column;gap:8px;margin:16px 0 0;padding:0;list-style:none}
 .step{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 12px;align-items:start;border:2px solid var(--encre);border-radius:8px;background:var(--creux);padding:8px}
@@ -270,7 +271,7 @@ footer .btn{margin-top:16px}
   45%{transform:translate(var(--dx),var(--dy)) rotate(calc(var(--spin) * .45)) scale(1)}
   100%{opacity:0;transform:translate(calc(var(--dx) * 1.25),calc(var(--dy) + 62vh)) rotate(var(--spin)) scale(1)}
 }
-@media (max-width:374px){ .cname{font-size:1.375rem} }
+@media (max-width:374px){ .cname{font-size:1.375rem;font-size:min(1.375rem,12.5cqi)} }
 @media (min-width:375px){ .chrome .back .mark{display:block} }
 /* The steps stand side by side once the card is wide enough for three columns of its own text (22.7em:
    a 480 px screen at the usual text size), so that text enlarged to 200% keeps them stacked. */
@@ -284,7 +285,7 @@ footer .btn{margin-top:16px}
   .card{max-height:calc(100vh - 62px);max-height:calc(100dvh - 62px);box-shadow:0 14px 0 var(--encre);margin-bottom:14px;padding:32px 32px 0;font-size:1.25rem}
   .lockup{gap:16px;margin-top:24px}
   .emblem{width:144px}
-  .cname{font-size:2.5rem}
+  .cname{font-size:2.5rem;font-size:min(2.5rem,12.5cqi)}
   .cline{margin-top:16px}
   .steps{gap:16px;margin-top:24px}
   .step{padding:12px}

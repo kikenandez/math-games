@@ -105,7 +105,7 @@ window.MathArcadeStrings = {
   'sent.mathmatch3': { fr: 'Échange deux tuiles voisines. Aligne trois nombres qui obéissent à la règle.', en: 'Swap two tiles that touch. Line up three numbers that fit the rule.', es: 'Cambia de sitio dos fichas vecinas. Alinea tres números que cumplan la regla.' },
   'name.mathtd': { fr: 'Les tours', en: 'Math Tower Defense', es: 'Las torres' },
   'sent.mathtd': { fr: 'Des nombres avancent sur le chemin. Pose des tours qui soustraient ou divisent pour les ramener à 0.', en: 'Numbers walk along the path. Place towers that subtract or divide to bring them down to 0.', es: 'Unos números avanzan por el camino. Coloca torres que restan o dividen para dejarlos en 0.' },
-  'name.paratroopers': { fr: 'Parachutistes', en: 'Paratroopers', es: 'Paracaidistas' },
+  'name.paratroopers': { fr: 'Les parachutistes', en: 'Paratroopers', es: 'Los paracaidistas' },
   'sent.paratroopers': { fr: 'Des lettres descendent en parachute. Vise celles qu’on te demande, p ou q, b ou d, et laisse passer les autres.', en: 'Letters float down on parachutes. Aim at the ones you are asked for, p or q, b or d, and let the others land.', es: 'Bajan letras en paracaídas. Apunta a las que te piden, p o q, b o d, y deja pasar las demás.' },
   'name.letterwhack': { fr: 'Tape-lettre', en: 'Letter Tap', es: 'Toca la letra' },
   'sent.letterwhack': { fr: 'Des lettres sortent des trous. Tape seulement sur celle qu’on te demande\u00a0: b, d, p ou q.', en: 'Letters pop out of the holes. Tap only the one you are asked for: b, d, p or q.', es: 'Salen letras de los agujeros. Toca solo la que te piden: b, d, p o q.' },

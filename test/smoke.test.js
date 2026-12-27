@@ -545,6 +545,16 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
   assert.match(read('beebuzzsays-html5/index.html'), /data-heading="name\.beebuzzsays"/);
   assert.match(read('beebuzzsays-html5/game.js'), /document\.title = tx\('name\.beebuzzsays'\)/);
   assert.ok(read('index.html').includes('>L’abeille a dit<'), 'the hub\'s HTML carries the French name');
+  // Les parachutistes: Paratroopers (Parachutistes on the French hub) until its card was rebuilt.
+  const paras = games.find((entry) => entry.id === 'paratroopers');
+  assert.deepEqual({ ...table['name.paratroopers'] }, { fr: 'Les parachutistes', en: 'Paratroopers', es: 'Los paracaidistas' });
+  assert.equal(paras.title, table['name.paratroopers'].en, 'the registry carries the English name');
+  assert.deepEqual([paras.url, paras.bestKey, paras.lastPlayedKey],
+    ['paratroopers-html5/index.html', 'paratroopers_best', 'mathArcade.lastPlayed.paratroopers'], 'folder and storage keys are unchanged');
+  assert.match(read('paratroopers-html5/index.html'), /<title>Les parachutistes<\/title>/);
+  assert.match(read('paratroopers-html5/index.html'), /data-heading="name\.paratroopers"/);
+  assert.match(read('paratroopers-html5/game.js'), /document\.title = tx\('name\.paratroopers'\)/);
+  assert.ok(read('index.html').includes('>Les parachutistes<'), 'the hub\'s HTML carries the French name');
   // the log page names the letter games through the older dictionary
   assert.match(read('report.js'), /title: 'Letter Tap'/);
   assert.match(read('report.js'), /title: 'Recall Crates'/);

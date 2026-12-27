@@ -4,6 +4,9 @@
 // =====================================================================
 
 (() => {
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -34,6 +37,8 @@
   const state = {
     shake: 0,
     phase: 'title', // 'title', 'briefing', 'playing', 'level_clear', 'game_over'
+    paused: false,  // a card (pause or settings) is over a level being played
+    clearTimer: 0,  // seconds left before the card of the next level
     score: 0,
     best: parseInt(localStorage.getItem('paratroopers_best') || '0', 10) || 0,
     level: 1,
@@ -80,7 +85,6 @@
     },
     
     elapsed: 0,
-    levelClearTimer: null,
     keys: {},
     mouse: { x: 0, y: 0 },
     fireCooldown: 0,
@@ -139,14 +143,17 @@
     state.turret.angle = clamp(Math.atan2(dy, dx), -Math.PI * 0.9, -Math.PI * 0.1);
   });
 
+  // a press on a button of the HUD (the settings) is not a shot
+  const onButton = (e) => !!(e.target && e.target.closest && e.target.closest('button, a'));
+
   window.addEventListener('mousedown', (e) => {
-    if (state.phase === 'playing') {
+    if (state.phase === 'playing' && !state.paused && !onButton(e)) {
       fireTurret();
     }
   });
 
   window.addEventListener('touchstart', (e) => {
-    if (state.phase === 'playing') {
+    if (state.phase === 'playing' && !state.paused && !onButton(e)) {
       const t = e.touches[0];
       state.mouse.x = t.clientX;
       state.mouse.y = t.clientY;
@@ -159,16 +166,15 @@
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      if (state.phase === 'title') {
-        startGame();
-      } else if (state.phase === 'briefing') {
-        commenceLevel();
-      } else if (state.phase === 'game_over') {
-        startGame();
-      }
+    // A key pressed on a link or a button belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (!control && (e.key === 'Enter' || e.key === ' ')) {
+      if (state.phase === 'title' || (state.phase === 'game_over' && shell.currentCard() === 'end')) { e.preventDefault(); startGame(); }
+      else if (state.phase === 'briefing') { e.preventDefault(); commenceLevel(); }
+      return;
     }
+    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); }
   });
 
   // ===== Game flow triggers =====
@@ -181,9 +187,8 @@
     state.leftPile = [];
     state.rightPile = [];
     
-    document.getElementById('overlay-title').classList.add('hidden');
-    document.getElementById('overlay-over').classList.add('hidden');
-    
+    state.paused = false;
+
     setupLevelBriefing();
   }
 
@@ -215,17 +220,35 @@
     state.trucks.right = { x: W + 80, targetX: W - 140, status: 'driving_in', doorsOpen: 0, passengers: 0, speed: 120 };
     
     // Update overlays
-    document.getElementById('rule-level-num').textContent = state.level;
-    document.getElementById('rule-legend').innerHTML = buildLegend(state.activeRule);
-    document.getElementById('overlay-rule').classList.remove('hidden');
-    
+    renderTiles(document.getElementById('brief-steps'), state.activeRule);
+    shell.showCard('brief');
+    document.querySelector('[data-card-heading]').textContent = tx('pt.brief.h', { n: i18n.num(state.level) });
+
     updateHUD();
   }
 
   function commenceLevel() {
-    document.getElementById('overlay-rule').classList.add('hidden');
+    if (state.phase !== 'briefing') return;
+    shell.hideCard();
     state.phase = 'playing';
+    lastTime = performance.now();
     updateHUD();
+  }
+
+  // A pause is a card over the playfield: "Pause", or the settings. The level waits behind it.
+  function pause(card) {
+    if (state.phase !== 'playing' && state.phase !== 'level_clear') return;
+    state.paused = true;
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
+  function togglePause() {
+    if (state.paused) resume(); else pause();
   }
 
   function fireTurret() {
@@ -346,20 +369,19 @@
     state.trucks.right.status = 'driving_out';
     updateHUD();
 
-    state.levelClearTimer = setTimeout(() => {
-      state.level++;
-      setupLevelBriefing();
-    }, 1800);
+    // counted in update(), so that it waits behind a card
+    state.clearTimer = 1.8;
   }
 
   function clearPendingLevelTransition() {
-    if (!state.levelClearTimer) return;
-    clearTimeout(state.levelClearTimer);
-    state.levelClearTimer = null;
+    state.clearTimer = 0;
   }
 
-  function handleGameOver(reason) {
+  // What ended the run, and the sentence the end card shows for it.
+  const ENDS = { heli: 'pt.end.heli', para: 'pt.end.para', truck: 'pt.end.truck', pile: 'pt.end.pile' };
+  function gameOver(why) {
     state.phase = 'game_over';
+    state.paused = false;
     
     // Save high score
     if (state.score > state.best) {
@@ -386,26 +408,16 @@
       });
     }
     
-    // Set overlays
-    document.getElementById('over-reason').textContent = reason;
-    document.getElementById('over-score').textContent = state.score;
-    document.getElementById('over-level').textContent = state.level;
-    document.getElementById('over-best').textContent = state.best;
-    // Look-alike (reversal) insight: how many connected shots hit the wrong, mirror letter.
-    const m = state.metrics;
-    const connected = m.badHits + m.friendlyFire;
-    const pct = connected ? Math.round((m.friendlyFire / connected) * 100) : 0;
-    const mixEl = document.getElementById('over-mix');
-    const barEl = document.getElementById('over-mix-bar');
-    const capEl = document.getElementById('over-cap');
-    if (mixEl) mixEl.textContent = m.friendlyFire;
-    if (barEl) barEl.style.width = pct + '%';
-    if (capEl) {
-      capEl.textContent = m.friendlyFire === 0
-        ? `Zero look-alike mix-ups — you read every letter. ${m.rescues} rescued.`
-        : `${pct}% of your hits struck the look-alike letter (b↔d, p↔q) by mistake. ${m.rescues} rescued. Fewer mix-ups is sharper.`;
-    }
-    document.getElementById('overlay-over').classList.remove('hidden');
+    // The end card
+    const what = document.getElementById('end-what');
+    const key = ENDS[why] || ENDS.para;
+    what.setAttribute('data-k', key);
+    what.textContent = tx(key);
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-level').textContent = i18n.num(state.level);
+    shell.showCard('end');
     
     updateHUD();
   }
@@ -425,6 +437,14 @@
       if (state.turret.recoil < 0) state.turret.recoil = 0;
     }
     if (state.fireCooldown > 0) state.fireCooldown -= dt;
+
+    if (state.phase === 'level_clear' && state.clearTimer > 0) {
+      state.clearTimer -= dt;
+      if (state.clearTimer <= 0) {
+        state.level++;
+        setupLevelBriefing();
+      }
+    }
 
     if (state.phase === 'playing') {
       // 1. Spawners updates
@@ -695,7 +715,7 @@
       window.MathArcadeAudio?.event('DEATH');
       
       if (state.lives <= 0) {
-        handleGameOver('Shot down friendly rescue fleet!');
+        gameOver('heli');
         return;
       }
     }
@@ -746,7 +766,7 @@
       window.MathArcadeAudio?.event('DEATH');
       
       if (state.lives <= 0) {
-        handleGameOver('Shot down friendly paratroopers!');
+        gameOver('para');
         return;
       }
     }
@@ -861,7 +881,7 @@
       showFloaterAt(p.x, groundY - 80, 'FRIENDLY DOWN! −1♥ −15', '#ff5c7c');
       window.MathArcadeAudio?.event('DEATH');
       if (state.lives <= 0) {
-        handleGameOver('Shot down friendly paratroopers!');
+        gameOver('para');
         return;
       }
     }
@@ -990,7 +1010,7 @@
     }
     showFloaterAt(ex, ey - 50, 'TRUCK DOWN!', '#ff5c7c');
     window.MathArcadeAudio?.event('DEATH');
-    handleGameOver('A bad paratrooper destroyed the rescue truck!');
+    gameOver('truck');
   }
 
   function triggerTruckSparks(x, y) {
@@ -1019,7 +1039,7 @@
     const climbInterval = setInterval(() => {
       if (step >= pile.length) {
         clearInterval(climbInterval);
-        handleGameOver('Turret sabotaged! Landed paratroopers blew up the base!');
+        gameOver('pile');
       } else {
         // Draw climbers stepping onto turret
         pile[step].x = state.turret.x + (side === 'left' ? -15 + step * 4 : 15 - step * 4);
@@ -1066,7 +1086,6 @@
   }
 
   // ===== Mission legend (visual rule — replaces the old truncated RULE badge) =====
-  function glyphHTML(letter, kind, cls) { return `<span class="glyph ${kind} ${cls || ''}">${letter}</span>`; }
   function ruleTokens(rule, which) {
     if (!rule) return [];
     if (rule.type === 'para') return [{ letter: which === 'shoot' ? rule.shoot : rule.save, entity: 'trooper' }];
@@ -1074,34 +1093,36 @@
     if (which === 'shoot') return [{ letter: rule.shootPara, entity: 'trooper' }, { letter: rule.shootHeli, entity: 'chopper' }];
     return [{ letter: rule.savePara, entity: 'trooper' }, { letter: rule.saveHeli, entity: 'chopper' }];
   }
-  function entityLabel(toks) {
-    const ents = [...new Set(toks.map(t => t.entity))];
-    return ents.map(e => e === 'chopper' ? 'helicopters' : 'parachute troopers').join(' & ');
+  // The two tiles of a card: what to aim at, what to leave alone, for one level's rule.
+  function renderTiles(list, rule) {
+    if (!list || !rule) return;
+    const aim = ruleTokens(rule, 'shoot').map(t => t.letter);
+    const rest = ruleTokens(rule, 'save').map(t => t.letter);
+    const chip = (letter, target) => `<span class="chip-l${target ? ' t' : ''}">${letter}</span>`;
+    list.querySelector('[data-tokens="aim"]').innerHTML = aim.map(l => chip(l, true)).join('');
+    list.querySelector('[data-tokens="let"]').innerHTML = rest.map(l => chip(l, false)).join('');
+    const both = rule.type === 'both';
+    list.querySelector('[data-who="aim"]').textContent = both ? tx('pt.who.both', { a: aim[0], b: aim[1] }) : tx('pt.who.' + rule.type, { a: aim[0] });
+    list.querySelector('[data-who="let"]').textContent = both ? tx('pt.who.both', { a: rest[0], b: rest[1] }) : tx('pt.rest.' + rule.type, { a: rest[0] });
   }
-  function buildLegend(rule) {
-    const sh = ruleTokens(rule, 'shoot'), sv = ruleTokens(rule, 'save');
-    const shG = sh.map(t => glyphHTML(t.letter, 'shoot', 'lbig')).join('');
-    const svG = sv.map(t => glyphHTML(t.letter, 'save', 'lbig')).join('');
-    return `
-      <div class="lcol shoot"><div class="lhead">🎯 SHOOT</div><div class="ltokens">${shG}</div><div class="ldesc">these ${entityLabel(sh)} — zap them</div></div>
-      <div class="lcol save"><div class="lhead">🛟 SAVE</div><div class="ltokens">${svG}</div><div class="ldesc">let these land &amp; reach the truck</div></div>`;
-  }
+  // The same rule under the HUD while the level is played.
   function updateMissionBar() {
     const el = document.getElementById('mission');
     if (!el) return;
     if (state.phase !== 'playing' || !state.activeRule) { el.classList.remove('show'); return; }
-    const sh = ruleTokens(state.activeRule, 'shoot').map(t => glyphHTML(t.letter, 'shoot')).join('');
-    const sv = ruleTokens(state.activeRule, 'save').map(t => glyphHTML(t.letter, 'save')).join('');
-    el.innerHTML = `<div class="m-grp shoot"><span class="m-verb">SHOOT</span>${sh}</div><div class="m-div"></div><div class="m-grp save"><span class="m-verb">SAVE</span>${sv}</div>`;
+    const tok = (which, kind) => ruleTokens(state.activeRule, which).map(t => `<span class="tok ${kind}">${t.letter}</span>`).join('');
+    el.innerHTML = `<div class="m-grp"><span class="m-verb">${tx('pt.bar.aim')}</span>${tok('shoot', 'aim')}</div><div class="m-div"></div><div class="m-grp"><span class="m-verb">${tx('pt.bar.let')}</span>${tok('save', 'let')}</div>`;
     el.classList.add('show');
   }
 
   function updateHUD() {
-    document.getElementById('hp').textContent = '♥'.repeat(Math.max(0, state.lives)) || '–';
-    document.getElementById('score').textContent = state.score;
-    document.getElementById('level').textContent = state.level;
-    const parasLeftEl = document.getElementById('paras-left');
-    if (parasLeftEl) parasLeftEl.textContent = Math.max(0, state.spawners.parasRemaining);
+    const hp = document.getElementById('hp');
+    const lives = Math.max(0, state.lives);
+    hp.querySelectorAll('.heart').forEach((heart, i) => heart.classList.toggle('lost', i >= lives));
+    hp.setAttribute('aria-label', tx('lives.left', { n: lives }));
+    document.getElementById('score').textContent = i18n.num(state.score);
+    document.getElementById('level').textContent = i18n.num(state.level);
+    document.getElementById('paras-left').textContent = i18n.num(Math.max(0, state.spawners.parasRemaining));
     updateMissionBar();
   }
 
@@ -1692,7 +1713,7 @@
     if (dt > 0.1) dt = 0.1;
 
     // Resilience: one bad frame should never kill the whole game loop.
-    try { update(dt); draw(); }
+    try { if (!state.paused) update(dt); draw(); }
     catch (err) { console.error('Paratroopers loop error:', err); }
     requestAnimationFrame(loop);
   }
@@ -1701,48 +1722,46 @@
   document.getElementById('start-btn').addEventListener('click', startGame);
   document.getElementById('rule-btn').addEventListener('click', commenceLevel);
   document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
 
-  // ===== Tweaks panel (gear) + hub edit-mode protocol =====
-  function setupTweaks() {
-    const wire = (rowId, key, isToggle) => {
-      const row = document.getElementById(rowId);
-      if (!row) return;
-      const current = () => (isToggle ? (colorOn() ? 'on' : 'off') : String(TWEAKS[key]));
-      row.querySelectorAll('.opt').forEach(opt => {
-        opt.classList.toggle('active', opt.dataset.value === current());
-        opt.addEventListener('click', () => {
-          TWEAKS[key] = isToggle ? (opt.dataset.value === 'on') : opt.dataset.value;
-          const now = current();
-          row.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === now));
-          persistTweaks();
-        });
-      });
-    };
-    wire('pace-row', 'pace', false);
-    wire('color-row', 'colorCues', true);
-    wire('theme-row', 'theme', false);
-    const gear = document.getElementById('gear-btn');
-    const close = document.getElementById('tweaks-close');
-    gear?.addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); notifyDismiss(); } else showTweaks();
-    });
-    close?.addEventListener('click', () => { hideTweaks(); notifyDismiss(); });
+  // ===== Settings card + hub edit-mode protocol =====
+  const PACES = ['relaxed', 'normal', 'fast'];
+  const SKIES = ['day', 'dusk'];
+  const next = (list, value) => list[(list.indexOf(value) + 1) % list.length];
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    face('set-pace', tx('pt.set.pace', { v: tx('pt.pace.' + TWEAKS.pace) }));
+    face('set-cues', tx('pt.set.cues', { v: tx(colorOn() ? 'pt.cues.on' : 'pt.cues.off') }));
+    face('set-sky', tx('pt.set.sky', { v: tx('pt.sky.' + TWEAKS.theme) }));
+  }
+  function setupSettings() {
+    if (!PACES.includes(TWEAKS.pace)) TWEAKS.pace = 'normal';
+    if (!SKIES.includes(TWEAKS.theme)) TWEAKS.theme = 'day';
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); try { draw(); } catch (e) {} });
+    change('set-pace', () => { TWEAKS.pace = next(PACES, TWEAKS.pace); });
+    change('set-cues', () => { TWEAKS.colorCues = !colorOn(); });
+    change('set-sky', () => { TWEAKS.theme = next(SKIES, TWEAKS.theme); });
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => { resume(); notifyDismiss(); });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() { window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS); try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {} }
   function notifyDismiss() { try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {} }
-  function showTweaks() { document.getElementById('tweaks')?.classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks')?.classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data; if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
+  setupSettings();
   try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   // Initialize
-  document.getElementById('title-legend').innerHTML = buildLegend(LEVEL_DATA[0]);
+  document.title = tx('name.paratroopers');
+  renderTiles(document.getElementById('title-steps'), LEVEL_DATA[0]);
   updateHUD();
   requestAnimationFrame(loop);
 })();

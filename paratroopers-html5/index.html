@@ -1,277 +1,212 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr" data-system="2">
 <head>
 <meta charset="utf-8">
-<title>Paratroopers</title>
+<title>Les parachutistes</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#050614">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Fredoka:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Andika:wght@400;700&amp;family=Fredoka:wght@600&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Andika:wght@400;700&amp;family=Fredoka:wght@600&amp;display=swap"></noscript>
+<link rel="stylesheet" href="../arcade-system.css">
 <style>
+  /* The playfield's own pieces. The HUD keeps its ground, outline and place; the design system sets only its
+     text: labels in the text face at 14 px, numbers in the display face at 22 px, and no text under 14 px. */
   :root {
-    --ink: #12182e;
-    --ink-soft: rgba(255,244,224,0.6);
-    --paper: #fff4e6;
-    --accent: #ff7a3d;   /* orange */
-    --gold: #ffce4d;
-    --good: #5cd97a;     /* save / friendly */
-    --hot: #ff5d6c;      /* shoot / danger */
-    --cool: #5cd9ff;
-    --panel: rgba(18, 24, 46, 0.92);
-    --panel-solid: #161d38;
-    --shadow: rgba(6, 9, 24, 0.55);
-    --radius: 14px;
+    --ink: #12182e; --paper: #fff4e6; --accent: #ff7a3d; --gold: #ffce4d; --good: #5cd97a; --hot: #ff5d6c;
+    --panel: rgba(18, 24, 46, 0.92); --shadow: rgba(6, 9, 24, 0.55);
   }
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-    background: #050614; font-family: 'Fredoka', sans-serif; color: var(--paper);
-    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
-  }
-  #game-wrap { position: fixed; inset: 0; overflow: hidden; }
-  canvas#game { display: block; width: 100%; height: 100%; cursor: crosshair; }
-
-  /* ============================ HUD ============================ */
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #050614; }
+  canvas#game { cursor: crosshair; }
   #hud {
-    position: absolute; top: 14px; left: 14px; right: 14px;
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-    pointer-events: none; z-index: 5;
+    position: absolute; top: 14px; left: 14px; right: 14px; z-index: 5;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none;
   }
-  .hud-cluster { display: flex; gap: 8px; align-items: stretch; }
-  .chip {
-    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 12px;
-    padding: 6px 12px 7px; box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    display: flex; flex-direction: column; align-items: flex-start; line-height: 1; min-width: 52px;
-  }
-  .chip .label { font-size: 9px; color: var(--ink-soft); letter-spacing: 0.16em; font-weight: 600; text-transform: uppercase; margin-bottom: 3px; }
-  .chip .val { font-family: 'Lilita One', sans-serif; font-size: 21px; }
-  .chip.score .val { color: var(--gold); }
-  .chip.level .val { color: var(--good); }
-  .chip.targets .val { color: var(--accent); }
-  .chip.lives { align-items: center; justify-content: center; }
-  .chip.lives .hearts { font-family: 'Lilita One'; font-size: 19px; color: var(--hot); letter-spacing: 2px; }
-
-  .icon-btn {
-    pointer-events: auto; width: 40px; height: 40px; flex: 0 0 auto;
+  .hud-cluster { display: flex; gap: 8px; align-items: flex-start; }
+  .hchip {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 48px;
+    padding: 6px 11px; line-height: 1;
     background: var(--panel); border: 2.5px solid var(--paper); border-radius: 12px;
     box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
-    font-size: 18px; color: var(--paper); padding: 0; transition: transform 0.1s;
+  }
+  .hchip .label { font: 700 .875rem/1.2 var(--text); color: var(--papier); white-space: nowrap; }
+  .hchip .val { font-family: var(--display); font-weight: 700; font-size: 1.375rem; line-height: 1.1; color: var(--paper); }
+  .hchip.score .val { color: var(--gold); }
+  .hchip.level .val { color: var(--good); }
+  .hchip.targets .val { color: #ff9a6b; }
+  .lives {
+    display: flex; gap: 5px; align-items: center; height: 48px; padding: 0 11px;
+    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 12px;
+    box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
+  }
+  .heart {
+    flex: none; width: 22px; height: 20px; background: var(--hot);
+    clip-path: path("M11 19 L1 9 A5 5 0 0 1 11 5 A5 5 0 0 1 21 9 Z");
+  }
+  .heart.lost { background: #6d7388; transform: scale(0.82); }
+  .icon-btn {
+    pointer-events: auto; flex: none; display: flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px; padding: 0; cursor: pointer; color: var(--paper);
+    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 12px;
+    box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
   }
   .icon-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--shadow); }
 
-  /* ===== Mission legend (replaces the truncated RULE badge) ===== */
+  /* The rule of the level, under the HUD while a level is played: what to aim at, what to leave alone.
+     The letters are set in the text face, where b, d, p and q are easiest to tell apart, in ink on both colours. */
   #mission {
-    position: absolute; top: 66px; left: 50%; transform: translateX(-50%);
-    display: none; align-items: center; gap: 12px; z-index: 5; pointer-events: none;
+    /* under the badges, whose height follows the text size */
+    position: absolute; top: calc(33px + 2.94rem); left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none;
+    display: none; align-items: center; gap: 10px; padding: 6px 12px; max-width: calc(100vw - 28px);
     background: var(--panel); border: 2.5px solid var(--paper); border-radius: 14px;
-    padding: 7px 14px; box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    max-width: calc(100vw - 28px);
+    box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
   }
   #mission.show { display: flex; }
-  .m-grp { display: flex; align-items: center; gap: 8px; }
-  .m-verb { font-family: 'Lilita One', sans-serif; font-size: 12px; letter-spacing: 0.08em; }
-  .m-grp.shoot .m-verb { color: var(--hot); }
-  .m-grp.save .m-verb { color: var(--good); }
-  .m-div { width: 2px; height: 26px; background: rgba(255,244,224,0.18); border-radius: 2px; }
-  .glyph {
-    width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-    font-family: 'Lilita One', sans-serif; font-size: 18px; border: 2.5px solid var(--ink);
-    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.3); position: relative;
+  .m-grp { display: flex; align-items: center; gap: 6px; }
+  .m-verb { font: 700 .875rem/1.2 var(--text); color: var(--papier); white-space: nowrap; }
+  .m-div { flex: none; width: 2px; height: 26px; border-radius: 2px; background: rgba(255,244,224,0.3); }
+  .tok {
+    flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    border: 2.5px solid var(--ink); font: 700 18px/1 var(--text); color: var(--ink);
   }
-  .glyph.shoot { background: var(--hot); color: #fff; }
-  .glyph.save  { background: var(--good); color: var(--ink); }
-  .glyph.heli::after, .glyph.para::after {
-    content: ''; position: absolute; font-size: 9px;
-  }
-  .glyph-wrap { display: flex; align-items: center; gap: 5px; }
-  .glyph-tag { font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+  .tok.aim { background: var(--hot); }
+  .tok.let { background: var(--good); }
 
-  /* ============================ SETTINGS ============================ */
-  #tweaks {
-    position: absolute; top: 62px; right: 14px; width: 244px; pointer-events: auto;
-    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 16px;
-    box-shadow: 0 8px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    padding: 13px 15px 15px; z-index: 30; display: none;
+  /* On a phone the lives and the settings button stand one above the other, and the rule goes beside them. */
+  @media (max-width: 479px) {
+    .hud-cluster.right { flex-direction: column; align-items: flex-end; }
+    #hud { gap: 8px; }
+    .hud-cluster { gap: 6px; }
+    .hchip { padding: 6px 9px; }
+    #mission { left: 14px; transform: none; max-width: calc(100vw - 28px - 56px); gap: 8px; padding: 6px 9px; }
+    .m-grp { gap: 4px; }
+    .tok { width: 28px; height: 28px; }
   }
-  #tweaks.open { display: block; }
-  #tweaks h3 { font-family: 'Lilita One', sans-serif; font-size: 16px; margin: 0 0 11px; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: space-between; }
-  #tweaks .close { background: none; border: none; cursor: pointer; color: var(--ink-soft); font-size: 21px; font-family: 'Lilita One', sans-serif; line-height: 1; }
-  .tweak-row { margin: 0 0 11px; }
-  .tweak-row:last-child { margin-bottom: 0; }
-  .tweak-row .lbl { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.13em; color: var(--ink-soft); margin-bottom: 5px; }
-  .tweak-row .opts { display: flex; gap: 5px; }
-  .tweak-row .opt {
-    flex: 1; text-align: center; padding: 6px 4px; border: 2px solid rgba(255,244,224,0.5); border-radius: 9px;
-    background: rgba(0,0,0,0.25); color: var(--paper); font-family: 'Lilita One', sans-serif; font-size: 11px;
-    cursor: pointer; transition: all 0.12s; white-space: nowrap;
-  }
-  .tweak-row .opt.active { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 2px 0 var(--shadow); }
-  .tweak-row .hint { font-size: 10px; color: rgba(255,244,224,0.42); margin-top: 4px; font-family: 'Fredoka', sans-serif; }
 
-  /* ============================ OVERLAYS ============================ */
-  .overlay {
-    position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 18px;
-    background: radial-gradient(ellipse at 50% 38%, rgba(18,24,46,0.5), rgba(5,6,20,0.9));
-  }
-  .overlay.hidden { display: none !important; }
-  .card {
-    position: relative; background: var(--panel-solid); border: 3px solid var(--paper); border-radius: 24px;
-    box-shadow: 0 14px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.12);
-    padding: 30px 36px 32px; text-align: center; width: min(560px, calc(100vw - 28px));
-    max-height: calc(100vh - 32px); overflow-y: auto;
-  }
-  .card::-webkit-scrollbar { width: 0; }
-  .card h1 { font-family: 'Lilita One', sans-serif; font-size: clamp(30px, 6vw, 46px); line-height: 1.06; margin: 0; color: var(--paper); letter-spacing: 0.02em; text-shadow: 0 3px 0 var(--shadow); }
-  .card h1 .acc { color: var(--accent); }
-  .card .sub { font-family: 'Fredoka', sans-serif; font-weight: 600; color: var(--ink-soft); font-size: 14px; margin: 10px 0 0; }
-  .card p { font-family: 'Fredoka', sans-serif; font-size: 14px; line-height: 1.5; color: rgba(255,244,224,0.85); margin: 16px 0 0; }
-  .card p b { color: var(--paper); }
-
-  /* Big legend on title/briefing — teaches the letterforms */
-  .legend {
-    display: flex; gap: 10px; justify-content: center; margin: 22px 0 2px; flex-wrap: wrap;
-  }
-  .legend .lcol {
-    flex: 1; min-width: 150px; background: rgba(0,0,0,0.26); border: 2px solid rgba(255,244,224,0.35);
-    border-radius: 16px; padding: 14px 12px;
-  }
-  .legend .lcol.shoot { border-color: rgba(255,93,108,0.6); }
-  .legend .lcol.save { border-color: rgba(92,217,122,0.55); }
-  .legend .lhead { font-family: 'Lilita One', sans-serif; font-size: 13px; letter-spacing: 0.06em; margin-bottom: 10px; }
-  .legend .lcol.shoot .lhead { color: var(--hot); }
-  .legend .lcol.save .lhead { color: var(--good); }
-  .legend .ltokens { display: flex; gap: 12px; justify-content: center; align-items: center; }
-  .legend .lbig { width: 46px; height: 46px; font-size: 26px; }
-  .legend .ldesc { font-size: 11px; color: var(--ink-soft); margin-top: 9px; line-height: 1.35; }
-
-  .big-btn {
-    font-family: 'Lilita One', sans-serif; font-size: 25px; letter-spacing: 0.05em;
-    background: linear-gradient(180deg, #ff985c, var(--accent)); color: #fff;
-    border: 3px solid var(--paper); border-radius: 14px; padding: 12px 40px; margin-top: 24px;
-    box-shadow: 0 6px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.3); cursor: pointer; white-space: nowrap;
-    transition: transform 0.1s, box-shadow 0.1s;
-  }
-  .big-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.3); }
-  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.3); }
-
-  .stats-row { display: flex; gap: 9px; justify-content: center; margin: 22px 0 0; flex-wrap: wrap; }
-  .stat-chip { flex: 1; min-width: 84px; background: rgba(0,0,0,0.28); border: 2px solid rgba(255,244,224,0.4); border-radius: 14px; padding: 11px 8px; }
-  .stat-chip .stat-label { font-size: 9px; color: var(--ink-soft); letter-spacing: 0.13em; font-weight: 600; text-transform: uppercase; }
-  .stat-chip .stat-val { font-family: 'Lilita One', sans-serif; font-size: 26px; color: var(--paper); margin-top: 4px; }
-  .stat-chip.hi { background: rgba(255,206,77,0.15); border-color: var(--gold); }
-  .stat-chip.hi .stat-val { color: var(--gold); }
-
-  /* Look-alike insight panel (parent/teacher facing) */
-  .insight { margin-top: 18px; background: rgba(0,0,0,0.26); border: 2px solid rgba(255,244,224,0.32); border-radius: 16px; padding: 14px 16px; text-align: left; }
-  .insight .ih { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
-  .insight .ih .t { font-family: 'Lilita One', sans-serif; font-size: 13px; letter-spacing: 0.03em; }
-  .insight .ih .pct { font-family: 'Lilita One', sans-serif; font-size: 15px; color: var(--hot); }
-  .insight .bar { height: 9px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
-  .insight .bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--good), var(--hot)); transition: width 0.6s ease; }
-  .insight .cap { font-size: 11px; line-height: 1.4; color: var(--ink-soft); margin-top: 9px; }
-
-  @media (max-width: 560px), (max-height: 560px) {
-    .card { padding: 22px 18px 24px; border-radius: 18px; }
-    .legend .lcol { min-width: 0; }
-    .chip .val { font-size: 18px; }
-  }
+  /* The card before each level waits with a run behind it: this page reloads to change language, so the
+     chooser is not offered there. */
+  .card[data-state="brief"] .lang { display: none; }
 </style>
-<link rel="stylesheet" href="../arcade-polish.css">
+<script src="../i18n.js"></script>
+<script src="../strings.js"></script>
+<script src="strings.js"></script>
 </head>
 <body>
-<div id="game-wrap">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol><symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol><symbol id="mark" viewBox="0 0 48 48"><rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#ffd24d" stroke="#0a0e1e" stroke-width="3"/><g fill="none" stroke="#0a0e1e" stroke-width="3.2"><g id="mark-b"><circle cx="17.4" cy="17.6" r="3.9"/><path d="M11.9 6.4v16.7"/></g><use href="#mark-b" transform="translate(48 0) scale(-1 1)"/><use href="#mark-b" transform="translate(0 48) scale(1 -1)"/><use href="#mark-b" transform="translate(48 48) scale(-1 -1)"/></g></symbol></defs></svg>
+<div id="game-wrap" class="stage" style="--fond:#050614">
   <canvas id="game"></canvas>
 
-  <!-- HUD -->
-  <div id="hud">
+  <div id="hud" data-play data-keyed>
     <div class="hud-cluster">
-      <div class="chip score"><span class="label">Score</span><span class="val" id="score">0</span></div>
-      <div class="chip level"><span class="label">Level</span><span class="val" id="level">1</span></div>
-      <div class="chip targets"><span class="label">Incoming</span><span class="val" id="paras-left">0</span></div>
+      <div class="hchip score"><span class="label" data-k="hud.score">Score</span><span class="val" id="score">0</span></div>
+      <div class="hchip level"><span class="label" data-k="hud.level">Niveau</span><span class="val" id="level">1</span></div>
+      <div class="hchip targets"><span class="label" data-k="pt.left">À venir</span><span class="val" id="paras-left">0</span></div>
     </div>
-    <div class="hud-cluster">
-      <div class="chip lives"><span class="label">Lives</span><span class="hearts" id="hp">♥♥♥</span></div>
-      <button class="icon-btn" id="gear-btn" title="Settings">⚙</button>
-    </div>
-  </div>
-
-  <!-- Mission legend (in-play) -->
-  <div id="mission"></div>
-
-  <!-- Settings -->
-  <div id="tweaks">
-    <h3><span>Settings</span> <button class="close" id="tweaks-close">×</button></h3>
-    <div class="tweak-row">
-      <div class="lbl">Pace</div>
-      <div class="opts" id="pace-row">
-        <div class="opt" data-value="relaxed">CALM</div>
-        <div class="opt active" data-value="normal">NORMAL</div>
-        <div class="opt" data-value="fast">FAST</div>
-      </div>
-      <div class="hint">how fast paratroopers arrive</div>
-    </div>
-    <div class="tweak-row">
-      <div class="lbl">Color cues</div>
-      <div class="opts" id="color-row">
-        <div class="opt" data-value="off">OFF</div>
-        <div class="opt active" data-value="on">ON</div>
-      </div>
-      <div class="hint">off = read the letter, not the color</div>
-    </div>
-    <div class="tweak-row">
-      <div class="lbl">Sky</div>
-      <div class="opts" id="theme-row">
-        <div class="opt active" data-value="day">DAY</div>
-        <div class="opt" data-value="dusk">DUSK</div>
-      </div>
+    <div class="hud-cluster right">
+      <div class="lives" id="hp" role="img" aria-label="Vies restantes&nbsp;: 3"><span class="heart"></span><span class="heart"></span><span class="heart"></span></div>
+      <button type="button" class="icon-btn" id="gear-btn" data-k-attr="aria-label:settings;title:settings" aria-label="Réglages" title="Réglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg></button>
     </div>
   </div>
 
-  <!-- Title -->
-  <div class="overlay" id="overlay-title">
-    <div class="card">
-      <h1><span class="acc">PARA</span>TROOPERS</h1>
-      <div class="sub">spot the look-alike letter · b d p q</div>
-      <p>Aim your turret and shoot down <b>only the target letter</b>. Let the look-alikes land safely — they'll run to the <b>rescue truck</b> for bonus points.</p>
-      <div class="legend" id="title-legend"></div>
-      <p style="font-size:12px; color:var(--ink-soft); margin-top:14px;">Let <b>4</b> bad troopers pile up on one side, or let one hit a rescue truck, and your base is gone.</p>
-      <p style="font-size:12px; color:var(--ink-soft); margin-top:6px;">Popping a parachute drops the trooper: a bad one splats for points, a friendly one costs a heart.</p>
-      <button class="big-btn" id="start-btn">DEFEND</button>
-    </div>
-  </div>
+  <div id="mission" data-play data-keyed></div>
 
-  <!-- Briefing -->
-  <div class="overlay hidden" id="overlay-rule">
-    <div class="card">
-      <h1>LEVEL <span id="rule-level-num">1</span></h1>
-      <div class="sub">mission briefing</div>
-      <div class="legend" id="rule-legend"></div>
-      <button class="big-btn" id="rule-btn">COMMENCE</button>
-    </div>
-  </div>
+  <div class="overlay" id="overlay">
+    <main class="card" id="card" data-keyed>
+      <div class="chrome">
+        <a class="link back" href="../index.html" data-k-attr="aria-label:back.aria" aria-label="Retour à tous les jeux"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg><span data-k="back">Jeux</span></a>
+        <button type="button" class="snd l2" data-sound aria-pressed="true" aria-label="Son activé" title="Son activé"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound-on"/></svg></span></button>
+        <div class="lang l2" role="radiogroup" data-k-attr="aria-label:langgroup" aria-label="Langue"><span class="face"><button type="button" role="radio" aria-checked="true" tabindex="0" data-lang="fr" lang="fr" aria-label="Français">FR</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-lang="es" lang="es" aria-label="Español">ES</button></span></div>
+      </div>
+      <div class="lockup"><span class="emblem pic" style="--fond:#5cd9ff"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="none"/>
+<ellipse cx="40" cy="25" rx="20" ry="7" fill="#fff" opacity="0.8"/>
+<ellipse cx="160" cy="35" rx="16" ry="6" fill="#fff" opacity="0.8"/>
+<rect y="100" width="200" height="20" fill="#5cb85c"/>
+<g transform="translate(10, 82)">
+<rect x="0" y="0" width="26" height="18" fill="#fff4dc" rx="2" stroke="#1a1a14" stroke-width="1.5"/>
+<rect x="26" y="6" width="10" height="12" fill="#ff8a3d" rx="1" stroke="#1a1a14" stroke-width="1.5"/>
+<circle cx="6" cy="18" r="4.5" fill="#1a1a14"/>
+<circle cx="28" cy="18" r="4.5" fill="#1a1a14"/>
+<rect x="6" y="3" width="14" height="6" fill="#ffd24d" rx="1" stroke="#1a1a14" stroke-width="1"/>
+<text x="13" y="8" text-anchor="middle" font-family="Lilita One" font-size="5" fill="#1a1a14" data-k="scene.paratroopers" data-k-html>SAUVETAGE</text>
+</g>
+<g transform="translate(100, 100)">
+<rect x="-12" y="-4" width="24" height="6" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
+<circle cx="0" cy="-4" r="8" fill="#5a6494" stroke="#1a1a14" stroke-width="1.5"/>
+<line x1="0" y1="-4" x2="10" y2="-18" stroke="#1a1a14" stroke-width="3.5" stroke-linecap="round"/>
+</g>
+<g transform="translate(140, 20)">
+<ellipse cx="0" cy="0" rx="12" ry="7" fill="#ff5c7c" stroke="#1a1a14" stroke-width="1.5"/>
+<rect x="-14" y="-2" width="5" height="3" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1"/>
+<line x1="-16" y1="-5" x2="16" y2="-5" stroke="#1a1a14" stroke-width="1.2"/>
+<line x1="0" y1="-5" x2="0" y2="0" stroke="#1a1a14" stroke-width="1.2"/>
+<text x="-1" y="3" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#fff">b</text>
+</g>
+<g transform="translate(60, 48)">
+<path d="M-12 0 A12 12 0 0 1 12 0 Z" fill="#ffd24d" stroke="#1a1a14" stroke-width="1.5"/>
+<line x1="-12" y1="0" x2="0" y2="12" stroke="#1a1a14" stroke-width="1"/>
+<line x1="12" y1="0" x2="0" y2="12" stroke="#1a1a14" stroke-width="1"/>
+<circle cx="0" cy="13" r="3.5" fill="#fff4dc" stroke="#1a1a14" stroke-width="1"/>
+<line x1="0" y1="16.5" x2="0" y2="23" stroke="#1a1a14" stroke-width="1.5"/>
+<line x1="-4" y1="20" x2="4" y2="20" stroke="#1a1a14" stroke-width="1.2"/>
+<text x="0" y="-3" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1a1a14">p</text>
+</g>
+</svg></span><h1 class="cname disp" data-card-heading>Les parachutistes</h1></div>
 
-  <!-- Game Over -->
-  <div class="overlay hidden" id="overlay-over">
-    <div class="card">
-      <h1><span class="acc">BASE</span> DESTROYED</h1>
-      <div class="sub" id="over-reason">Defenders overrun!</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">Score</div><div class="stat-val" id="over-score">0</div></div>
-        <div class="stat-chip"><div class="stat-label">Level</div><div class="stat-val" id="over-level">1</div></div>
-        <div class="stat-chip hi"><div class="stat-label">Best</div><div class="stat-val" id="over-best">0</div></div>
-      </div>
-      <div class="insight" id="over-insight">
-        <div class="ih"><span class="t">Look-alike mistakes</span><span class="pct" id="over-mix">0</span></div>
-        <div class="bar"><i id="over-mix-bar" style="width:0%"></i></div>
-        <div class="cap" id="over-cap">Times you fired on the mirror letter (b↔d, p↔q) instead of the target. Fewer is sharper.</div>
-      </div>
-      <button class="big-btn" id="restart-btn">DEFEND AGAIN</button>
-    </div>
+      <section data-card="title" data-heading="name.paratroopers">
+        <p class="cline" data-k="pt.line">Vise la lettre qu’on te demande. Laisse passer l’autre.</p>
+        <ol class="steps" id="title-steps">
+          <li class="step"><span class="demo" aria-hidden="true" data-tokens="aim"><span class="chip-l t">p</span></span><span class="stitle"><span class="badge" role="img" aria-label="Étape 1 sur 2">1</span><span data-k="pt.aim">Vise</span></span><p data-who="aim">Les parachutistes qui portent la lettre p.</p></li>
+          <li class="step"><span class="demo" aria-hidden="true" data-tokens="let"><span class="chip-l">q</span></span><span class="stitle"><span class="badge" role="img" aria-label="Étape 2 sur 2">2</span><span data-k="pt.let">Laisse passer</span></span><p data-who="let">Les parachutistes qui portent la lettre q, et tous les hélicoptères.</p></li>
+        </ol>
+        <p class="rule" data-k="pt.rule">Tu as trois vies. Tirer sur une lettre à laisser passer, ou dans son parachute, coûte une vie. Une lettre à viser qui arrive au sol y reste&nbsp;: à quatre du même côté, ou dès qu’une seule tombe sur un camion, la partie s’arrête.</p>
+        <p class="keys" data-k="pt.keys" data-k-html>Avec une souris&nbsp;: bouge le pointeur pour viser, clique pour tirer. Au clavier&nbsp;: <kbd>P</kbd> pour la pause.</p>
+        <p class="note" data-k="note.practice">Un jeu pour s’entraîner. Pas un diagnostic.</p>
+        <div class="cta"><button type="button" class="btn l2 primary" id="start-btn" data-primary><span class="face" data-k="play">Jouer</span></button></div>
+      </section>
+
+      <section data-card="end" data-heading="over" hidden>
+        <p class="what" id="end-what" data-k="pt.end.para">Le canon a touché un parachutiste à laisser passer&nbsp;: c’était ta dernière vie.</p>
+        <div class="chips">
+          <div class="chip"><span class="lab" data-k="hud.score">Score</span><span class="val disp num" id="end-score">0</span></div>
+          <div class="chip"><span class="lab" data-k="hud.best">Record</span><span class="val disp num" id="end-best">0</span></div>
+          <div class="chip"><span class="lab" data-k="hud.level">Niveau</span><span class="val disp num" id="end-level">1</span></div>
+        </div>
+        <p class="tagline" data-best-tag hidden><span class="tag" data-k="newbest">Nouveau record&#8239;!</span></p>
+        <div class="cta"><button type="button" class="btn l2 primary" id="restart-btn" data-primary><span class="face" data-k="again">Rejouer</span></button></div>
+      </section>
+
+      <section data-card="pause" data-heading="pause" data-escape hidden>
+        <div class="cta"><button type="button" class="btn l2 primary" id="resume-btn" data-primary><span class="face" data-k="resume">Reprendre</span></button><button type="button" class="btn plain l2" id="pause-settings"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span data-k="settings">Réglages</span></span></button></div>
+      </section>
+
+      <section data-card="settings" data-heading="settings" data-escape hidden>
+        <div class="opts">
+          <button type="button" class="btn plain l2" id="set-pace"><span class="face">Rythme&nbsp;: normal</span></button>
+          <button type="button" class="btn plain l2" id="set-cues"><span class="face">Aide par la couleur&nbsp;: oui</span></button>
+          <button type="button" class="btn plain l2" id="set-sky"><span class="face">Ciel&nbsp;: jour</span></button>
+        </div>
+        <p class="hint" data-k="pt.set.hint">Avec l’aide, ce qu’il faut viser est rouge. Sans elle, seule la lettre le dit. Le rythme change au niveau suivant.</p>
+        <div class="cta"><button type="button" class="btn l2 primary" id="settings-done" data-primary><span class="face" data-k="resume">Reprendre</span></button></div>
+      </section>
+
+      <section data-card="brief" data-heading="pt.brief.h" hidden>
+        <ol class="steps" id="brief-steps">
+          <li class="step"><span class="demo" aria-hidden="true" data-tokens="aim"><span class="chip-l t">p</span></span><span class="stitle"><span class="badge" role="img" aria-label="Étape 1 sur 2">1</span><span data-k="pt.aim">Vise</span></span><p data-who="aim">Les parachutistes qui portent la lettre p.</p></li>
+          <li class="step"><span class="demo" aria-hidden="true" data-tokens="let"><span class="chip-l">q</span></span><span class="stitle"><span class="badge" role="img" aria-label="Étape 2 sur 2">2</span><span data-k="pt.let">Laisse passer</span></span><p data-who="let">Les parachutistes qui portent la lettre q, et tous les hélicoptères.</p></li>
+        </ol>
+        <div class="cta"><button type="button" class="btn l2 primary" id="rule-btn" data-primary><span class="face" data-k="pt.brief.go">Commencer</span></button></div>
+      </section>
+    </main>
   </div>
 </div>
+<script>window.MathArcadeI18n && MathArcadeI18n.apply(document);</script>
 
-<script src="../i18n.js"></script>
+<!-- The words drawn on the playfield still come from the older dictionary, which reads the language once:
+     this page reloads to change language, and its card is marked data-keyed so that the dictionary leaves it alone. -->
 <script src="../i18n-legacy.js"></script>
 <script src="../storage.js"></script>
 <script src="../game-shell.js"></script>
