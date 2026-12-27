@@ -140,7 +140,7 @@
 <div id="game-wrap" class="stage" style="--fond:#14280f">
   <canvas id="game"></canvas>
 
-  <div id="hud" data-play data-keyed>
+  <div id="hud" data-play>
     <div class="hud-group">
       <div class="hbadge hp"><span class="label" data-k="hud.lives">Vies</span><span class="val" id="hp">20</span></div>
       <div class="hbadge gold"><span class="label" data-k="td.gold">Or</span><span class="val" id="gold">100</span></div>
@@ -151,16 +151,16 @@
     <button type="button" class="icon-btn" id="gear-btn" data-k-attr="aria-label:settings;title:settings" aria-label="Réglages" title="Réglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg></button>
   </div>
 
-  <div id="wave-row" data-play data-keyed>
+  <div id="wave-row" data-play>
     <button type="button" id="wave-btn">Lancer la vague 1</button>
     <button type="button" id="speed-btn" disabled><span data-k="td.turbo">Turbo</span></button>
   </div>
-  <div id="next-wave" class="hidden" data-play data-keyed><span class="lbl" data-k="td.next">Vague suivante</span><div id="next-wave-vals"></div></div>
+  <div id="next-wave" class="hidden" data-play><span class="lbl" data-k="td.next">Vague suivante</span><div id="next-wave-vals"></div></div>
 
   <div id="picker" data-play></div>
 
   <div class="overlay" id="overlay">
-    <main class="card" id="card" data-keyed>
+    <main class="card" id="card">
       <div class="chrome">
         <a class="link back" href="../index.html" data-k-attr="aria-label:back.aria" aria-label="Retour à tous les jeux"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg><span data-k="back">Jeux</span></a>
         <button type="button" class="snd l2" data-sound aria-pressed="true" aria-label="Son activé" title="Son activé"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound-on"/></svg></span></button>
@@ -261,7 +261,7 @@
 <script>window.MathArcadeI18n && MathArcadeI18n.apply(document);</script>
 
 <!-- The words drawn on the playfield still come from the older dictionary, which reads the language once:
-     this page reloads to change language, and its card is marked data-keyed so that the dictionary leaves it alone. -->
+     this page reloads to change language, and its card is marked so that the dictionary leaves it alone. -->
 <script src="../i18n-legacy.js"></script>
 <script src="../storage.js"></script>
 <script src="../game-shell.js"></script>

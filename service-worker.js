@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-arcade-static-v31';
+const CACHE_NAME = 'math-arcade-static-v32';
 
 const STATIC_ASSETS = [
   './',

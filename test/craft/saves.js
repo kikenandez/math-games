@@ -6,14 +6,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const lib = require('./lib');
+const { letterGames } = require('./fixture');
 
 const FIXTURE = {
   mathArcadeLang: 'fr', mathArcadeLangChosen: '1', mathArcadeMuted: '1',
   numberfall_best: '1280', mathsnake_best: '11111', balancescale_solved: JSON.stringify([1, 2, 3]),
   'mathArcade.lastPlayed.mathsnake': '2026-01-10T10:00:00.000Z', 'mathArcade.lastPlayed.numberfall': '2026-01-09T10:00:00.000Z',
-  'dyslexiaScreening.letterwhack.history': JSON.stringify([{ at: '2026-01-10T10:00:00.000Z', score: 12, reversals: 2, medianRt: 900 }]),
-  'dyslexiaScreening.recallcrates.history': JSON.stringify([{ at: '2026-01-10T10:00:00.000Z', score: 5, span: 4 }]),
-  'dyslexiaScreening.beebuzzsays.history': JSON.stringify([{ at: '2026-01-10T10:00:00.000Z', score: 7, span: 5 }]),
+  ...letterGames(),
 };
 
 async function exportFrom(page) {

@@ -281,20 +281,6 @@ test('a keyed lookup returns the active language and fills placeholders', () => 
   }
 });
 
-test('no legacy translation equals a different English key', () => {
-  // The legacy walker applies a reverse map even in English, so such a translation would rewrite English text.
-  const source = read('i18n-legacy.js');
-  const map = vm.runInNewContext('(' + source.match(/const map = (\{[\s\S]*?\n  \});\n/)[1] + ')');
-  const english = new Set();
-  for (const lang of Object.keys(map)) for (const key of Object.keys(map[lang])) english.add(key);
-  const clashes = [];
-  for (const lang of Object.keys(map)) for (const key of Object.keys(map[lang])) {
-    const value = map[lang][key];
-    if (value !== key && english.has(value)) clashes.push(lang + ': ' + key + ' -> ' + value);
-  }
-  assert.deepEqual(clashes, []);
-});
-
 // ---- The words drawn on the playfields ----
 
 // The 13 games whose playfield words still go through the English-keyed dictionary.
@@ -333,38 +319,13 @@ const NOT_DRAWN = {
 };
 // Drawn words that are the same word in that language.
 const SAME_WORD = { fr: [/^BONUS {2}\+\d+$/, /^SABOTAGE \d\/4$/], es: [/^BONUS {2}\+\d+$/] };
-// The log page is rewritten with keyed strings in its own task (T17): until then these eight of its strings keep
-// a sign, a word or an address the rules refuse.
-const LOG_PAGE_UNTIL_T17 = [
-  'Math Arcade · Local Report',
-  'Reversal errors',
-  'Order errors',
-  'Play Letter Tap to collect target-letter accuracy, reversal errors, and reaction-time samples.',
-  'Play Recall Crates to collect sequence span, order errors, and wrong-letter attempts.',
-  'Play Bee Buzz Says in solo mode to collect memory span and b/d/p/q mirror-confusion patterns.',
-  'This report is local practice data, not a diagnosis. It can help spot patterns to discuss with a teacher, tutor, or clinician.',
-  'Data stays in this browser unless you use the hub\'s export button.'
-];
-
-test('the English-keyed dictionary holds only what a page still reaches', () => {
+test('the dictionary of drawn words holds only what a game still writes, and touches no page', () => {
   const source = read('i18n-legacy.js');
-  const map = vm.runInNewContext('(' + source.match(/const map = (\{[\s\S]*?\n  \});\n/)[1] + ')');
   const dynamic = vm.runInNewContext('(' + source.match(/const dynamic = (\{[\s\S]*?\n  \});\n/)[1] + ')');
-  // What the log page writes: each text between two tags of its HTML (it can sit on a line of its own), and
-  // each string of its script.
-  const html = read('report.html').replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '');
-  const written = new Set(html.split(/<[^>]+>/).map((text) => text.replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()).filter(Boolean));
-  for (const m of read('report.js').matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"/g)) written.add((m[1] ?? m[2]).replace(/\\'/g, "'"));
-  for (const lang of ['fr', 'es']) {
-    assert.deepEqual(Object.keys(map[lang]), Object.keys(map.fr), lang + ' has the same entries as French');
-    for (const key of Object.keys(map[lang])) assert.ok(written.has(key), 'the log page writes "' + key + '"');
-  }
-  // And the other way: every text of the log page has French and Spanish.
-  for (const text of written) {
-    if (!/\p{L}{3}/u.test(text) || /^[a-z]+([A-Z.-]\w+)+$|^(div|span|th|td|tr|b|p|h2|table|thead|tbody|article|null|loading|DOMContentLoaded|short|numeric|metric|metrics|card|empty|report-grid|history|score)$/.test(text)) continue;
-    if (['Date', 'Sessions'].includes(text)) assert.ok(map.es[text], 'Spanish for "' + text + '"');
-    else assert.ok(map.fr[text] && map.es[text], 'French and Spanish for "' + text + '"');
-  }
+  // The log page was the last page whose own text was keyed on its English: with it went the map, the walker
+  // over the page, the floating chooser and the rewriting of links. What is left only answers fillText.
+  assert.doesNotMatch(source, /const map\b|MutationObserver|innerHTML|nodeValue|querySelector|createElement|localStorage|setAttribute/);
+  assert.match(source, /CanvasRenderingContext2D\.prototype\.fillText = /);
   const code = legacyGames().map((dir) => codeStrings(dir)).flat();
   for (const lang of ['fr', 'es']) {
     assert.deepEqual(Object.keys(dynamic[lang].exact), Object.keys(dynamic.fr.exact), lang + ' has the same drawn words as French');
@@ -399,15 +360,6 @@ test('words drawn on a playfield have French and Spanish, in tu, with each langu
   // What the task set out to remove.
   const source = read('i18n-legacy.js');
   assert.doesNotMatch(source.replace(/\/\/.*$/gm, ''), /MANGEZ|vérifiez|Tirez|vous-même/, 'no vous left in the dictionary');
-  // The log page's own strings: the rules hold except for the six listed until its rewrite.
-  const map = vm.runInNewContext('(' + source.match(/const map = (\{[\s\S]*?\n  \});\n/)[1] + ')');
-  const log = [];
-  for (const key of Object.keys(map.fr)) {
-    if (LOG_PAGE_UNTIL_T17.includes(key)) continue;
-    for (const why of copyLints(map.fr[key], key, map.es[key], { adult: true })) log.push('"' + key + '" ' + why);
-  }
-  assert.deepEqual(log, []);
-  for (const key of LOG_PAGE_UNTIL_T17) assert.ok(map.fr[key], 'the allow-list names a string the log page still has: "' + key + '"');
 });
 
 test('the four games with their own table of drawn words follow the same rules', () => {
@@ -436,41 +388,74 @@ test('the four games with their own table of drawn words follow the same rules',
   assert.deepEqual(problems, []);
 });
 
-test('the legacy walker leaves keyed elements alone', () => {
-  const source = read('i18n-legacy.js');
-  assert.match(source, /hasAttribute\('data-k'\) \|\| el\.hasAttribute\('data-k-attr'\) \|\| el\.hasAttribute\('data-keyed'\)/);
-  // On a page of the design system the dictionary adds no switcher of its own and leaves the links alone.
-  assert.match(source, /const systemPage = \(\) => document\.documentElement\.hasAttribute\('data-system'\);/);
-  assert.match(source, /if \(systemPage\(\) \|\| document\.querySelector\('\.lang-switcher'\)\) return;/);
-  assert.match(source, /if \(!systemPage\(\)\) updateLinks\(\);/);
-  // The hub is keyed throughout and no longer loads the English-keyed dictionary; the other pages still do.
-  const hub = read('index.html');
-  assert.match(hub, /<script src="i18n\.js"><\/script>\s*<script src="strings\.js"><\/script>/);
-  assert.ok(!hub.includes('i18n-legacy.js'), 'the hub does not load the legacy dictionary');
-  for (const page of ['report.html'].concat(loadRegistry().map((game) => game.url))) {
-    const depth = page.includes('/') ? '\\.\\.\\/' : '';
-    if (isSystemPage(read(page))) {
-      // A migrated game is keyed like the hub: the shared table, then its own.
-      const html = read(page);
-      assert.match(html, /<script src="\.\.\/i18n\.js"><\/script>\s*<script src="\.\.\/strings\.js"><\/script>/, page + ' loads the keyed table after the core');
-      if (/<html[^>]*data-lang-live/.test(html)) {
-        assert.ok(!html.includes('i18n-legacy.js'), page + ' changes language in place and does not load the legacy dictionary');
-      } else {
-        // A game whose playfield words still come from the legacy dictionary keeps it, after the keyed tables,
-        // and marks its card and its keyed HUD parts so that the dictionary's walker never rewrites them.
-        assert.ok(html.indexOf('i18n-legacy.js') > html.indexOf('<script src="strings.js">'), page + ' loads the legacy dictionary after the keyed tables');
-        assert.match(html, /<main class="card" id="card" data-keyed>/, page + ': the card is closed to the legacy walker');
-        const open = Array.from(html.matchAll(/<(\w+)([^>]*)>/g)).filter((m) => / data-k[=-]/.test(m[2]));
-        assert.ok(open.length > 0);
-        for (const part of Array.from(html.matchAll(/<(div|button)[^>]*\sdata-play[^>]*>/g))) {
-          if (part[0].includes('id="picker"')) continue; // filled by the game, in the game's own words
-          assert.ok(part[0].includes('data-keyed'), page + ': ' + part[0] + ' is closed to the legacy walker');
-        }
-      }
-      continue;
-    }
-    assert.match(read(page), new RegExp('<script src="' + depth + 'i18n\\.js"><\\/script>\\s*<script src="' + depth + 'i18n-legacy\\.js"><\\/script>'), page + ' loads the legacy dictionary after the core');
+test('the dictionary of drawn words is loaded only by the games that draw through it', () => {
+  // The hub and the log page are keyed throughout.
+  for (const page of ['index.html', 'report.html']) {
+    const html = read(page);
+    assert.match(html, /<html lang="fr" data-system="2" data-lang-live>/, page + ' changes language in place');
+    assert.match(html, /<script src="i18n\.js"><\/script>\s*<script src="strings\.js"><\/script>/, page + ' loads the keyed table after the core');
+    assert.ok(!html.includes('i18n-legacy.js'), page + ' does not load the dictionary of drawn words');
   }
+  let through = 0;
+  for (const page of loadRegistry().map((game) => game.url)) {
+    const html = read(page);
+    assert.ok(isSystemPage(html), page + ' is on the design system');
+    assert.match(html, /<script src="\.\.\/i18n\.js"><\/script>\s*<script src="\.\.\/strings\.js"><\/script>/, page + ' loads the keyed table after the core');
+    if (/<html[^>]*data-lang-live/.test(html)) {
+      assert.ok(!html.includes('i18n-legacy.js'), page + ' changes language in place and has its drawn words in its own table');
+    } else {
+      // Its drawn words are looked up at fillText, which cannot be undone in place: the page reloads to change
+      // language, and loads the dictionary after the keyed tables.
+      assert.ok(html.indexOf('i18n-legacy.js') > html.indexOf('<script src="strings.js">'), page + ' loads the dictionary of drawn words after the keyed tables');
+      through += 1;
+    }
+    assert.ok(!html.includes('data-keyed'), page + ': the mark that closed a card to the old walker is gone with the walker');
+  }
+  assert.equal(through, 13);
+});
+
+// ---- The log page ----
+
+test('the log page is keyed in three languages and says none of the old page\'s words', () => {
+  const table = loadStrings();
+  const html = read('report.html');
+  const script = read('report.js');
+  const text = (value) => value.replace(/&nbsp;/g, '\u00a0').replace(/&amp;/g, '&');
+  // The HTML carries the French of the table, element by element.
+  const keyed = Array.from(html.matchAll(/<(\w+)[^>]*\sdata-k="([^"]+)"[^>]*>([^<]*)<\/\1>/g));
+  assert.ok(keyed.length >= 6, 'title, skip link, way back, heading, lead, notice, footer');
+  for (const [, , key, shown] of keyed) assert.equal(text(shown), table[key].fr, key + ' in the HTML is the table\'s French');
+  for (const key of ['log.title', 'log.skip', 'log.lead', 'log.notice', 'log.footer']) assert.ok(keyed.some((m) => m[2] === key), key + ' is in the page');
+  assert.ok(text(html).includes('<noscript><p class="empty">' + table['log.noscript'].fr + '</p></noscript>'), 'the sentence for a browser without JavaScript');
+  // Every word the script writes comes from the table: its strings are keys, names of classes and tags, and
+  // the three storage keys, which keep their first names.
+  const literals = Array.from(script.replace(/\/\/.*$/gm, '').matchAll(/'((?:[^'\\\n]|\\.)*)'/g)).map((m) => m[1]);
+  const keys = literals.filter((value) => /^(log|hud|name)\.[\w.]*$/.test(value));
+  for (const key of keys) if (key !== 'name.') assert.ok(table[key], 'report.js asks for "' + key + '", which the table has');
+  for (const key of ['log.empty', 'log.caption', 'log.games', 'log.latest', 'log.mirror', 'log.typical', 'log.run', 'log.order', 'log.tries', 'log.rounds', 'log.date', 'log.typical.note']) assert.ok(keys.includes(key), 'report.js writes ' + key);
+  for (const value of literals.filter((v) => v !== 'fine typical' /* two classes */)) assert.doesNotMatch(value, /\p{L}{2,} \p{L}{2,}/u, 'no sentence or label of its own in report.js: "' + value + '"');
+  assert.equal(literals.filter((value) => value.startsWith('dyslexiaScreening.')).join(' '), loadRegistry().filter((game) => game.historyKey).map((game) => game.historyKey).join(' '), 'the three storage keys are the registry\'s, unchanged');
+  // Dates, times and numbers are the page's language, never the browser's.
+  assert.doesNotMatch(script, /toLocale|Intl\./);
+  assert.match(script, /i18n\.date\(/); assert.match(script, /i18n\.seconds\(/); assert.match(script, /i18n\.num\(/);
+  const today = new Date(2026, 1, 16, 12);
+  for (const [lang, want] of [['fr', 'le\u00a014\u00a0f\u00e9vr.\u00a02025'], ['en', '14\u00a0Feb\u00a02025'], ['es', 'el\u00a014\u00a0feb\u00a02025']]) {
+    const { i18n } = loadI18n({ search: '?lang=' + lang, legacy: false });
+    assert.equal(i18n.date(new Date(2025, 1, 14, 9), today), want, lang + ': a date of another year says its year');
+    assert.ok(!/\d{4}/.test(i18n.date(new Date(2026, 1, 10, 9), today)), lang + ': a date of this year does not');
+  }
+  // What the page no longer says, in any language: the words of a test, and words that mark the player.
+  const refused = /screening|d[ée]pistage|cribado|\bRT\b|\bTR\b|m[ée]dian|reversal|inversi[oó]n|signature|firma\b|errors?\b|erreurs?|errores/i;
+  for (const key of Object.keys(table).filter((k) => k.startsWith('log.'))) {
+    for (const lang of ['fr', 'en', 'es']) assert.doesNotMatch(table[key][lang], refused, key + ' in ' + lang);
+  }
+  assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ''), refused, 'nor does the page\'s HTML');
+  // The sentence that must stay.
+  assert.match(table['log.notice'].fr, /Ce n’est pas un diagnostic\./);
+  assert.match(table['log.notice'].en, /not a diagnosis\./);
+  assert.match(table['log.notice'].es, /No son un diagnóstico\./);
+  // The address stays report.html, and only the three letter games link to it.
+  assert.ok(fs.existsSync(path.join(root, 'report.html')));
 });
 
 // ---- The hub ----
@@ -628,7 +613,7 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
   assert.deepEqual([game.url, game.bestKey, game.historyKey, game.lastPlayedKey],
     ['letterwhack-html5/index.html', 'letterwhack_best', 'dyslexiaScreening.letterwhack', 'mathArcade.lastPlayed.letterwhack'], 'folder and storage keys are unchanged');
   const old = /Letter Whack|LETTER WHACK|Golpea-letras|GOLPEA-LETRAS/;
-  for (const file of ['index.html', 'strings.js', 'report.js', 'report.html', 'i18n-legacy.js', 'games-registry.js', 'manifest.webmanifest', 'letterwhack-html5/index.html', 'letterwhack-html5/strings.js']) {
+  for (const file of ['index.html', 'strings.js', 'report.js', 'report.html', 'games-registry.js', 'manifest.webmanifest', 'letterwhack-html5/index.html', 'letterwhack-html5/strings.js']) {
     assert.ok(!old.test(read(file)), file + ' no longer shows the first name');
   }
   const page = read('letterwhack-html5/index.html');
@@ -672,7 +657,7 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
   assert.equal(crate.title, table['name.recallcrates'].en, 'the registry carries the English name');
   assert.deepEqual([crate.url, crate.bestKey, crate.historyKey, crate.lastPlayedKey],
     ['recallcrates-html5/index.html', 'recallcrates_best', 'dyslexiaScreening.recallcrates', 'mathArcade.lastPlayed.recallcrates'], 'folder and storage keys are unchanged');
-  for (const file of ['index.html', 'strings.js', 'i18n-legacy.js', 'recallcrates-html5/index.html', 'recallcrates-html5/strings.js', 'recallcrates-html5/game.js']) {
+  for (const file of ['index.html', 'strings.js', 'report.js', 'report.html', 'recallcrates-html5/index.html', 'recallcrates-html5/strings.js', 'recallcrates-html5/game.js']) {
     assert.ok(!/RAPPELLE|Rappelle-caisses|RECUERDA|Recuerda cajas/.test(read(file)), file + ' no longer shows the first French or Spanish name');
   }
   assert.match(read('recallcrates-html5/index.html'), /<title>La caisse<\/title>/);
@@ -814,13 +799,6 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
   // its board has its own table of words: French says "tu" there too, and the name is written from the shared table
   assert.doesNotMatch(read('bidchallenge-html5/game.js'), /\b(vous|votre|vos)\b/i, 'no "vous" on the board');
   assert.doesNotMatch(read('bidchallenge-html5/game.js'), /BID CHALLENGE|'BID'/, 'the board does not write the first name');
-  // the log page names the letter games through the older dictionary
-  assert.match(read('report.js'), /title: 'Letter Tap'/);
-  assert.match(read('report.js'), /title: 'Recall Crates'/);
-  for (const lang of ['fr', 'es']) {
-    const { t } = loadI18n({ search: '?lang=' + lang });
-    assert.equal(t('Letter Tap'), table['name.letterwhack'][lang], 'the log page says the ' + lang + ' name');
-    assert.equal(t('Recall Crates'), table['name.recallcrates'][lang], 'the log page says the ' + lang + ' name');
-    assert.equal(t('Bee Buzz Says'), table['name.beebuzzsays'][lang], 'the log page says the ' + lang + ' name');
-  }
+  // the log page names the letter games from the shared table, like the hub
+  assert.match(read('report.js'), /i18n\.s\('name\.' \+ game\.id\)/);
 });

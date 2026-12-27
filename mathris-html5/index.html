@@ -118,7 +118,7 @@
 <div id="game-wrap" class="stage" style="--fond:#0e1118">
   <canvas id="game"></canvas>
 
-  <div id="hud" data-play data-keyed>
+  <div id="hud" data-play>
     <div class="hud-group">
       <div class="hbadge score"><span class="label" data-k="hud.score">Score</span><span class="val" id="score">200</span></div>
       <div class="hbadge speed"><span class="label" data-k="mr.speed">Vitesse</span><span class="val" id="speed">1,00&nbsp;×</span></div>
@@ -129,13 +129,13 @@
     </div>
   </div>
 
-  <div id="rule-banner" data-play data-keyed aria-live="polite">
+  <div id="rule-banner" data-play aria-live="polite">
     <span class="rule-label" id="rule-label" data-k="mr.bar">Clique sur les boîtes&nbsp;:</span>
     <span class="rule-label" id="rule-soon" data-k="mr.bar.soon" hidden>Dernières secondes pour&nbsp;:</span>
     <span class="disp" id="rule-text">Résultat pair</span>
   </div>
 
-  <div id="input-bar" data-play data-keyed>
+  <div id="input-bar" data-play>
     <div class="lcd">
       <div class="lcd-label" data-k="mr.answer">Réponse</div>
       <div class="lcd-val" id="ans-val" aria-live="off"><span class="cursor">_</span></div>
@@ -144,7 +144,7 @@
   </div>
 
   <div class="overlay" id="overlay">
-    <main class="card" id="card" data-keyed>
+    <main class="card" id="card">
       <div class="chrome">
         <a class="link back" href="../index.html" data-k-attr="aria-label:back.aria" aria-label="Retour à tous les jeux"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg><span data-k="back">Jeux</span></a>
         <button type="button" class="snd l2" data-sound aria-pressed="true" aria-label="Son activé" title="Son activé"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound-on"/></svg></span></button>
@@ -239,7 +239,7 @@
 <script>window.MathArcadeI18n && MathArcadeI18n.apply(document);</script>
 
 <!-- The words drawn on the playfield still come from the older dictionary, which reads the language once:
-     this page reloads to change language, and its card is marked data-keyed so that the dictionary leaves it alone. -->
+     this page reloads to change language, and its card is marked so that the dictionary leaves it alone. -->
 <script src="../i18n-legacy.js"></script>
 <script src="../storage.js"></script>
 <script src="../game-shell.js"></script>

@@ -132,7 +132,7 @@
 <div id="game-wrap" class="stage" style="--fond:#16210f">
   <canvas id="game"></canvas>
 
-  <div id="hud" data-play data-keyed>
+  <div id="hud" data-play>
     <div class="hud-group">
       <div class="hbadge score"><span class="label" data-k="hud.score">Score</span><span class="val" id="score">0</span></div>
       <div class="hbadge round"><span class="label" data-k="hud.round">Manche</span><span class="val" id="round">1</span></div>
@@ -143,17 +143,17 @@
     </div>
   </div>
 
-  <div id="target" data-play data-keyed>
+  <div id="target" data-play>
     <div class="small" data-k="hud.time">Temps</div>
     <div class="eq"><span id="countdown-eq">60</span><span class="unit">s</span></div>
   </div>
 
-  <div id="bottom-eq" data-play data-keyed>
+  <div id="bottom-eq" data-play>
     <div class="small" id="bottom-sub">Mangés&nbsp;: 0 sur 10, série de 0</div>
     <div class="eq" id="bottom-eq-text">Mange les <b>nombres pairs</b></div>
   </div>
 
-  <div id="mobile-controls" data-play data-keyed>
+  <div id="mobile-controls" data-play>
     <button type="button" class="mc-btn" id="mc-up" data-k-attr="aria-label:dir.up" aria-label="Haut"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
     <button type="button" class="mc-btn" id="mc-left" data-k-attr="aria-label:dir.left" aria-label="Gauche"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
     <button type="button" class="mc-btn" id="mc-down" data-k-attr="aria-label:dir.down" aria-label="Bas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
@@ -161,7 +161,7 @@
   </div>
 
   <div class="overlay" id="overlay">
-    <main class="card" id="card" data-keyed>
+    <main class="card" id="card">
       <div class="chrome">
         <a class="link back" href="../index.html" data-k-attr="aria-label:back.aria" aria-label="Retour à tous les jeux"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg><span data-k="back">Jeux</span></a>
         <button type="button" class="snd l2" data-sound aria-pressed="true" aria-label="Son activé" title="Son activé"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound-on"/></svg></span></button>
@@ -252,7 +252,7 @@
 <script>window.MathArcadeI18n && MathArcadeI18n.apply(document);</script>
 
 <!-- The words drawn on the playfield still come from the older dictionary, which reads the language once:
-     this page reloads to change language, and its card is marked data-keyed so that the dictionary leaves it alone. -->
+     this page reloads to change language, and its card is marked so that the dictionary leaves it alone. -->
 <script src="../i18n-legacy.js"></script>
 <script src="../storage.js"></script>
 <script src="../game-shell.js"></script>

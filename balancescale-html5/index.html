@@ -125,7 +125,7 @@
 <div id="game-wrap" class="stage" style="--fond:#f8d98b">
   <canvas id="game"></canvas>
 
-  <div id="hud" data-play data-keyed>
+  <div id="hud" data-play>
     <div class="hud-group">
       <div class="hbadge level"><span class="label" data-k="hud.level">Niveau</span><span class="val"><span id="level">1</span><span class="of"> / </span><span class="of" id="level-max">15</span></span></div>
       <div class="hbadge solved"><span class="label" data-k="bs.solved">Résolus</span><span class="val" id="solved">0</span></div>
@@ -136,9 +136,9 @@
     </div>
   </div>
 
-  <div id="msg" data-play data-keyed role="status" aria-live="polite"></div>
+  <div id="msg" data-play role="status" aria-live="polite"></div>
 
-  <div id="answer-dock" data-play data-keyed>
+  <div id="answer-dock" data-play>
     <div id="slots"></div>
     <div class="actions">
       <button type="button" class="action-btn reset" id="reset-btn" data-k="bs.reset">Effacer</button>
@@ -148,7 +148,7 @@
   </div>
 
   <div class="overlay" id="overlay">
-    <main class="card" id="card" data-keyed>
+    <main class="card" id="card">
       <div class="chrome">
         <a class="link back" href="../index.html" data-k-attr="aria-label:back.aria" aria-label="Retour à tous les jeux"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg><span data-k="back">Jeux</span></a>
         <button type="button" class="snd l2" data-sound aria-pressed="true" aria-label="Son activé" title="Son activé"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound-on"/></svg></span></button>
@@ -224,7 +224,7 @@
 <script>window.MathArcadeI18n && MathArcadeI18n.apply(document);</script>
 
 <!-- The words drawn on the playfield still come from the older dictionary, which reads the language once:
-     this page reloads to change language, and its card is marked data-keyed so that the dictionary leaves it alone. -->
+     this page reloads to change language, and its card is marked so that the dictionary leaves it alone. -->
 <script src="../i18n-legacy.js"></script>
 <script src="../storage.js"></script>
 <script src="../game-shell.js"></script>

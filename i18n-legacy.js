@@ -1,75 +1,11 @@
-// The English-keyed dictionary of the pages that have not moved to keyed strings yet.
-// Loaded after i18n.js, which decides the language. Each string is keyed on its exact English text, or on an
-// element's whole innerHTML when it has child tags; a reverse map built from every language is applied even
-// in English, so a translation must never equal a different English text.
+// The words the games draw on their playfields, in French and Spanish, keyed on the English a game writes.
+// Loaded after i18n.js, which decides the language, by the games whose drawn words are not yet in their own
+// keyed table. It changes nothing in the page itself: cards, HUDs and titles are keyed (strings.js).
 (function () {
   const I18n = window.MathArcadeI18n;
   if (!I18n) return;
   const lang = I18n.lang;
-  const supported = ['en', 'fr', 'es'];
 
-  // The log page, the last page whose own text is keyed on its English. The 13 games that still load this file
-  // have keyed cards and HUDs: for them only the words drawn on the playfield come through here (see `dynamic`).
-  const map = {
-    fr: {
-      'Math Arcade · Local Report': 'Math Arcade · Rapport local',
-      'Local Progress Report': 'Rapport de progression local',
-      'A browser-only summary of letter recognition and memory practice data saved on this device.': 'Un résumé local des exercices de reconnaissance des lettres et de mémoire enregistrés sur cet appareil.',
-      'Back to Arcade': 'Retour à l’arcade',
-      'This report is local practice data, not a diagnosis. It can help spot patterns to discuss with a teacher, tutor, or clinician.': 'Ce rapport contient des données d’entraînement locales, pas un diagnostic. Il peut aider à repérer des tendances à discuter avec un enseignant, un tuteur ou un clinicien.',
-      'Data stays in this browser unless you use the hub\'s export button.': 'Les données restent dans ce navigateur sauf si vous utilisez le bouton d’export de l’accueil.',
-      'Sessions': 'Sessions',
-      'Latest score': 'Dernier score',
-      'Reversal errors': 'Erreurs d’inversion',
-      'Median RT': 'TR médian',
-      'Best span': 'Meilleure longueur',
-      'Order errors': 'Erreurs d’ordre',
-      'Mirror confusions': 'Confusions miroir',
-      'Date': 'Date',
-      'Trials': 'Essais',
-      'Reversals': 'Inversions',
-      'Rounds': 'Manches',
-      'Max span': 'Longueur max',
-      'Mirror taps': 'Touches miroir',
-      'Letter Tap': 'Tape-lettre',
-      'Recall Crates': 'La caisse',
-      'Bee Buzz Says': 'L’abeille a dit',
-      'Play Letter Tap to collect target-letter accuracy, reversal errors, and reaction-time samples.': 'Jouez à Tape-lettre pour collecter la précision sur les lettres cibles, les erreurs d’inversion et les temps de réaction.',
-      'Play Recall Crates to collect sequence span, order errors, and wrong-letter attempts.': 'Jouez à La caisse pour collecter la longueur de séquence, les erreurs d’ordre et les lettres incorrectes.',
-      'Play Bee Buzz Says in solo mode to collect memory span and b/d/p/q mirror-confusion patterns.': 'Jouez à L’abeille a dit en solo pour collecter la mémoire de séquence et les confusions miroir b/d/p/q.',
-      'Score': 'Score'
-    },
-    es: {
-      'Math Arcade · Local Report': 'Math Arcade · Informe local',
-      'Local Progress Report': 'Informe de progreso local',
-      'A browser-only summary of letter recognition and memory practice data saved on this device.': 'Un resumen local de práctica de memoria y reconocimiento de letras guardado en este dispositivo.',
-      'Back to Arcade': 'Volver al arcade',
-      'This report is local practice data, not a diagnosis. It can help spot patterns to discuss with a teacher, tutor, or clinician.': 'Este informe contiene datos locales de práctica, no un diagnóstico. Puede ayudar a detectar patrones para comentar con un docente, tutor o clínico.',
-      'Data stays in this browser unless you use the hub\'s export button.': 'Los datos permanecen en este navegador salvo que uses el botón de exportación del inicio.',
-      'Sessions': 'Sesiones',
-      'Latest score': 'Última puntuación',
-      'Reversal errors': 'Errores de inversión',
-      'Median RT': 'TR mediano',
-      'Best span': 'Mejor longitud',
-      'Order errors': 'Errores de orden',
-      'Mirror confusions': 'Confusiones espejo',
-      'Date': 'Fecha',
-      'Trials': 'Intentos',
-      'Reversals': 'Inversiones',
-      'Rounds': 'Rondas',
-      'Max span': 'Longitud máx.',
-      'Mirror taps': 'Toques espejo',
-      'Letter Tap': 'Toca la letra',
-      'Recall Crates': 'La caja',
-      'Bee Buzz Says': 'La abeja dice',
-      'Play Letter Tap to collect target-letter accuracy, reversal errors, and reaction-time samples.': 'Juega a Toca la letra para recopilar precisión con letras objetivo, errores de inversión y tiempos de reacción.',
-      'Play Recall Crates to collect sequence span, order errors, and wrong-letter attempts.': 'Juega a La caja para recopilar longitud de secuencia, errores de orden e intentos con letras incorrectas.',
-      'Play Bee Buzz Says in solo mode to collect memory span and b/d/p/q mirror-confusion patterns.': 'Juega a La abeja dice en modo solo para recopilar memoria de secuencia y confusiones espejo b/d/p/q.',
-      'Score': 'Puntos'
-    }
-  };
-
-  const dict = map[lang] || {};
   // The words the games draw on their playfields. Every string a game hands to fillText or strokeText is looked
   // up here: `exact` for whole strings, `rules` for the rule names inside a banner, and the patterns of
   // dynamicText() for strings with a number in them. French follows the site's conventions: tu, a narrow no-break
@@ -254,15 +190,6 @@
       }
     }
   };
-  const reverse = {};
-  for (const locale of Object.keys(map)) {
-    for (const [key, value] of Object.entries(map[locale])) reverse[value] = key;
-  }
-
-  function baseText(value) {
-    return reverse[value] || value;
-  }
-
   function dynamicText(value) {
     const pack = dynamic[lang];
     if (!pack) return null;
@@ -317,9 +244,8 @@
   }
 
   function tr(value) {
-    if (!value || lang === 'en') return baseText(value);
-    const key = baseText(value);
-    return dict[key] || dynamicText(key) || key;
+    if (!value || lang === 'en') return value;
+    return dynamicText(value) || value;
   }
 
   I18n.t = tr;
@@ -338,120 +264,4 @@
       return originalStrokeText.call(this, translated, x, y);
     };
   }
-
-  function translateTextNode(node) {
-    const raw = node.nodeValue;
-    const trimmed = raw.trim();
-    if (!trimmed) return;
-    const translated = tr(trimmed);
-    if (translated !== trimmed) node.nodeValue = raw.replace(trimmed, translated);
-  }
-
-  function translateElement(el) {
-    if (!el || el.nodeType !== 1 || el.closest('.lang-switcher')) return;
-    // Keyed elements (data-k, data-k-attr) belong to i18n.js: never read or written here. Neither is a
-    // whole part of the page marked data-keyed (the card of a game on the design system).
-    if (el.hasAttribute('data-k') || el.hasAttribute('data-k-attr') || el.hasAttribute('data-keyed')) return;
-    const key = el.getAttribute('data-i18n');
-    if (key) {
-      const translated = tr(key);
-      if (translated !== key && el.innerHTML !== translated) el.innerHTML = translated;
-      return;
-    }
-    if (el.childNodes.length && Array.from(el.childNodes).some((child) => child.nodeType === 1)) {
-      const html = el.innerHTML.trim().replace(/\s+/g, ' ');
-      const translated = tr(html);
-      if (translated !== html) {
-        el.innerHTML = translated;
-        return;
-      }
-    }
-    for (const attr of ['title', 'aria-label']) {
-      if (el.hasAttribute(attr)) el.setAttribute(attr, tr(el.getAttribute(attr)));
-    }
-    for (const node of el.childNodes) {
-      if (node.nodeType === 3) translateTextNode(node);
-      else if (node.nodeType === 1) translateElement(node);
-    }
-  }
-
-  function updateLinks() {
-    document.querySelectorAll('a[href]').forEach((a) => {
-      const href = a.getAttribute('href');
-      if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto:') || href === 'LICENSE') return;
-      const url = new URL(href, window.location.href);
-      if (lang === 'en') url.searchParams.delete('lang');
-      else url.searchParams.set('lang', lang);
-      a.setAttribute('href', url.pathname.split('/').pop() === '' ? url.pathname + url.search : url.pathname.replace(location.pathname.substring(0, location.pathname.lastIndexOf('/') + 1), '') + url.search);
-    });
-  }
-
-  // A page on the design system has its own chooser, in its own HTML, and its own plain links.
-  const systemPage = () => document.documentElement.hasAttribute('data-system');
-
-  function addSwitcher() {
-    if (systemPage() || document.querySelector('.lang-switcher')) return;
-    const style = document.createElement('style');
-    style.textContent = '.lang-switcher{position:fixed;right:14px;bottom:14px;z-index:9999;display:flex;gap:4px;padding:5px;background:rgba(5,6,20,.78);border:2px solid rgba(255,244,220,.75);border-radius:999px;box-shadow:0 4px 0 rgba(0,0,0,.45);font-family:Fredoka,Arial,sans-serif}.lang-switcher button{border:0;border-radius:999px;padding:6px 9px;background:transparent;color:#fff4dc;font-weight:800;font-size:12px;letter-spacing:.04em;cursor:pointer}.lang-switcher button.active{background:#ffd24d;color:#0a0e1e}.lang-switcher button:focus-visible{outline:2px solid #7ad1ff;outline-offset:2px}';
-    document.head.appendChild(style);
-    const wrap = document.createElement('div');
-    wrap.className = 'lang-switcher';
-    wrap.setAttribute('aria-label', 'Language');
-    for (const code of supported) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = code.toUpperCase();
-      btn.className = code === lang ? 'active' : '';
-      btn.addEventListener('click', () => {
-        localStorage.setItem('mathArcadeLang', code);
-        localStorage.setItem('mathArcadeLangChosen', '1');
-        const url = new URL(window.location.href);
-        if (code === 'en') url.searchParams.delete('lang');
-        else url.searchParams.set('lang', code);
-        window.location.href = url.toString();
-      });
-      wrap.appendChild(btn);
-    }
-    document.body.appendChild(wrap);
-  }
-
-  // The language switcher belongs on the hub and on a game's title / intro / result
-  // screens — but NOT during active play. On a game page (has <canvas id="game">),
-  // show it only while an .overlay is visible (title, briefing, game-over). The hub
-  // has no game canvas, so the switcher is always shown there. Games without an
-  // .overlay fall back to always-shown (no regression).
-  function updateSwitcherVisibility() {
-    const sw = document.querySelector('.lang-switcher');
-    if (!sw) return;
-    const onGamePage = !!document.querySelector('canvas#game');
-    let show = true;
-    if (onGamePage) {
-      const overlays = document.querySelectorAll('.overlay');
-      show = overlays.length === 0 || Array.from(overlays).some((o) => !o.classList.contains('hidden'));
-    }
-    const display = show ? '' : 'none';
-    if (sw.style.display !== display) sw.style.display = display;
-  }
-
-  let translating = false;
-  function applyTranslations() {
-    if (translating) return;
-    translating = true;
-    document.title = tr(document.title);
-    translateElement(document.body);
-    if (!systemPage()) updateLinks();
-    translating = false;
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    addSwitcher();
-    applyTranslations();
-    updateSwitcherVisibility();
-    const observer = new MutationObserver(() => applyTranslations());
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-    // Cheap, separate observer: re-evaluate switcher visibility when overlays show/hide
-    // (a class change on the .overlay) so it disappears during play and returns at game-over.
-    const visObserver = new MutationObserver(updateSwitcherVisibility);
-    visObserver.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
-  });
 })();

@@ -18,6 +18,7 @@ node test/craft/noregress.js             # C8, 114 renders against the merge bas
 node test/craft/page.js                  # C9 scripts off, C12 names, C13 text at 200%, C14 third parties, C16 glyphs
 node test/craft/sw.js                    # C10
 node test/craft/saves.js                 # C15
+node test/craft/log.js                   # the log page (report.html), empty and with saved games
 ```
 
 Each script prints one line per check, `C1 PASS <what>: <measured>` or `C1 FAIL …`, and exits 1 if a line failed.
@@ -108,3 +109,17 @@ listed in its `FIELD` table it also adds one line to the served `game.js` that r
 a piece and where the field's switches are, and counts those whose centre is under a HUD part. The count per
 width may not be higher than it was on `main` before the game was rebuilt (the `today` numbers in the table,
 measured with the same line).
+
+## The log page (T17)
+
+`node test/craft/log.js [--quick]` opens `report.html` with no saved game and with the letter games' part of
+the saved-data fixture (`fixture.js`, shared with `saves.js`: ten runs of Tape-lettre, two of La caisse, one of
+L'abeille a dit, in the shape the games write), at the seven sizes in three languages: sideways scroll, text
+outside the screen or cut by its box, a label on top of its value, pressable things (48 px, overlaps), the list
+that becomes a table, every keyed element against the table, the names (title, one h1, the three games, the
+way back, table captions and column headers), the words the page does not say, the "not a diagnosis"
+sentence, the figures and rows against the fixture, a French page in a browser set to en-US, a date of
+another year, the change of language in place, contrast, Tab stops and the skip link, text at 200%, damaged
+saved data, and the page without JavaScript. The page checks above (`responsive.js`, `contrast.js`,
+`focus.js`, `page.js`) can be given `report.html`; their lines about tiles and the gold button are the hub's
+and do not apply to it.

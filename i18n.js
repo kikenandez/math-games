@@ -80,7 +80,8 @@
     const day = (x) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
     const ago = Math.round((day(now) - day(d)) / 86400000);
     if (ago === 0 || ago === 1) return DAYS[lang][ago];
-    const text = d.getDate() + '\u00a0' + MONTHS[lang][d.getMonth()];
+    // The year is said only when it is not this one.
+    const text = d.getDate() + '\u00a0' + MONTHS[lang][d.getMonth()] + (d.getFullYear() === now.getFullYear() ? '' : '\u00a0' + d.getFullYear());
     return lang === 'fr' ? 'le\u00a0' + text : lang === 'es' ? 'el\u00a0' + text : text;
   }
 
