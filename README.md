@@ -12,7 +12,7 @@ If you enjoy these games, please consider [supporting on Patreon ❤](https://ww
 
 | Game | Mechanic |
 |------|----------|
-| Numberfall | Type the answer before cargo crates hit the road |
+| Numberfall (Le camion) | Type the answer before cargo crates hit the road |
 | Math Invaders | Vaporize alien expressions before they breach the line |
 | Mathris | Click rule-matching boxes; chains arm a typed defuse |
 | Balance Scale | Logic puzzles — deduce hidden shape values |

@@ -89,14 +89,20 @@ ends with the key of the sentence the end card shows for each, something that mo
 stand still behind a card and go on after it), and the first HUD label in Spanish. A page that changes
 language in place (`data-lang-live` on `<html>`) is checked for that on its pause card. A page that reloads to
 change language is checked for the opposite: the chooser shows on the title card and not on the pause or
-settings card, where a reload would lose the run.
+settings card, where a reload would lose the run. A game without a difficulty names a word of its own stored
+settings and what they must hold after one press on each control (`setting`, `stored`).
+
+Two pressable things closer than 8 px are counted with the card at its top and, when the card scrolls, at its
+end. A control that has scrolled under the card's button bar is not close to the bar's buttons: it cannot be
+pressed there.
 
 ## The play screen of a dense game (T13)
 
 `node test/craft/playscreen.js [game-folder ...]` (default: Les tours) starts a run as a player does and
 measures the HUD (everything marked `[data-play]`) between two waves and during one, at 360, 390, 600, 768,
 1024 and 1440 px in three languages: parts that overlap, parts outside the screen, text under 14 px, labels
-(Andika bold 14 px, sentence case, no tracking, Papier), badge numbers (22 px), pressable parts under 48 px
+(Andika bold 14 px, sentence case, no tracking, Papier; Encre for a game listed in the `LABEL` table, whose
+HUD keeps a light ground of its own), badge numbers (22 px), pressable parts under 48 px
 high, and the canvas box (it must still fill the screen: the playfield is not moved or resized). For a game
 listed in its `FIELD` table it also adds one line to the served `game.js` that returns where a player can put
 a piece and where the field's switches are, and counts those whose centre is under a HUD part. The count per

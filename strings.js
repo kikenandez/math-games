@@ -81,7 +81,7 @@ window.MathArcadeStrings = {
   'diff.easy': { fr: 'facile', en: 'easy', es: 'fácil' },
   'diff.normal': { fr: 'normale', en: 'normal', es: 'normal' },
   'diff.hard': { fr: 'difficile', en: 'hard', es: 'difícil' },
-  'name.numberfall': { fr: 'Numberfall', en: 'Numberfall', es: 'Numberfall' },
+  'name.numberfall': { fr: 'Le camion', en: 'Numberfall', es: 'El camión' },
   'sent.numberfall': { fr: 'Le camion lance des caisses avec un calcul. Tape le résultat avant qu’elles touchent le sol.', en: 'A truck tosses crates, each marked with a sum. Type the answer before they land.', es: 'El camión lanza cajas con una operación. Escribe el resultado antes de que toquen el suelo.' },
   'name.mathinvaders': { fr: 'Math Invaders', en: 'Math Invaders', es: 'Math Invaders' },
   'sent.mathinvaders': { fr: 'Des soucoupes descendent avec un calcul. Tape un résultat\u00a0: toutes les soucoupes qui donnent ce résultat disparaissent.', en: 'Saucers come down, each with a sum. Type an answer and every saucer with that answer is gone.', es: 'Bajan platillos con una operación. Escribe un resultado y desaparecen todos los platillos que dan ese resultado.' },

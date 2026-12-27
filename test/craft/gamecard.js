@@ -14,11 +14,13 @@ const STATES = ['title', 'end', 'pause', 'settings'];
 // them, and the key of the sentence the end card shows for each. clock: something that moves while a run
 // goes and must stand still behind a card (begin: what a player does first, when the clock needs it).
 // hud: the first HUD label, in Spanish. log: the game's runs are kept on the practice log, so its end card
-// links to it (a game without a history must not).
+// links to it (a game without a history must not). setting, stored: a word of the game's own stored settings and
+// what they must hold after one press on each control, for a game without a difficulty.
 const GAME = {
   'letterwhack-html5': { ends: { tap: 'lw.end.tap', left: 'lw.end.left' }, clock: (s) => s.timeLeft, hud: 'Puntos', log: true },
   'mathtd-html5': { ends: { 'base destroyed!': 'td.end' }, begin: async (page) => { await page.keyboard.press('Space'); await page.waitForTimeout(1300); },
     clock: (s) => s.waveSpawnTimer + s.enemies.reduce((sum, e) => sum + e.progress, 0), hud: 'Vidas' },
+  'numberfall-html5': { ends: { landed: 'nf.end' }, clock: (s) => s.spawnTimer + s.boxes.reduce((sum, b) => sum + b.age, 0), hud: 'Puntos', setting: 'truckColor', stored: /"palette":"noon".*"truckColor":"teal".*"allowNegatives":true/ },
   'mathfrogger-html5': { ends: { "TIME'S UP!": 'fg.end.time', 'squashed!': 'fg.end.car', 'SPLASH!': 'fg.end.water', 'swept off!': 'fg.end.swept' }, clock: (s) => s.countdown, hud: 'Puntos' },
 };
 const cfg = (game) => GAME[game] || GAME['letterwhack-html5'];
@@ -68,12 +70,24 @@ function measureCard() {
   const press = Array.from(card.querySelectorAll('a[href], button, input')).filter(vis);
   const small = press.filter((el) => { const r = el.getBoundingClientRect(); return r.width < 47.5 || r.height < 47.5; }).map((el) => (el.id || el.className || el.tagName) + ' ' + Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height));
   const groups = press.filter((el) => !el.closest('[role=radiogroup]')).concat(Array.from(card.querySelectorAll('[role=radiogroup]')).filter(vis));
+  // A card that scrolls keeps its button bar in view, and its other controls pass under the bar: a control
+  // under the bar cannot be pressed there, so it is not "close" to the bar's buttons. Pairs are measured with
+  // the card at its top and, when it scrolls, at its end, where the last control meets the bar for good.
   let near = 0; const nearEx = [];
-  for (let i = 0; i < groups.length; i += 1) for (let j = i + 1; j < groups.length; j += 1) {
-    const a = groups[i].getBoundingClientRect(); const b = groups[j].getBoundingClientRect();
-    const dx = Math.max(a.left - b.right, b.left - a.right); const dy = Math.max(a.top - b.bottom, b.top - a.bottom);
-    if (Math.max(dx, dy) < 7.5) { near += 1; nearEx.push((groups[i].id || groups[i].className) + ' / ' + (groups[j].id || groups[j].className) + ' ' + Math.round(Math.max(dx, dy))); }
-  }
+  const bar = Array.from(card.querySelectorAll('.cta')).filter(vis)[0] || null; const scrolls = card.scrollHeight > card.clientHeight + 1;
+  const pairs = () => {
+    const bb = bar ? bar.getBoundingClientRect() : null;
+    for (let i = 0; i < groups.length; i += 1) for (let j = i + 1; j < groups.length; j += 1) {
+      const a = groups[i].getBoundingClientRect(); const b = groups[j].getBoundingClientRect();
+      if (scrolls && bb) { const inBar = [groups[i], groups[j]].map((el) => bar.contains(el)); const under = (r) => r.bottom > bb.top + 0.5;
+        if (inBar[0] !== inBar[1] && under(inBar[0] ? b : a)) continue; }
+      const dx = Math.max(a.left - b.right, b.left - a.right); const dy = Math.max(a.top - b.bottom, b.top - a.bottom);
+      const what = (groups[i].id || groups[i].className) + ' / ' + (groups[j].id || groups[j].className) + ' ' + Math.round(Math.max(dx, dy));
+      if (Math.max(dx, dy) < 7.5 && !nearEx.includes(what)) { near += 1; nearEx.push(what); }
+    }
+  };
+  pairs();
+  if (scrolls) { const y = card.scrollTop; card.scrollTop = card.scrollHeight; pairs(); card.scrollTop = y; }
   const table = window.MathArcadeStrings || {}; const lang = document.documentElement.lang;
   const keyed = Array.from(card.querySelectorAll('[data-k]')).filter(vis);
   const norm = (s) => s.replace(/\s+/g, ' ').trim();
@@ -289,8 +303,8 @@ function collectContrast() {
       for (const b of await page.$$('[data-card="settings"] .btn.plain')) await b.click();
       for (const range of await page.$$('[data-card="settings"] input[type=range]')) { await range.focus(); await page.keyboard.press('ArrowRight'); }
       const after = await page.evaluate(() => Array.from(document.querySelectorAll('[data-card="settings"] .btn.plain .face, [data-card="settings"] label span')).map((e) => e.textContent));
-      const stored = await page.evaluate(() => { for (let i = 0; i < localStorage.length; i += 1) { const v = localStorage.getItem(localStorage.key(i)); if (/difficulty/.test(v || '')) return v; } return ''; });
-      rep.line(g + 'settings: each control says its value, changes it on a press, and the choice is stored', before.length >= 2 && before.every((t, i) => t !== after[i] && /[:\u00a0]/.test(t)) && /hard|easy|night|dusk/.test(stored), before.join(' / ') + ' -> ' + after.join(' / '));
+      const stored = await page.evaluate((own) => { for (let i = 0; i < localStorage.length; i += 1) { const v = localStorage.getItem(localStorage.key(i)); if (new RegExp(own).test(v || '')) return v; } return ''; }, G.setting || 'difficulty');
+      rep.line(g + 'settings: each control says its value, changes it on a press, and the choice is stored', before.length >= 2 && before.every((t, i) => t !== after[i] && /[:\u00a0]/.test(t)) && (G.stored || /hard|easy|night|dusk/).test(stored), before.join(' / ') + ' -> ' + after.join(' / '));
       await context.close();
     }
     // ---- C12: names and structure, from the accessibility tree ----

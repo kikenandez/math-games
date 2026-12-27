@@ -4,6 +4,10 @@
 // =====================================================================
 
 (() => {
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
+
   // ---------- Canvas ----------
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
@@ -115,7 +119,8 @@
 
   // ---------- State ----------
   const state = {
-    phase: 'title', // title | playing | paused | gameover
+    phase: 'title', // title | playing | gameover
+    paused: false,  // a card is up over a run: "Pause", or the settings
     score: 0,
     best: parseInt(localStorage.getItem('numberfall_best') || '0', 10) || 0,
     level: 1,
@@ -348,8 +353,8 @@
     if (dt > 0.1) dt = 0.1;
     if (dt < 0) dt = 0;
     try {
-      if (state.phase === 'playing') update(dt);
-      if (state.phase === 'paused' || state.phase === 'title' || state.phase === 'gameover') updateIdle(dt);
+      if (state.phase === 'playing' && !state.paused) update(dt);
+      else updateIdle(dt);
       draw();
     } catch (err) { console.error('Numberfall loop error:', err); }
     requestAnimationFrame(loop);
@@ -468,7 +473,7 @@
   }
 
   function tickAmbientRocks(dt) {
-    if (state.phase !== 'playing' && state.phase !== 'paused' && state.phase !== 'title') return;
+    if (state.phase !== 'playing' && state.phase !== 'title') return;
     state.ambientRockTimer -= dt;
     if (state.ambientRockTimer <= 0) {
       state.roadRocks.push({
@@ -625,7 +630,7 @@
 
   // ---------- Submit answer ----------
   function submitAnswer() {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     const buf = state.inputBuffer;
     if (buf === '' || buf === '-' || buf === '(-)') { return; }
     const val = parseInt(buf, 10);
@@ -675,23 +680,24 @@
     }
   }
   function updateHUD() {
-    document.getElementById('score').textContent = state.score;
-    document.getElementById('level').textContent = state.level;
+    document.getElementById('score').textContent = i18n.num(state.score);
+    document.getElementById('level').textContent = i18n.num(state.level);
     const hearts = document.querySelectorAll('#lives .heart');
     hearts.forEach((h, i) => {
       h.classList.toggle('lost', i >= state.lives);
     });
+    document.getElementById('lives').setAttribute('aria-label', tx('lives.left', { n: Math.max(0, state.lives) }));
   }
 
   function pressDigit(d) {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     if (state.inputBuffer.length >= 5) return;
     if (state.inputBuffer === '0') state.inputBuffer = '';
     state.inputBuffer += d;
     updateAnswerDisplay();
   }
   function pressMinus() {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     // Toggle the sign of the current input (works whether allowNegatives or not
     // — some operations can still produce negative results even without the tweak)
     if (state.inputBuffer === '') state.inputBuffer = '-';
@@ -700,25 +706,21 @@
     updateAnswerDisplay();
   }
   function pressBackspace() {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     state.inputBuffer = state.inputBuffer.slice(0, -1);
     updateAnswerDisplay();
   }
 
   window.addEventListener('keydown', (e) => {
-    // Title / gameover: Enter to start
+    // A key pressed on a link, a button or a slider belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'gameover') {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        startGame();
-        return;
-      }
-    }
-    if (e.key === 'p' || e.key === 'P') {
-      e.preventDefault();
-      togglePause();
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
       return;
     }
+    if ((e.key === 'p' || e.key === 'P') && !(control && control.tagName === 'INPUT')) { e.preventDefault(); togglePause(); return; }
+    if (state.paused) return;
     if (e.key === 'Enter') { e.preventDefault(); submitAnswer(); return; }
     if (e.key === 'Backspace') { e.preventDefault(); pressBackspace(); return; }
     if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pressDigit(e.key); return; }
@@ -728,8 +730,10 @@
   // Touch keypad? Skipping for now — desktop-first.
 
   // ---------- Phase changes ----------
+  let hintTimers = [];
   function startGame() {
     state.phase = 'playing';
+    state.paused = false;
     state.score = 0;
     state.level = 1;
     state.lives = 3;
@@ -746,65 +750,48 @@
     state.truckBumpT = 0;
     state.truckPendingLaunch = false;
     state.gameOverQueued = false;
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
     updateHUD();
     updateAnswerDisplay();
-    setTimeout(() => {
-      document.getElementById('first-hint').classList.add('show');
-      setTimeout(() => {
-        document.getElementById('first-hint').classList.remove('show');
-      }, 4500);
-    }, 600);
+    // what to do, said once as the run starts
+    const hint = document.getElementById('first-hint');
+    hintTimers.forEach(clearTimeout);
+    hintTimers = [setTimeout(() => hint.classList.add('show'), 600), setTimeout(() => hint.classList.remove('show'), 5100)];
   }
 
+  // A pause is a card over the playfield: "Pause", or the settings. The run waits behind it.
+  function pause(card) {
+    if (state.phase !== 'playing') return;
+    state.paused = true;
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
   function togglePause() {
-    if (state.phase === 'playing') {
-      state.phase = 'paused';
-      document.body.classList.add('paused');
-    } else if (state.phase === 'paused') {
-      state.phase = 'playing';
-      document.body.classList.remove('paused');
-    }
+    if (state.paused) resume(); else pause();
   }
 
   function gameOver() {
     state.phase = 'gameover';
+    state.paused = false;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('numberfall_best', String(state.best));
     }
-    showGameOverCard();
+    document.getElementById('first-hint').classList.remove('show');
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-level').textContent = i18n.num(state.level);
+    shell.showCard('end');
   }
 
-  function showGameOverCard() {
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <h1><span class="num">GAME</span> <span class="fall">OVER</span></h1>
-      <div class="sub">the boxes won this round</div>
-      <div class="stats-row">
-        <div class="stat-chip">
-          <div class="stat-label">Score</div>
-          <div class="stat-val">${state.score}</div>
-        </div>
-        <div class="stat-chip">
-          <div class="stat-label">Level</div>
-          <div class="stat-val">${state.level}</div>
-        </div>
-        <div class="stat-chip hi">
-          <div class="stat-label">Best</div>
-          <div class="stat-val">${state.best}</div>
-        </div>
-      </div>
-      <button class="big-btn" id="restart-btn">PLAY AGAIN</button>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
-  }
-
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
   document.getElementById('start-btn').addEventListener('click', startGame);
 
   // ---------- Drawing ----------
@@ -1866,112 +1853,59 @@
     ctx.closePath();
   }
 
-  // ---------- Tweaks panel ----------
-  function setupTweaks() {
-    const root = document.getElementById('tweaks');
-    // Palette swatches
-    const paletteRow = document.getElementById('palette-row');
-    paletteRow.innerHTML = '';
-    Object.entries(PALETTES).forEach(([key, p]) => {
-      const sw = document.createElement('div');
-      sw.className = 'swatch';
-      sw.style.background = `linear-gradient(135deg, ${p.skyTop} 0%, ${p.skyMid} 50%, ${p.hillsNear} 100%)`;
-      sw.title = p.name;
-      sw.dataset.value = key;
-      if (key === TWEAKS.palette) sw.classList.add('active');
-      sw.addEventListener('click', () => {
-        TWEAKS.palette = key;
-        paletteRow.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.value === key));
-        persistTweaks();
-      });
-      paletteRow.appendChild(sw);
-    });
-    // Truck swatches
-    const tcRow = document.getElementById('truck-color-row');
-    tcRow.innerHTML = '';
-    Object.entries(TRUCK_COLORS).forEach(([key, c]) => {
-      const sw = document.createElement('div');
-      sw.className = 'swatch';
-      sw.style.background = c.body;
-      sw.title = c.name;
-      sw.dataset.value = key;
-      if (key === TWEAKS.truckColor) sw.classList.add('active');
-      sw.addEventListener('click', () => {
-        TWEAKS.truckColor = key;
-        tcRow.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.value === key));
-        persistTweaks();
-      });
-      tcRow.appendChild(sw);
-    });
-    // Sliders
-    const slider = (id, key, fmt) => {
-      const el = document.getElementById(id);
-      const val = document.getElementById(id + '-val');
-      el.value = TWEAKS[key];
-      val.textContent = fmt(TWEAKS[key]);
-      el.addEventListener('input', () => {
-        TWEAKS[key] = parseFloat(el.value);
-        val.textContent = fmt(TWEAKS[key]);
-        persistTweaks();
-      });
-    };
-    slider('bgspeed', 'bgSpeed', v => `${v.toFixed(1)}×`);
-    slider('spawn', 'spawnRate', v => `${v.toFixed(1)}×`);
-    slider('grav', 'gravity', v => `${v.toFixed(2)}×`);
-    slider('launch', 'launchPower', v => `${v.toFixed(2)}×`);
-
-    // Negative numbers checkbox
-    const negCheck = document.getElementById('neg-check');
-    if (negCheck) {
-      negCheck.checked = !!TWEAKS.allowNegatives;
-      negCheck.addEventListener('change', () => {
-        TWEAKS.allowNegatives = negCheck.checked;
-        persistTweaks();
-      });
-    }
-
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
-      // Tell host to flip toggle off
-      try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch (e) {}
-    });
-
-    // Gear button toggles tweaks panel (always available)
-    const gear = document.getElementById('gear-btn');
-    if (gear) {
-      gear.addEventListener('click', () => {
-        const isOpen = document.getElementById('tweaks').classList.contains('open');
-        if (isOpen) {
-          hideTweaks();
-          try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch (e) {}
-        } else {
-          showTweaks();
-        }
-      });
-    }
+  // ---------- Settings ----------
+  // A card like the others. A setting with a few values is a plain button that says its value; a press moves
+  // to the next value. The four speeds keep their sliders. A run that was going waits while the card is up.
+  const next = (list, value) => list[(list.indexOf(value) + 1) % list.length];
+  const SLIDERS = [['bgspeed', 'bgSpeed', 'nf.set.road', 1], ['spawn', 'spawnRate', 'nf.set.rate', 1], ['grav', 'gravity', 'nf.set.fall', 2], ['launch', 'launchPower', 'nf.set.toss', 2]];
+  function timesText(value, digits) {
+    const n = Number(value).toFixed(digits);
+    return (i18n.lang === 'en' ? n : n.replace('.', ',')) + '\u00a0×';
   }
-
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    face('set-theme', tx('nf.set.theme', { v: tx('nf.theme.' + TWEAKS.palette) }));
+    face('set-truck', tx('nf.set.truck', { v: tx('nf.truck.' + TWEAKS.truckColor) }));
+    face('set-neg', tx('nf.set.neg', { v: tx(TWEAKS.allowNegatives ? 'nf.neg.on' : 'nf.neg.off') }));
+    for (const [id, key, label, digits] of SLIDERS) document.getElementById(id + '-label').textContent = tx(label, { v: timesText(TWEAKS[key], digits) });
+  }
+  function setupSettings() {
+    if (!PALETTES[TWEAKS.palette]) TWEAKS.palette = 'sunset';
+    if (!TRUCK_COLORS[TWEAKS.truckColor]) TWEAKS.truckColor = 'red';
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); try { draw(); } catch (e) {} });
+    change('set-theme', () => { TWEAKS.palette = next(Object.keys(PALETTES), TWEAKS.palette); });
+    change('set-truck', () => { TWEAKS.truckColor = next(Object.keys(TRUCK_COLORS), TWEAKS.truckColor); });
+    change('set-neg', () => { TWEAKS.allowNegatives = !TWEAKS.allowNegatives; });
+    for (const [id, key] of SLIDERS) {
+      const el = document.getElementById(id);
+      el.value = TWEAKS[key];
+      el.addEventListener('input', () => { TWEAKS[key] = parseFloat(el.value); renderSettings(); persistTweaks(); });
+    }
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
+    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
+  }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
-    try {
-      window.parent.postMessage({
-        type: '__edit_mode_set_keys',
-        edits: { ...TWEAKS }
-      }, '*');
-    } catch (e) {}
+    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
   }
-
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
 
   // Edit-mode protocol
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
+  setupSettings();
+  document.title = tx('name.numberfall');
   // Announce availability after listener is set
   try { window.parent.postMessage({type: '__edit_mode_available'}, '*'); } catch (e) {}
 

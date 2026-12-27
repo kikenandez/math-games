@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-arcade-static-v14';
+const CACHE_NAME = 'math-arcade-static-v15';
 
 const STATIC_ASSETS = [
   './',
@@ -62,6 +62,7 @@ const STATIC_ASSETS = [
   './missilecommand-html5/game.js',
   './numberfall-html5/index.html',
   './numberfall-html5/game.js',
+  './numberfall-html5/strings.js',
   './paratroopers-html5/index.html',
   './paratroopers-html5/game.js',
   './recallcrates-html5/index.html',
