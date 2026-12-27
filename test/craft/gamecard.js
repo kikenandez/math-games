@@ -362,6 +362,27 @@ function collectContrast() {
       rep.line(g + 'end card: one sentence for each way a run ends (' + kinds.length + '), in three languages', res.every((r) => r.ok) && new Set(res.map((r) => r.what)).size === want, new Set(res.map((r) => r.what)).size + ' sentences of ' + want);
       rep.line(g + 'end card: ' + (G.figure !== undefined ? 'the count of levels solved' : 'score written as each language writes it') + ', no tag on a first run, no metrics block, ' + (G.log ? 'a link to the log' : 'no link to the log (this game has no history there)'), res.every((r, i) => r.score === nums[i] && r.tag === 0 && r.metrics === 0 && /report\.html/.test(r.log) === !!G.log), res.map((r) => r.score).join(' '));
     }
+    // ---- a card that the game raises over a running game stays deaf for a moment ----
+    {
+      const { page, context } = await lib.open(browser, url, { width: 1280, height: 800, lang: 'fr', before: expose, settle: 250 });
+      await start(page);
+      const first = await page.evaluate((k) => {
+        window.__craft.gameOver(k);
+        const name = window.MathArcadeShell.currentCard();
+        const btn = name ? document.querySelector('[data-card="' + name + '"] [data-primary]') : null; const r = btn ? btn.getBoundingClientRect() : null;
+        return { name, x: r ? r.x + r.width / 2 : 0, y: r ? r.y + r.height / 2 : 0 };
+      }, Object.keys(G.ends)[0]);
+      await page.mouse.click(first.x, first.y);   // a tap that was on its way to the game
+      await page.keyboard.press('Enter');          // and a key press
+      await page.waitForTimeout(120);
+      const early = await page.evaluate(() => window.MathArcadeShell.currentCard());
+      await page.waitForTimeout(600);
+      await page.mouse.click(first.x, first.y);
+      await page.waitForTimeout(300);
+      const late = await page.evaluate(() => window.MathArcadeShell.currentCard());
+      rep.line(g + 'the end card takes no tap or key press in its first moment (it was meant for the game), and takes one 0.7 s later', !!first.name && early === first.name && late !== first.name, 'card ' + first.name + '; at once: ' + early + '; later: ' + late);
+      await context.close();
+    }
   }
   await browser.close(); await srv.close(); rep.end();
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -189,11 +189,19 @@
     document.querySelectorAll('[data-play]').forEach((el) => { el.inert = !reachable; });
   }
 
+  // A card that the game raises by itself over a running game (the end of a run, a card between two levels)
+  // takes no click for a moment. A tap or a key press meant for the game would otherwise land on the card's
+  // gold button, and the card would be gone before anyone had read it. A pause or the settings are asked for
+  // by the player, so they answer at once.
+  const QUIET_MS = 500;
+  let quietUntil = 0;
+
   // focus: false leaves focus where it is (the title card at page load is the page itself).
   function showCard(name, options) {
     const o = overlay();
     const target = part(name);
     if (!o || !target) return;
+    if (o.classList.contains('hidden') && name !== 'pause' && name !== 'settings') quietUntil = performance.now() + QUIET_MS;
     o.querySelectorAll('[data-card]').forEach((el) => { el.hidden = el !== target; });
     renderHeading();
     o.classList.remove('hidden');
@@ -229,6 +237,12 @@
     window.addEventListener('resize', markScroll);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(markScroll);
     document.addEventListener('mathArcadeSound', renderSound);
+    const o = overlay();
+    if (o) o.addEventListener('click', (event) => {
+      if (performance.now() >= quietUntil) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       const name = currentCard();
