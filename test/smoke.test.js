@@ -163,27 +163,7 @@ test('language follows a link, then a pick, then the browser, then French', () =
   assert.equal(loadI18n({ stored: { mathArcadeLang: 'en' }, languages: ['en-US'] }).lang, 'en');
 });
 
-test('game-over titles and hub labels have French and Spanish text', () => {
-  const samples = [
-    '<span class="acc">GAME</span> OVER',
-    '<span class="math">GAME</span> <span class="inv">OVER</span>',
-    '<span class="num">GAME</span> <span class="fall">OVER</span>',
-    '<span class="acc">SHIP</span> LOST',
-    '<span class="acc">CITIES</span> <span class="acc2">LOST</span>',
-    'the formation breached the defense line',
-    'SLITHER AGAIN',
-    '3/10 EATEN',
-    'Clue 2',
-    'Not played',
-    '3 days ago'
-  ];
-  for (const lang of ['fr', 'es']) {
-    const { t } = loadI18n({ search: '?lang=' + lang });
-    for (const text of samples) {
-      assert.notEqual(t(text), text, `${lang} has a translation for "${text}"`);
-    }
-  }
-
+test('hub labels have French, English and Spanish text', () => {
   // The hub is written in French and keyed: every key it uses has the three languages, and the French in
   // the HTML is the table's French (so the page reads the same with scripts off).
   const hub = read('index.html');
@@ -236,35 +216,42 @@ test('every keyed string exists in French, English and Spanish', () => {
   }
 });
 
+// The copy rules as lints, for one string in its three languages. `adult` strings speak to nobody; the others
+// say tu and never mark the player.
+function copyLints(fr, en, es, { adult = false } = {}) {
+  const out = [];
+  const bad = (lang, why) => out.push('[' + lang + '] ' + why);
+  // French: a no-break space before a colon, a narrow one before ; ! ?, and inside « ».
+  if (/[^\u00a0]:(?!\/\/)/.test(fr.replace(/\{[a-z0-9]+\}/g, 'x'))) bad('fr', 'colon without U+00A0');
+  if (/[^\u202f][;!?]/.test(fr)) bad('fr', '; ! ? without U+202F');
+  if (/«[^\u00a0]|[^\u00a0]»/.test(fr)) bad('fr', '« » without U+00A0');
+  if (/['"]/.test(fr)) bad('fr', 'straight apostrophe or quote');
+  // Spanish: opening marks.
+  if ((es.match(/¡/g) || []).length !== (es.match(/!/g) || []).length) bad('es', '¡ and ! do not match');
+  if ((es.match(/¿/g) || []).length !== (es.match(/\?/g) || []).length) bad('es', '¿ and ? do not match');
+  if (/['"]/.test(en)) bad('en', 'straight quote');
+  for (const [lang, text] of [['fr', fr], ['en', en], ['es', es]]) {
+    if (/[▶◀→←♥✓⚙★·—]|\p{Extended_Pictographic}/u.test(text)) bad(lang, 'arrow, symbol, middle dot, em dash or emoji');
+    if (/\d\u202f\d/.test(text)) bad(lang, 'narrow space inside a number');
+  }
+  if (adult) {
+    if (/\b(tu|te|ton|ta|tes|toi|vous|votre|vos)\b/i.test(fr)) bad('fr', 'an address form in an adults\' string');
+  } else {
+    if (/\b(vous|votre|vos)\b/i.test(fr) || /\b(?!chez\b|assez\b|nez\b)\p{L}+ez\b/iu.test(fr)) bad('fr', 'vous form');
+    if (/\b(erreurs?|raté\p{L}*|faux|manqu\p{L}*|mal|trop de)\b/iu.test(fr)) bad('fr', 'marks the player');
+    if (/\b(miss|missed|misses|wrong|wrongly|too many)\b/i.test(en)) bad('en', 'marks the player');
+    if (/\b(fallos?|mal|demasiad\p{L}*)\b/iu.test(es)) bad('es', 'marks the player');
+  }
+  return out;
+}
+
 test('keyed strings follow each language\'s typography and the voice rules', () => {
   const table = loadStrings();
   const problems = [];
-  const bad = (key, lang, why) => problems.push(key + ' [' + lang + '] ' + why);
   for (const key of Object.keys(table)) {
     // Markup is not prose: an address inside <code> and the attributes of a tag are left out of the lints.
     const prose = (text) => text.replace(/<code>.*?<\/code>/g, 'x').replace(/<[^>]+>/g, '');
-    const fr = prose(table[key].fr); const en = prose(table[key].en); const es = prose(table[key].es);
-    // French: a no-break space before a colon, a narrow one before ; ! ?, and inside « ».
-    if (/[^\u00a0]:(?!\/\/)/.test(fr.replace(/\{[a-z]+\}/g, 'x'))) bad(key, 'fr', 'colon without U+00A0');
-    if (/[^\u202f][;!?]/.test(fr)) bad(key, 'fr', '; ! ? without U+202F');
-    if (/«[^\u00a0]|[^\u00a0]»/.test(fr)) bad(key, 'fr', '« » without U+00A0');
-    if (/['"]/.test(fr)) bad(key, 'fr', 'straight apostrophe or quote');
-    // Spanish: opening marks.
-    if ((es.match(/¡/g) || []).length !== (es.match(/!/g) || []).length) bad(key, 'es', '¡ and ! do not match');
-    if ((es.match(/¿/g) || []).length !== (es.match(/\?/g) || []).length) bad(key, 'es', '¿ and ? do not match');
-    if (/['"]/.test(en)) bad(key, 'en', 'straight quote');
-    for (const [lang, text] of [['fr', fr], ['en', en], ['es', es]]) {
-      if (/[▶◀→←♥✓⚙★·—]|\p{Extended_Pictographic}/u.test(text)) bad(key, lang, 'arrow, symbol, middle dot, em dash or emoji');
-      if (/\d\u202f\d/.test(text)) bad(key, lang, 'narrow space inside a number');
-    }
-    if (ADULT_KEYS.test(key)) {
-      if (/\b(tu|te|ton|ta|tes|toi|vous|votre|vos)\b/i.test(fr)) bad(key, 'fr', 'an address form in an adults\' string');
-    } else {
-      if (/\b(vous|votre|vos)\b/i.test(fr) || /\b(?!chez\b|assez\b|nez\b)\p{L}+ez\b/iu.test(fr)) bad(key, 'fr', 'vous form');
-      if (/\b(erreurs?|raté\p{L}*|faux|manqu\p{L}*|mal|trop de)\b/iu.test(fr)) bad(key, 'fr', 'marks the player');
-      if (/\b(miss|missed|misses|wrong|wrongly|too many)\b/i.test(en)) bad(key, 'en', 'marks the player');
-      if (/\b(fallos?|mal|demasiad\p{L}*)\b/iu.test(es)) bad(key, 'es', 'marks the player');
-    }
+    for (const why of copyLints(prose(table[key].fr), prose(table[key].en), prose(table[key].es), { adult: ADULT_KEYS.test(key) })) problems.push(key + ' ' + why);
   }
   assert.deepEqual(problems, []);
 });
@@ -306,6 +293,141 @@ test('no legacy translation equals a different English key', () => {
     if (value !== key && english.has(value)) clashes.push(lang + ': ' + key + ' -> ' + value);
   }
   assert.deepEqual(clashes, []);
+});
+
+// ---- The words drawn on the playfields ----
+
+// The 13 games whose playfield words still go through the English-keyed dictionary.
+function legacyGames() {
+  return loadRegistry().map((game) => game.url.split('/')[0]).filter((dir) => read(dir + '/index.html').includes('i18n-legacy.js'));
+}
+
+// Every string and template literal of a game's code, with a sample in each placeholder. Most are not words
+// (colours, ids, keys): the tests below only look at those the dictionary changes or that look like drawn words.
+function codeStrings(dir) {
+  const code = read(dir + '/game.js').replace(/^\s*\/\/.*$/gm, '');
+  const out = new Set();
+  for (const m of code.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) {
+    const raw = (m[1] ?? m[2] ?? m[3]).replace(/\\'/g, "'").replace(/\\u([0-9a-f]{4})/g, (all, hex) => String.fromCharCode(parseInt(hex, 16)));
+    out.add(raw
+      .replace(/\$\{[^}]*BRANCH_LABELS[^}]*\}/g, 'TOP')
+      .replace(/\$\{[^}]*\.label[^}]*\}/g, 'EVEN NUMBERS')
+      .replace(/\$\{[^}]*toFixed\(2\)[^}]*\}/g, '1.25')
+      .replace(/\$\{[^}]*\}/g, '3'));
+  }
+  return Array.from(out);
+}
+
+// Capitals or an exclamation mark, and none of the signs of markup, a key or a selector.
+const looksDrawn = (text) => (/\p{Lu}{2}/u.test(text) || /\p{L}!$/u.test(text)) && !/[<>_=#]|^[a-z]+\.[a-z.]+$/.test(text);
+
+// Capitals in the code that are never drawn: the names of sounds, of directions and of a tag.
+const NOT_DRAWN = {
+  '*': ['INPUT'],
+  'balancescale-html5': ['LEVEL', 'HINT'],
+  'mathbert-html5': ['NE', 'NW', 'SE', 'SW'],
+  'mathfrogger-html5': ['EVEN', 'ODD', 'PRIME'],
+  'paratroopers-html5': ['SHOOT', 'GAME OVER', 'SOLVED', 'DEATH', 'TICK'],
+  // Painted on the truck, like a name on a real one: part of the picture, the same in every language.
+  'numberfall-html5': ['NUMBERS', '· CARGO CO. ·']
+};
+// Drawn words that are the same word in that language.
+const SAME_WORD = { fr: [/^BONUS {2}\+\d+$/, /^SABOTAGE \d\/4$/], es: [/^BONUS {2}\+\d+$/] };
+// The log page is rewritten with keyed strings in its own task (T17): until then these eight of its strings keep
+// a sign, a word or an address the rules refuse.
+const LOG_PAGE_UNTIL_T17 = [
+  'Math Arcade · Local Report',
+  'Reversal errors',
+  'Order errors',
+  'Play Letter Tap to collect target-letter accuracy, reversal errors, and reaction-time samples.',
+  'Play Recall Crates to collect sequence span, order errors, and wrong-letter attempts.',
+  'Play Bee Buzz Says in solo mode to collect memory span and b/d/p/q mirror-confusion patterns.',
+  'This report is local practice data, not a diagnosis. It can help spot patterns to discuss with a teacher, tutor, or clinician.',
+  'Data stays in this browser unless you use the hub\'s export button.'
+];
+
+test('the English-keyed dictionary holds only what a page still reaches', () => {
+  const source = read('i18n-legacy.js');
+  const map = vm.runInNewContext('(' + source.match(/const map = (\{[\s\S]*?\n  \});\n/)[1] + ')');
+  const dynamic = vm.runInNewContext('(' + source.match(/const dynamic = (\{[\s\S]*?\n  \});\n/)[1] + ')');
+  // What the log page writes: each text between two tags of its HTML (it can sit on a line of its own), and
+  // each string of its script.
+  const html = read('report.html').replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '');
+  const written = new Set(html.split(/<[^>]+>/).map((text) => text.replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()).filter(Boolean));
+  for (const m of read('report.js').matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"/g)) written.add((m[1] ?? m[2]).replace(/\\'/g, "'"));
+  for (const lang of ['fr', 'es']) {
+    assert.deepEqual(Object.keys(map[lang]), Object.keys(map.fr), lang + ' has the same entries as French');
+    for (const key of Object.keys(map[lang])) assert.ok(written.has(key), 'the log page writes "' + key + '"');
+  }
+  // And the other way: every text of the log page has French and Spanish.
+  for (const text of written) {
+    if (!/\p{L}{3}/u.test(text) || /^[a-z]+([A-Z.-]\w+)+$|^(div|span|th|td|tr|b|p|h2|table|thead|tbody|article|null|loading|DOMContentLoaded|short|numeric|metric|metrics|card|empty|report-grid|history|score)$/.test(text)) continue;
+    if (['Date', 'Sessions'].includes(text)) assert.ok(map.es[text], 'Spanish for "' + text + '"');
+    else assert.ok(map.fr[text] && map.es[text], 'French and Spanish for "' + text + '"');
+  }
+  const code = legacyGames().map((dir) => codeStrings(dir)).flat();
+  for (const lang of ['fr', 'es']) {
+    assert.deepEqual(Object.keys(dynamic[lang].exact), Object.keys(dynamic.fr.exact), lang + ' has the same drawn words as French');
+    for (const key of Object.keys(dynamic[lang].exact).concat(Object.keys(dynamic[lang].rules))) {
+      assert.ok(code.includes(key), 'a game writes "' + key + '"');
+    }
+  }
+});
+
+test('words drawn on a playfield have French and Spanish, in tu, with each language\'s typography', () => {
+  const t = { fr: loadI18n({ search: '?lang=fr' }).t, es: loadI18n({ search: '?lang=es' }).t, en: loadI18n({ search: '?lang=en' }).t };
+  const problems = [];
+  let drawn = 0;
+  for (const dir of legacyGames()) {
+    const skip = NOT_DRAWN['*'].concat(NOT_DRAWN[dir] || []);
+    for (const text of codeStrings(dir)) {
+      if (skip.includes(text)) continue;
+      const fr = t.fr(text); const es = t.es(text);
+      assert.equal(t.en(text), text, dir + ': English is drawn as written, "' + text + '"');
+      if (looksDrawn(text)) {
+        if (fr === text && !SAME_WORD.fr.some((same) => same.test(text))) problems.push(dir + ': no French for "' + text + '"');
+        if (es === text && !SAME_WORD.es.some((same) => same.test(text))) problems.push(dir + ': no Spanish for "' + text + '"');
+      }
+      if (fr === text && es === text && !looksDrawn(text)) continue;
+      if (fr !== text || es !== text) drawn += 1;
+      for (const why of copyLints(fr, text, es)) problems.push(dir + ': "' + text + '" ' + why + ' (' + fr + ' / ' + es + ')');
+    }
+  }
+  assert.deepEqual(problems, []);
+  assert.ok(drawn >= 110, 'the games draw ' + drawn + ' strings the dictionary knows');
+
+  // What the task set out to remove.
+  const source = read('i18n-legacy.js');
+  assert.doesNotMatch(source.replace(/\/\/.*$/gm, ''), /MANGEZ|vérifiez|Tirez|vous-même/, 'no vous left in the dictionary');
+  // The log page's own strings: the rules hold except for the six listed until its rewrite.
+  const map = vm.runInNewContext('(' + source.match(/const map = (\{[\s\S]*?\n  \});\n/)[1] + ')');
+  const log = [];
+  for (const key of Object.keys(map.fr)) {
+    if (LOG_PAGE_UNTIL_T17.includes(key)) continue;
+    for (const why of copyLints(map.fr[key], key, map.es[key], { adult: true })) log.push('"' + key + '" ' + why);
+  }
+  assert.deepEqual(log, []);
+  for (const key of LOG_PAGE_UNTIL_T17) assert.ok(map.fr[key], 'the allow-list names a string the log page still has: "' + key + '"');
+});
+
+test('the four games with their own table of drawn words follow the same rules', () => {
+  const problems = [];
+  for (const dir of ['letterwhack-html5', 'recallcrates-html5', 'beebuzzsays-html5']) {
+    const table = vm.runInNewContext('(' + read(dir + '/game.js').match(/const CANVAS = (\{[\s\S]*?\n  \});\n/)[1] + ')');
+    assert.deepEqual(Object.keys(table.fr), Object.keys(table.en), dir + ': French has every drawn word');
+    assert.deepEqual(Object.keys(table.es), Object.keys(table.en), dir + ': Spanish has every drawn word');
+    for (const key of Object.keys(table.en)) {
+      for (const why of copyLints(table.fr[key], table.en[key], table.es[key])) problems.push(dir + ' ' + key + ' ' + why);
+    }
+  }
+  // Les enchères: [English, French, Spanish] for each string of its board.
+  const board = vm.runInNewContext('(' + read('bidchallenge-html5/game.js').match(/const S = (\{[\s\S]*?\n  \});\n/)[1] + ')');
+  assert.ok(Object.keys(board).length >= 120, 'the board\'s table is read');
+  for (const key of Object.keys(board)) {
+    assert.equal(board[key].length, 3, 'bidchallenge ' + key + ' has three languages');
+    for (const why of copyLints(board[key][1], board[key][0], board[key][2])) problems.push('bidchallenge ' + key + ' ' + why);
+  }
+  assert.deepEqual(problems, []);
 });
 
 test('the legacy walker leaves keyed elements alone', () => {

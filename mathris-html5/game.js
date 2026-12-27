@@ -712,7 +712,7 @@
         const m = state.mothership;
         explode(m.x + m.w / 2, m.y + m.h / 2, '#e36ce0', 40);
         showFloater(m.x + m.w / 2, m.y, `+${MOTHERSHIP_BOUNTY}`, '#ffd24d');
-        showFloaterCenter('MOTHERSHIP!', '#ff8a3d');
+        showFloaterCenter('DRONE HIT!', '#ff8a3d');
         state.mothership = null;
         state.pendingQ = null;
         updateHUD();
@@ -748,7 +748,7 @@
     state.score = Math.max(0, state.score - WRONG_COST);
     state.ruleFreeze = 1.0;
     state.shake = Math.min(0.4, state.shake + 0.2);
-    showFloaterCenter(`MISS −${WRONG_COST}`, '#ff5c6c');
+    showFloaterCenter(`−${WRONG_COST}`, '#ff5c6c');
     // Shake the LCD
     const lcd = document.querySelector('.lcd');
     if (lcd) lcd.animate(

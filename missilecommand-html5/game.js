@@ -189,7 +189,7 @@
     for (const s of state.silos) {
       if (!s.alive && wave > 1) {
         s.alive = true;
-        showFloater(s.x, s.y - 34, 'SILO REBUILT', '#8aea7a');
+        showFloater(s.x, s.y - 34, 'LAUNCHER REBUILT', '#8aea7a');
       }
       if (s.alive) s.ammo = s.maxAmmo;
     }
@@ -311,7 +311,7 @@
     if (!silo || !silo.alive || silo.ammo <= 0) {
       // No ammo — beep (throttled so rapid clicking doesn't paper the sky with text)
       if (state.elapsed - (state.lastNoAmmoAt || -1) > 0.6) {
-        showFloater(targetX, targetY, 'NO AMMO', '#ff5c7c');
+        showFloater(targetX, targetY, 'NO MISSILES', '#ff5c7c');
         state.lastNoAmmoAt = state.elapsed;
       }
       return false;

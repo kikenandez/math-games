@@ -280,7 +280,7 @@
       state.wave = 1;
       showStackedBanner(
         `LEVEL ${oldLevel} CLEAR`,
-        [`WAVE 5  +${bonus}g`, `LEVEL UP  +${lvlBonus}g`, `NEW RULE  ${currentRule().label}`],
+        [`WAVE 5  +${bonus}g`, `LEVEL UP  +${lvlBonus}g`, `BONUS NUMBER  ${currentRule().label}`],
         '#5cd97a'
       );
       flashHUD('level');
@@ -396,7 +396,7 @@
           if (state.selectedBranches[f] !== b) {
             state.selectedBranches[f] = b;
             const gp = cellCenter(GATES[f][0], GATES[f][1]);
-            showFloaterAt(gp.x, gp.y - 30, `G${f+1} ${BRANCH_LABELS[b]}`, '#ffd24d');
+            showFloaterAt(gp.x, gp.y - 30, `GATE ${f+1}: ${BRANCH_LABELS[b]}`, '#ffd24d');
           }
           return;
         }
@@ -582,7 +582,7 @@
           state.gold += 15;
           state.hp = Math.min(state.maxHp, state.hp + 1);
           state.score += 200;
-          showFloaterCenter(`PERFECT + BONUS  +1♥ +15g`, '#5cd97a');
+          showFloaterCenter('PERFECT + BONUS  +1 LIFE +15g', '#5cd97a');
           flashHUD('bonus');
         } else if (isPerfect) {
           state.gold += 10;
@@ -592,7 +592,7 @@
           state.gold += 5;
           state.hp = Math.min(state.maxHp, state.hp + 1);
           state.score += 100;
-          showFloaterCenter(`BONUS  ${rule.label}  +1♥ +5g`, '#ffd24d');
+          showFloaterCenter(`BONUS  ${rule.label}  +1 LIFE +5g`, '#ffd24d');
           flashHUD('bonus');
         } else {
           // Flat penalty: any bubble that arrives non-zero (and missing the
@@ -600,7 +600,7 @@
           state.hp = Math.max(0, state.hp - 1);
           state.score = Math.max(0, state.score - 5);
           state.shake = Math.min(0.5, state.shake + 0.25);
-          showFloaterCenter(`−1 HP  (left ${e.value})`, '#ff5c7c');
+          showFloaterCenter(`−1 LIFE  (BUBBLE AT ${e.value})`, '#ff5c7c');
           if (state.hp <= 0) { gameOver('base destroyed!'); return; }
         }
         updateHUD();

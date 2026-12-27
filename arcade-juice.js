@@ -133,15 +133,7 @@
   function tagBest(overlay) {
     // A card of the design system carries its tag in its own HTML, hidden until earned.
     const own = overlay.querySelector('[data-best-tag]');
-    if (own) { own.hidden = false; return; }
-    const chip = overlay.querySelector('.stat-chip.hi');
-    if (!chip || chip.querySelector('.arcade-best-tag')) return;
-    chip.classList.add('arcade-new-best');
-    const tag = document.createElement('span');
-    tag.className = 'arcade-best-tag';
-    const i18n = window.MathArcadeI18n;
-    tag.textContent = i18n && i18n.t ? i18n.t('NEW BEST!') : 'NEW BEST!';
-    chip.appendChild(tag);
+    if (own) own.hidden = false;
   }
 
   function celebrateBest() {

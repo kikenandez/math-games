@@ -32,9 +32,9 @@
   // The words of the cards and of the HUD come from the string table (strings.js and this game's own). The
   // words drawn on the playfield keep a small table of their own until the in-play text is rewritten.
   const CANVAS = {
-    en: { watch: 'WATCH…', recall: 'NOW TYPE!', correct: 'PERFECT!', orderErr: 'WRONG ORDER', wrong: 'NOPE', dropped: 'DROPPED!' },
-    fr: { watch: 'REGARDE…', recall: 'TAPE\u202f!', correct: 'PARFAIT\u202f!', orderErr: 'MAUVAIS ORDRE', wrong: 'NON', dropped: 'TOMBÉE\u202f!' },
-    es: { watch: 'MIRA…', recall: '¡ESCRIBE!', correct: '¡PERFECTO!', orderErr: 'ORDEN INCORRECTO', wrong: 'NO', dropped: '¡CAYÓ!' },
+    en: { watch: 'WATCH…', recall: 'NOW TYPE!', correct: 'PERFECT!', orderErr: 'OTHER ORDER', wrong: 'OTHER LETTERS', dropped: 'DROPPED!' },
+    fr: { watch: 'REGARDE…', recall: 'TAPE\u202f!', correct: 'PARFAIT\u202f!', orderErr: 'AUTRE ORDRE', wrong: 'AUTRES LETTRES', dropped: 'TOMBÉE\u202f!' },
+    es: { watch: 'MIRA…', recall: '¡ESCRIBE!', correct: '¡PERFECTO!', orderErr: 'OTRO ORDEN', wrong: 'OTRAS LETRAS', dropped: '¡CAYÓ!' },
   };
   const drawn = (key) => (CANVAS[i18n.lang] || CANVAS.fr)[key];
 

@@ -37,11 +37,11 @@ const GAME = {
   // Le serpent has no how-to tiles: its rule is one paragraph (handoff, T14)
   'mathsnake-html5': { ends: { 'wall!': 'ms.end.wall', 'self bite!': 'ms.end.tail', 'shrunk away!': 'ms.end.shrunk' }, clock: (s) => s.elapsed, hud: 'Puntos', steps: 0 },
   'mathasteroids-html5': { ends: { 'collision!': 'ma.end.rock', 'time expired': 'ma.end.time', 'shield depleted': 'ma.end.shield' }, clock: (s) => s.elapsed, hud: 'Puntos' },
-  'mathwhackamole-html5': { ends: { 'too many misses!': 'mw.end.tapped', 'too many escapes!': 'mw.end.away' }, clock: (s) => s.elapsed, hud: 'Puntos' },
+  'mathwhackamole-html5': { ends: { tapped: 'mw.end.tapped', away: 'mw.end.away' }, clock: (s) => s.elapsed, hud: 'Puntos' },
   'mathmatch3-html5': { ends: { 'out of moves!': 'mm.end' }, clock: (s) => s.elapsed, hud: 'Puntos' },
   'mathris-html5': { ends: { zero: 'mr.end.zero', full: 'mr.end.full' }, clock: (s) => s.elapsed, hud: 'Puntos', setting: 'fallSpeed', stored: /"theme":"rust".*"fallSpeed":1\.1/ },
   'numberfall-html5': { ends: { landed: 'nf.end' }, clock: (s) => s.spawnTimer + s.boxes.reduce((sum, b) => sum + b.age, 0), hud: 'Puntos', setting: 'truckColor', stored: /"palette":"noon".*"truckColor":"teal".*"allowNegatives":true/ },
-  'mathfrogger-html5': { ends: { "TIME'S UP!": 'fg.end.time', 'squashed!': 'fg.end.car', 'SPLASH!': 'fg.end.water', 'swept off!': 'fg.end.swept' }, clock: (s) => s.countdown, hud: 'Puntos' },
+  'mathfrogger-html5': { ends: { 'TIME’S UP!': 'fg.end.time', 'squashed!': 'fg.end.car', 'SPLASH!': 'fg.end.water', 'swept off!': 'fg.end.swept' }, clock: (s) => s.countdown, hud: 'Puntos' },
 };
 const cfg = (game) => GAME[game] || GAME['letterwhack-html5'];
 let current = games[0];

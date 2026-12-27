@@ -587,7 +587,7 @@
   function targetTimeout() {
     state.shield = Math.max(0, state.shield - 1);
     state.score = Math.max(0, state.score - 50);
-    showFloaterCenter("TIME'S UP — −50", '#ff5c7c');
+    showFloaterCenter('TIME’S UP  −50', '#ff5c7c');
     state.shake = Math.min(0.55, state.shake + 0.35);
     // Explode one matching asteroid (if any) into number pieces.
     const matches = state.asteroids.filter(a => a.kind === 'expression' && a.expression.value === state.target);
@@ -637,7 +637,7 @@
       const base = 100 + state.level * 20;
       state.score += base;
       state.levelHits++;
-      showFloater(a.x, a.y, `+${base}  ✓`, '#5cd97a');
+      showFloater(a.x, a.y, `+${base}`, '#5cd97a');
       burst(a.x, a.y, '#5cd97a', 22);
       state.shake = Math.min(0.25, state.shake + 0.1);
       state.asteroids.splice(idx, 1);
@@ -647,7 +647,7 @@
     } else {
       state.shield = Math.max(0, state.shield - 1);
       state.score = Math.max(0, state.score - 25);
-      showFloater(a.x, a.y, `WRONG  −25`, '#ff5c7c');
+      showFloater(a.x, a.y, 'OTHER NUMBER  −25', '#ff5c7c');
       burst(a.x, a.y, '#ff5c7c', 12);
       state.shake = Math.min(0.4, state.shake + 0.2);
       a.expression = genExpression(state.level);

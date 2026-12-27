@@ -35,9 +35,9 @@
   const tx = (key, vars) => i18n.s(key, vars);
   const SPEECH = { en: 'en-US', fr: 'fr-FR', es: 'es-ES' };
   const CANVAS = {
-    en: { levelStart: 'LEVEL', find: 'FIND', wrong: 'WRONG!', escaped: 'ESCAPED!', clear: 'CLEAR' },
-    fr: { levelStart: 'NIVEAU', find: 'CIBLE', wrong: 'FAUX !', escaped: 'RATÉ !', clear: 'RÉUSSI' },
-    es: { levelStart: 'NIVEL', find: 'BUSCA', wrong: '¡MAL!', escaped: '¡ESCAPÓ!', clear: 'COMPLETADO' },
+    en: { levelStart: 'LEVEL', find: 'FIND', wrong: 'OTHER LETTER', escaped: 'GONE!', clear: 'CLEAR' },
+    fr: { levelStart: 'NIVEAU', find: 'CIBLE', wrong: 'AUTRE LETTRE', escaped: 'REPARTIE\u202f!', clear: 'RÉUSSI' },
+    es: { levelStart: 'NIVEL', find: 'BUSCA', wrong: 'OTRA LETRA', escaped: '¡SE FUE!', clear: 'COMPLETADO' },
   };
   const drawn = (key) => (CANVAS[i18n.lang] || CANVAS.fr)[key];
 

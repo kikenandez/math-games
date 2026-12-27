@@ -26,12 +26,12 @@
 
   // ===== Game Configuration & State =====
   const LEVEL_DATA = [
-    { type: 'para', shoot: 'p', save: 'q', desc: 'Shoot ONLY "p" paratroopers! Save "q" & ALL helicopters.', cue: 'Shoot "p" paratroopers · save "q" + helicopters' },
-    { type: 'para', shoot: 'q', save: 'p', desc: 'Shoot ONLY "q" paratroopers! Save "p" & ALL helicopters.', cue: 'Shoot "q" paratroopers · save "p" + helicopters' },
-    { type: 'heli', shoot: 'b', save: 'd', desc: 'Shoot ONLY "b" helicopters! Save "d" & ALL paratroopers.', cue: 'Shoot "b" helicopters · save "d" + paratroopers' },
-    { type: 'heli', shoot: 'd', save: 'b', desc: 'Shoot ONLY "d" helicopters! Save "b" & ALL paratroopers.', cue: 'Shoot "d" helicopters · save "b" + paratroopers' },
-    { type: 'both', shootPara: 'p', shootHeli: 'b', savePara: 'q', saveHeli: 'd', desc: 'Shoot "p" paratroopers & "b" helicopters! Save "q" & "d".', cue: 'Shoot paratrooper "p" + helicopter "b"' },
-    { type: 'both', shootPara: 'q', shootHeli: 'd', savePara: 'p', saveHeli: 'b', desc: 'Shoot "q" paratroopers & "d" helicopters! Save "p" & "b".', cue: 'Shoot paratrooper "q" + helicopter "d"' }
+    { type: 'para', shoot: 'p', save: 'q' },
+    { type: 'para', shoot: 'q', save: 'p' },
+    { type: 'heli', shoot: 'b', save: 'd' },
+    { type: 'heli', shoot: 'd', save: 'b' },
+    { type: 'both', shootPara: 'p', shootHeli: 'b', savePara: 'q', saveHeli: 'd' },
+    { type: 'both', shootPara: 'q', shootHeli: 'd', savePara: 'p', saveHeli: 'b' }
   ];
 
   const state = {
@@ -711,7 +711,7 @@
       state.score = Math.max(0, state.score - 30);
       state.lives--;
       state.shake = Math.min(0.6, state.shake + 0.4);
-      showFloaterAt(h.x, h.y - 25, `RESCUE DAMAGE! −1♥ −30`, '#ff5c7c');
+      showFloaterAt(h.x, h.y - 25, '−1 LIFE  −30', '#ff5c7c');
       window.MathArcadeAudio?.event('DEATH');
       
       if (state.lives <= 0) {
@@ -762,7 +762,7 @@
       state.score = Math.max(0, state.score - 15);
       state.lives--;
       state.shake = Math.min(0.6, state.shake + 0.4);
-      showFloaterAt(p.x, p.y - 25, `FRIENDLY FIRE! −1♥ −15`, '#ff5c7c');
+      showFloaterAt(p.x, p.y - 25, '−1 LIFE  −15', '#ff5c7c');
       window.MathArcadeAudio?.event('DEATH');
       
       if (state.lives <= 0) {
@@ -870,7 +870,7 @@
     if (isBad) {
       state.metrics.badHits++;
       state.score += 10;
-      const message = crushedCount ? `SPLASH x${crushedCount}!` : 'SPLAT +10';
+      const message = crushedCount ? `SPLASH ×${crushedCount}!` : 'SPLAT +10';
       showFloaterAt(p.x, groundY - 80, message, '#ffd24d');
       window.MathArcadeAudio?.event('SOLVED');
     } else {
@@ -878,7 +878,7 @@
       state.score = Math.max(0, state.score - 15);
       state.lives--;
       state.shake = Math.min(0.6, state.shake + 0.4);
-      showFloaterAt(p.x, groundY - 80, 'FRIENDLY DOWN! −1♥ −15', '#ff5c7c');
+      showFloaterAt(p.x, groundY - 80, '−1 LIFE  −15', '#ff5c7c');
       window.MathArcadeAudio?.event('DEATH');
       if (state.lives <= 0) {
         gameOver('para');
@@ -1167,7 +1167,7 @@
         ctx.strokeStyle = '#7a0d18'; ctx.lineWidth = 3;
         ctx.font = 'bold 13px "Lilita One", sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-        const txt = `⚠ SABOTAGE ${count}/4`;
+        const txt = `SABOTAGE ${count}/4`;
         ctx.strokeText(txt, labelX, H - 32 - h - 6);
         ctx.fillText(txt, labelX, H - 32 - h - 6);
       }
@@ -1590,52 +1590,6 @@
     ctx.restore();
   }
 
-  function drawRuleBanner() {
-    if (state.phase !== 'playing') return;
-    
-    ctx.save();
-    ctx.font = 'bold 14px "Lilita One", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    
-    const text = state.activeRule.cue || state.activeRule.desc;
-    const translatedText = window.MathArcadeI18n?.t(text) || text;
-    const paddingX = 18;
-    
-    const textWidth = ctx.measureText(translatedText).width;
-    const bannerW = Math.min(textWidth + paddingX * 2, W - 32);
-    const bannerH = 30;
-    const bannerX = W / 2 - bannerW / 2;
-    const hudBottom = document.getElementById('hud')?.getBoundingClientRect().bottom || 0;
-    const preferredY = H - 92;
-    const minY = hudBottom + 12;
-    let bannerY = Math.max(minY, preferredY);
-    if (bannerY + bannerH > H - 44) bannerY = minY;
-    if (bannerY + bannerH > H - 8) {
-      ctx.restore();
-      return;
-    }
-    
-    // Shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-    ctx.beginPath();
-    ctx.roundRect(bannerX + 2, bannerY + 4, bannerW, bannerH, 10);
-    ctx.fill();
-    
-    // Banner body
-    ctx.fillStyle = 'rgba(16, 20, 38, 0.94)';
-    ctx.strokeStyle = '#fff4dc';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(bannerX, bannerY, bannerW, bannerH, 10);
-    ctx.fill(); ctx.stroke();
-    
-    // Banner text
-    ctx.fillStyle = '#ffffd0';
-    ctx.fillText(text, W / 2, bannerY + bannerH / 2 + 1, bannerW - paddingX * 2);
-    
-    ctx.restore();
-  }
 
   function drawLevelClearBanner() {
     if (state.phase !== 'level_clear') return;

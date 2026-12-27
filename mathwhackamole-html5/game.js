@@ -196,10 +196,10 @@
       mole.state = 'dropping';
       mole.t = 0;
       mole.dur = 0.3;
-      showFloater(mole.col, mole.row, 'WRONG!', '#ff5c7c');
+      showFloater(mole.col, mole.row, '−1 LIFE', '#ff5c7c');
       burst(mole.col, mole.row, '#ff5c7c');
       state.shake = Math.min(0.5, state.shake + 0.3);
-      if (state.misses >= state.maxMisses) gameOver('too many misses!');
+      if (state.misses >= state.maxMisses) gameOver('tapped');
     }
     updateHUD();
   }
@@ -298,7 +298,7 @@
             showFloater(m.col, m.row, 'ESCAPED!', '#ff5c7c');
             state.shake = Math.min(0.3, state.shake + 0.15);
             updateHUD();
-            if (state.misses >= state.maxMisses) gameOver('too many escapes!');
+            if (state.misses >= state.maxMisses) gameOver('away');
           }
           m.state = 'dropping';
           m.t = 0;
@@ -327,7 +327,7 @@
   }
 
   // What took the last life: a tapped mole outside the rule, or a mole of the rule that went back down.
-  const ENDS = { 'too many misses!': 'mw.end.tapped', 'too many escapes!': 'mw.end.away' };
+  const ENDS = { tapped: 'mw.end.tapped', away: 'mw.end.away' };
   function gameOver(reason) {
     if (state.phase === 'game_over') return; // two moles can go back down in the same frame
     state.phase = 'game_over';
@@ -337,9 +337,9 @@
       localStorage.setItem('mathwhack_best', String(state.best));
     }
     state.shake = Math.min(0.6, state.shake + 0.4);
-    showFloaterCenter(reason, '#ff5c7c');
+    showFloaterCenter('NO LIVES LEFT', '#ff5c7c');
     const what = document.getElementById('end-what');
-    const key = ENDS[reason] || ENDS['too many misses!'];
+    const key = ENDS[reason] || ENDS.tapped;
     what.setAttribute('data-k', key);
     what.textContent = tx(key);
     document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten

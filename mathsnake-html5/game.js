@@ -327,7 +327,7 @@
         }
       } else {
         // Wrong apple: shrink
-        showFloater(nx, ny, 'WRONG!', '#ff5c7c');
+        showFloater(nx, ny, 'SHRINKS!', '#ff5c7c');
         burst(nx, ny, '#ff5c7c');
         state.shake = Math.min(0.4, state.shake + 0.2);
         state.snake.pop();

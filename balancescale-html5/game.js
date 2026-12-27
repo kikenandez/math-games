@@ -767,7 +767,7 @@
       ctx.font = 'bold 14px "Lilita One", sans-serif';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      ctx.fillText(balanced ? '✓ BALANCED' : (sum < rightVal ? '↑ TOO LIGHT' : '↓ TOO HEAVY'), W - 20, beamY);
+      ctx.fillText(balanced ? 'BALANCED' : (sum < rightVal ? '↑ TOO LIGHT' : '↓ TOO HEAVY'), W - 20, beamY);
     }
   }
 

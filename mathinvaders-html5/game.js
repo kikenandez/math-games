@@ -552,7 +552,7 @@
       state.wrongSpeedBonus = Math.min(WRONG_SPEED_MAX, state.wrongSpeedBonus + WRONG_SPEED_PENALTY);
     }
     state.shake = Math.min(0.5, state.shake + 0.3);
-    showFloaterCenter(`MISS −${WRONG_PENALTY}`, '#ff4d6b');
+    showFloaterCenter(`−${WRONG_PENALTY}`, '#ff4d6b');
     updateHUD();
     // LCD shake
     const lcd = document.querySelector('.lcd');

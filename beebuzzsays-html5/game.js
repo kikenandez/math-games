@@ -75,9 +75,9 @@
   // The words of the cards and of the HUD come from the string table (strings.js and this game's own). The
   // words drawn on the playfield keep a small table of their own until the in-play text is rewritten.
   const CANVAS = {
-    en: { watch: 'WATCH…', recall: 'YOUR TURN!', boardClear: 'HIVE COMPLETE!', correct: 'PERFECT!', wrong: 'OOPS', tooSlow: 'TOO SLOW', player: 'Player', yourTurn: 'YOUR TURN' },
-    fr: { watch: 'REGARDE…', recall: 'À TOI\u202f!', boardClear: 'RUCHE COMPLÈTE\u202f!', correct: 'PARFAIT\u202f!', wrong: 'RATÉ', tooSlow: 'TROP LENT', player: 'Joueur', yourTurn: 'À TOI' },
-    es: { watch: 'MIRA…', recall: '¡TU TURNO!', boardClear: '¡PANAL COMPLETO!', correct: '¡PERFECTO!', wrong: 'UPS', tooSlow: 'MUY LENTO', player: 'Jugador', yourTurn: 'TU TURNO' },
+    en: { watch: 'WATCH…', recall: 'YOUR TURN!', boardClear: 'HIVE COMPLETE!', correct: 'PERFECT!', wrong: 'OTHER LETTER', tooSlow: 'TIME’S UP', player: 'Player', yourTurn: 'YOUR TURN' },
+    fr: { watch: 'REGARDE…', recall: 'À TOI\u202f!', boardClear: 'RUCHE COMPLÈTE\u202f!', correct: 'PARFAIT\u202f!', wrong: 'AUTRE LETTRE', tooSlow: 'TEMPS ÉCOULÉ', player: 'Joueur', yourTurn: 'À TOI' },
+    es: { watch: 'MIRA…', recall: '¡TU TURNO!', boardClear: '¡PANAL COMPLETO!', correct: '¡PERFECTO!', wrong: 'OTRA LETRA', tooSlow: 'TIEMPO AGOTADO', player: 'Jugador', yourTurn: 'TU TURNO' },
   };
   const drawn = (key) => (CANVAS[i18n.lang] || CANVAS.fr)[key];
 
@@ -429,7 +429,7 @@
     state.phase = 'input'; state.flashCell = -1;
     state.inputTimer = inputBudget();
     showFloater(drawn('recall'), THEME.honey, -H * 0.28);
-    if (session.mode === 'coop') showFloater(`${drawn('player')} ${activePlayer().id} — ${drawn('yourTurn')}`, '#ffd24d', -H * 0.38);
+    if (session.mode === 'coop') showFloater(`${drawn('player')} ${activePlayer().id}, ${drawn('yourTurn')}`, '#ffd24d', -H * 0.38);
   }
   function updatePhase(dt) {
     if (state.phase === 'watch') {

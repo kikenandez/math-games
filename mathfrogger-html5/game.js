@@ -567,7 +567,7 @@
     updateCountdownBanner();
     if (state.countdown <= 0) {
       state.countdown = state.maxCountdown;
-      killFrog("TIME'S UP!");
+      killFrog('TIME’S UP!');
     }
     // Time-bubble spawner
     state.timeBubbleSpawnT -= dt;
@@ -708,7 +708,7 @@
       const comboBonus = state.bestCombo * 25;
       const total = 300 + state.round * 80 + timeBonus + comboBonus;
       state.score += total;
-      showFloaterCenter(`LEVEL CLEAR  +${total}`, '#ffd24d');
+      showFloaterCenter(`ROUND CLEAR  +${total}`, '#ffd24d');
       for (let i = 0; i < 50; i++) {
         state.particles.push({
           x: state.frog.x, y: state.frog.y,
@@ -897,7 +897,7 @@
     if (state.paused) resume(); else pause();
   }
   // The end card says which accident took the last life.
-  const ENDS = { "TIME'S UP!": 'time', 'squashed!': 'car', 'SPLASH!': 'water', 'swept off!': 'swept' };
+  const ENDS = { 'TIME’S UP!': 'time', 'squashed!': 'car', 'SPLASH!': 'water', 'swept off!': 'swept' };
   function gameOver(reason) {
     state.phase = 'game_over';
     state.paused = false;

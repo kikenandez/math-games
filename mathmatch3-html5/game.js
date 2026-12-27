@@ -718,7 +718,7 @@
     state.moves = Math.max(0, state.moves - HINT_MOVE_COST);
     state.selected = null;
     state.hint = { ...move, t: 0, dur: 1.8 };
-    showFloaterCenter(`HINT  -${HINT_MOVE_COST} MOVE`, '#ffd24d');
+    showFloaterCenter(`HINT  −${HINT_MOVE_COST} MOVE`, '#ffd24d');
     updateHUD();
   }
 
