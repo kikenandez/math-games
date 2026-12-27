@@ -173,6 +173,9 @@
   function watchRuns() {
     const shell = window.MathArcadeShell;
     if (!shell || !shell.watchChrome || !shell.isGamePage()) return;
+    // On a page of the design system a record is celebrated on the end card only: a card that comes up between
+    // two turns or two levels, or the menu a game returns to, is not the end of a run.
+    const onEndCard = () => !(shell.isSystemPage && shell.isSystemPage()) || shell.currentCard() === 'end';
     let wasVisible = true;
     shell.watchChrome((visible) => {
       if (visible === wasVisible) return;
@@ -180,7 +183,7 @@
       if (!visible) {
         bestAtStart = readBests();
         document.documentElement.classList.add('arcade-played');
-      } else if (beatBest()) {
+      } else if (onEndCard() && beatBest()) {
         bestAtStart = readBests();
         // The observer runs after the game's own task, so the game-over card
         // is already written: the tag is there in the card's first frame.

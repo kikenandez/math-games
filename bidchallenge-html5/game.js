@@ -1,4 +1,4 @@
-/* Bid Challenge — build the most appealing holiday resort at auction.
+/* Les enchères (Bid Challenge) — build the most appealing holiday resort at auction.
  *
  * Each player starts with 20 stars. Ten places (hotels, rides, restaurants,
  * relaxation spots) are auctioned with SEALED bids: the highest bid wins the
@@ -14,32 +14,16 @@
   'use strict';
 
   // ---------------------------------------------------------------- i18n
-  const I18N = window.MathArcadeI18n;
-  const LANG = I18N && ['en', 'fr', 'es'].includes(I18N.lang) ? I18N.lang : 'en';
-  const LI = { en: 0, fr: 1, es: 2 }[LANG];
+  // The cards and the end bar read the shared table of keyed strings (strings.js and this game's own file).
+  // The words drawn on the board keep the table below. Both follow the language chosen on the menu, at once.
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => (i18n && i18n.s ? i18n.s(key, vars) : key);
+  const langIndex = () => { const at = { en: 0, fr: 1, es: 2 }[i18n && i18n.lang]; return at === undefined ? 1 : at; };
+  let LI = langIndex();
 
   const S = {
-    subtitle: ['Build the most attractive holiday resort — at auction!', 'Construisez la station de vacances la plus attirante — aux enchères !', '¡Construye el complejo vacacional más atractivo — en subasta!'],
-    intro: ['Everyone gets {0} stars and {1} places go up for auction. Secret bids: the highest wins the place and pays its stars. Build the most appealing resort!',
-      'Chacun reçoit {0} étoiles et {1} lieux sont mis aux enchères. Mises secrètes : la plus haute remporte le lieu et paie ses étoiles. Construisez la station la plus attirante !',
-      'Cada uno recibe {0} estrellas y se subastan {1} lugares. Pujas secretas: la más alta gana el lugar y paga sus estrellas. ¡Construye el complejo más atractivo!'],
-    seat: ['Seat {0}', 'Place {0}', 'Puesto {0}'],
-    human: ['Human', 'Humain', 'Humano'],
-    computer: ['Computer', 'Ordinateur', 'Ordenador'],
-    empty: ['— empty —', '— absent —', '— vacío —'],
-    opt_mode: ['Auctions', 'Enchères', 'Subastas'],
-    mode_seq: ['one by one', 'tour par tour', 'una a una'],
-    mode_bulk: ['all at once', "toutes d'un coup", 'todas a la vez'],
-    mode_hint: ['One by one: bid, reveal, next. All at once: spread your stars over the 10 places first.', "Tour par tour : on mise, on révèle, on continue. Toutes d'un coup : chacun répartit d'abord ses étoiles sur les 10 lieux.", 'Una a una: pujar, revelar, siguiente. Todas a la vez: reparte primero tus estrellas entre los 10 lugares.'],
-    opt_events: ['Twists of fate', 'Aléas de la vie', 'Imprevistos'],
-    events_hint: ['3 random news flashes change places or stars.', '3 Flash info au hasard changent les lieux ou les étoiles.', '3 noticias al azar cambian lugares o estrellas.'],
-    opt_silent: ['Silent bidding', 'Mise silencieuse', 'Puja silenciosa'],
-    silent_hint: ['No sound while bidding: nobody can count your clicks.', 'Aucun son pendant la mise : personne ne peut compter vos clics.', 'Sin sonido al pujar: nadie puede contar tus clics.'],
-    yes: ['yes', 'oui', 'sí'], no: ['no', 'non', 'no'],
-    play: ['PLAY ▶', 'JOUER ▶', 'JUGAR ▶'],
-    rules: ['Rules', 'Règles', 'Reglas'],
     best: ['Best resort: {0} pts', 'Record : {0} pts', 'Récord: {0} pts'],
-    menu_keys: ['Enter: play · T / A / S: options · 2 / 3 / 4: seats · M: sound', 'Entrée : jouer · T / A / S : options · 2 / 3 / 4 : places · M : son', 'Enter: jugar · T / A / S: opciones · 2 / 3 / 4: puestos · M: sonido'],
     player: ['Player {0}', 'Joueur {0}', 'Jugador {0}'],
     cpu: [' (cpu)', ' (ordi)', ' (IA)'],
     hud_round: ['Auction {0} / {1}', 'Enchère {0} / {1}', 'Subasta {0} / {1}'],
@@ -53,10 +37,10 @@
     p_coming: ['still to come', 'encore à venir', 'aún por venir'],
     p_gone: ['went unsold', 'parti sans preneur', 'quedó sin vender'],
     p_absent: ['not in this game', 'absent de cette partie', 'no está en esta partida'],
-    worth: ['For you this place is worth: +{0} pts', 'Pour vous ce lieu vaut : +{0} pts', 'Para ti este lugar vale: +{0} pts'],
+    worth: ['For you this place is worth: +{0} pts', 'Pour toi ce lieu vaut : +{0} pts', 'Para ti este lugar vale: +{0} pts'],
     worth_sub: ['(appeal, pair, variety, lodging)', '(attrait, duo, variété, hébergement)', '(atractivo, pareja, variedad, alojamiento)'],
     secret_bid: ['Secret bid — {0}', 'Mise secrète de {0}', 'Puja secreta de {0}'],
-    stars_left: ['{0} stars left', 'Il vous reste {0} étoiles', 'Te quedan {0} estrellas'],
+    stars_left: ['{0} stars left', 'Il te reste {0} étoiles', 'Te quedan {0} estrellas'],
     left_if_win: ['{0} left if you win', 'reste {0} si gagné', 'quedan {0} si ganas'],
     bid: ['Bid', 'Miser', 'Pujar'], pass: ['Pass', 'Passer', 'Pasar'],
     bid_hint: ['Arrows or tap a star · digits · Enter/Space to confirm', 'Flèches ou clic sur une étoile · chiffres · Entrée/Espace pour valider', 'Flechas o toca una estrella · cifras · Enter/Espacio para confirmar'],
@@ -79,12 +63,6 @@
     no_lodging: ['no lodging {0}', 'sans hébergement {0}', 'sin alojamiento {0}'],
     info: ['spent {0} · appeal {1} · pairs +{2} · variety +{3} · stars +{4}', 'dépensé {0} · attrait {1} · duos +{2} · variété +{3} · étoiles +{4}', 'gastado {0} · atractivo {1} · parejas +{2} · variedad +{3} · estrellas +{4}'],
     unsold: ['unsold', 'invendu', 'sin vender'],
-    h_title: ['Secret bid', 'Mise secrète', 'Puja secreta'],
-    h_turn: ["{0}'s turn", 'Au tour de {0}', 'Turno de {0}'],
-    h_hide: ['Everyone else, look away!', "Les autres joueurs ne regardent pas l'écran !", '¡Los demás, no miréis!'],
-    h_plan: ['Secretly spread your stars over the {0} places', 'Répartissez en secret vos étoiles sur les {0} lieux', 'Reparte en secreto tus estrellas entre los {0} lugares'],
-    h_lot: ['Auction {0} / {1}: {2}', 'Enchère {0} / {1} : {2}', 'Subasta {0} / {1}: {2}'],
-    h_go: ["I'm ready ▶", 'Je suis prêt ▶', 'Estoy listo ▶'],
     plan_head: ['{0} — secret spread: {1} / {2} stars bid', '{0} — répartition secrète : {1} / {2} étoiles misées', '{0} — reparto secreto: {1} / {2} estrellas'],
     plan_hint: ['Up/Down: choose · Left/Right or digits: bid · Enter: confirm', 'Haut/Bas : choisir · Gauche/Droite ou chiffres : miser · Entrée : valider', 'Arriba/Abajo: elegir · Izq/Der o cifras: pujar · Enter: confirmar'],
     plan_note: ['Unspent stars are worth 1 pt each.', 'Les étoiles non dépensées valent 1 pt chacune.', 'Las estrellas no gastadas valen 1 pt cada una.'],
@@ -101,7 +79,7 @@
     eff_plus: ['{0}: +3 stars (now {1})', '{0} : +3 étoiles (il en a {1})', '{0}: +3 estrellas (ahora {1})'],
     eff_minus: ['{0}: −{1} stars ({2} left)', '{0} : −{1} étoiles (il en reste {2})', '{0}: −{1} estrellas (quedan {2})'],
     eff_none: ['No effect this time… phew!', 'Aucun effet cette fois-ci… ouf !', 'Sin efecto esta vez… ¡uf!'],
-    final_title: ['BID CHALLENGE — the resorts', 'BID CHALLENGE — les stations', 'BID CHALLENGE — los complejos'],
+    final_title: ['{0} — the resorts', '{0} — les stations', '{0} — los complejos'],
     resort_of: ["{0}'s resort", 'Station de {0}', 'Complejo de {0}'],
     wasteland: ['Empty lot…', 'Terrain vague…', 'Solar vacío…'],
     final_line: ['{0}. {1} — {2} pts · {3}', '{0}. {1} — {2} pts · {3}', '{0}. {1} — {2} pts · {3}'],
@@ -109,18 +87,13 @@
     ledger_bids: ['Bids', 'Mises', 'Pujas'],
     ledger_spent: ['Spent', 'Dépensé', 'Gastado'],
     tie_title: ['TIE!', 'ÉGALITÉ !', '¡EMPATE!'],
-    you_win: ['YOU WIN!', 'VOUS GAGNEZ !', '¡GANASTE!'],
+    you_win: ['YOU WIN!', 'TU GAGNES !', '¡GANASTE!'],
     you_lose: ['YOU LOSE!', 'PERDU !', '¡PERDISTE!'],
     x_wins: ['{0} WINS!', '{0} GAGNE !', '¡{0} GANA!'],
     new_record: ['NEW RECORD!', 'NOUVEAU RECORD !', '¡NUEVO RÉCORD!'],
     col_appeal: ['Appeal', 'Attrait', 'Atractivo'], col_pairs: ['Pairs', 'Duos', 'Parejas'],
     col_variety: ['Variety', 'Variété', 'Variedad'], col_stars: ['Stars', 'Étoiles', 'Estrellas'],
     col_lodging: ['Lodging', 'Héberg.', 'Aloj.'], col_total: ['Total', 'Total', 'Total'],
-    btn_details: ['Score details', 'Détail des points', 'Detalle de puntos'],
-    btn_picture: ['Resort picture', 'Image des stations', 'Imagen de los complejos'],
-    btn_download: ['Download picture', "Télécharger l'image", 'Descargar imagen'],
-    btn_again: ['Play again', 'Rejouer', 'Jugar otra vez'],
-    btn_menu: ['Menu', 'Menu', 'Menú'],
     cat_H: ['Lodging', 'Hébergement', 'Alojamiento'], cat_A: ['Ride', 'Attraction', 'Atracción'],
     cat_R: ['Food', 'Restauration', 'Restauración'], cat_D: ['Relax', 'Détente', 'Relax'],
     lot_palace: ['5-Star Palace', 'Palace 5 étoiles', 'Palacio 5 estrellas'],
@@ -168,48 +141,13 @@
     evt_review: ["An unhappy guest: the leader's best place loses 3 appeal.", "Un client mécontent : le meilleur lieu du joueur en tête perd 3 d'attrait.", 'Un cliente descontento: el mejor lugar del líder pierde 3 de atractivo.']
   };
 
-  const HELP = [
-    ['Rules', 'Règles', 'Reglas'],
-    [
-      'Everyone starts with 20 stars. 10 places are auctioned; the full list is shown at the bottom of the screen.',
-      'Secret bids from 0 to all your stars. The highest bid wins the place and pays it; the others pay nothing. If nobody bids, the place is unsold. Tie: the player with fewer places wins, then a rotating priority.',
-      '"One by one" mode: bid place by place. "All at once" mode: everyone first spreads their stars over the 10 places, then results are revealed one by one.',
-      'Twists of fate: 3 news flashes pop up during the game (heatwave, breakdown, tax audit, subsidy…) and change places\' appeal or players\' stars.',
-      'Final resort score: appeal of every place you own (news flashes included).',
-      'Pair: +5 for each complete pair (e.g. Palace + Spa, Ferris Wheel + Sky Restaurant).',
-      'Variety: +3 / +7 / +12 for 2 / 3 / 4 different categories.',
-      '+1 per unspent star.',
-      '−8 if the resort has no lodging: where would visitors sleep?'
-    ],
-    [
-      'Chaque joueur commence avec 20 étoiles. 10 lieux sont mis aux enchères ; la liste complète est visible en bas de l\'écran.',
-      'Mises secrètes de 0 à toutes ses étoiles. La plus haute mise remporte le lieu et paie sa mise ; les autres ne paient rien. Si personne ne mise, le lieu est invendu. Égalité : le joueur qui possède le moins de lieux gagne, sinon la priorité tournante.',
-      'Mode « tour par tour » : on mise lieu par lieu. Mode « toutes d\'un coup » : chacun répartit d\'abord ses étoiles sur les 10 lieux, puis les résultats tombent un par un.',
-      'Aléas de la vie : 3 Flash info surgissent pendant la partie (canicule, panne, contrôle fiscal, subvention…) et changent l\'attrait des lieux ou les étoiles des joueurs.',
-      'Points de la station : attrait de chaque lieu possédé (Flash info compris).',
-      'Duo : +5 pour chaque paire complète (ex. Palace + Spa, Grande roue + Resto panoramique).',
-      'Variété : +3 / +7 / +12 pour 2 / 3 / 4 catégories différentes.',
-      '+1 par étoile non dépensée.',
-      '−8 si la station n\'a aucun hébergement : où dormiraient les visiteurs ?'
-    ],
-    [
-      'Cada jugador empieza con 20 estrellas. Se subastan 10 lugares; la lista completa se ve abajo en la pantalla.',
-      'Pujas secretas de 0 a todas tus estrellas. La puja más alta gana el lugar y la paga; los demás no pagan nada. Si nadie puja, queda sin vender. Empate: gana quien tiene menos lugares, si no, la prioridad rotatoria.',
-      'Modo «una a una»: se puja lugar por lugar. Modo «todas a la vez»: cada uno reparte primero sus estrellas entre los 10 lugares y luego se revelan uno a uno.',
-      'Imprevistos: 3 noticias de última hora aparecen durante la partida (ola de calor, avería, inspección fiscal, subvención…) y cambian el atractivo de los lugares o las estrellas.',
-      'Puntos del complejo: atractivo de cada lugar que posees (noticias incluidas).',
-      'Pareja: +5 por cada pareja completa (p. ej. Palacio + Spa, Noria + Restaurante mirador).',
-      'Variedad: +3 / +7 / +12 por 2 / 3 / 4 categorías diferentes.',
-      '+1 por estrella no gastada.',
-      '−8 si el complejo no tiene alojamiento: ¿dónde dormirían los visitantes?'
-    ]
-  ];
-
   function t(key, ...args) {
     const e = S[key];
     const s = e ? (e[LI] !== undefined ? e[LI] : e[0]) : key;
     return s.replace(/\{(\d)\}/g, (_, i) => String(args[+i]));
   }
+  // The name of the game as the board writes it, in capitals (the display face has capitals only).
+  const gameName = () => tx('name.bidchallenge').toLocaleUpperCase(i18n && i18n.lang ? i18n.lang : 'fr');
 
   // ---------------------------------------------------------------- constants
   const W = 1180, H = 760;
@@ -254,7 +192,7 @@
     ['coaster', 'A', 8], ['waterpark', 'A', 7], ['ferris', 'A', 6], ['haunted', 'A', 5],
     ['gourmet', 'R', 9], ['panoramic', 'R', 7], ['cocktail', 'R', 5], ['foodtrucks', 'R', 4],
     ['beach', 'D', 8], ['spa', 'D', 7], ['forest', 'D', 5], ['lake', 'D', 4]
-  ].map(([key, cat, appeal]) => ({ key, cat, appeal, name: t('lot_' + key) }));
+  ].map(([key, cat, appeal]) => ({ key, cat, appeal, get name() { return t('lot_' + key); } }));
   const LOTS = Object.fromEntries(LOT_POOL.map((l) => [l.key, l]));
   const PAIRS = [['palace', 'spa'], ['family', 'waterpark'], ['treehouse', 'forest'], ['glamping', 'lake'],
     ['coaster', 'foodtrucks'], ['ferris', 'panoramic'], ['haunted', 'cocktail'], ['gourmet', 'beach']];
@@ -919,6 +857,7 @@
     result = null;
     revealDone = false;
     finalCanvas = null;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     Sfx.unlock();
     advance();
   }
@@ -1023,13 +962,15 @@
   function endGame() {
     const bestHuman = Math.max(0, ...model.players.filter((p) => p.human).map((p) => p.score().total));
     if (bestHuman > best) {
-      best = bestHuman; newRecord = true;
+      newRecord = best > 0;
+      best = bestHuman;
       try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* ignore */ }
     }
     finalCanvas = renderFinal();
     showDetails = false;
     confetti = [];
     Sfx.play('fanfare');
+    quietUntil = performance.now() + QUIET_MS;
     setState('game_over');
   }
 
@@ -1052,81 +993,68 @@
     return [t('x_wins', top.name), PLAYER_COLORS[order[0]]];
   }
 
-  // ---------------------------------------------------------------- DOM overlays
+  // ---------------------------------------------------------------- cards and end bar
+  // The page holds one card (game-shell.js): the menu, the card that hands the screen to the next player, and
+  // the rules. The end of a game is a picture on the board, with a bar of buttons under it.
   const $ = (id) => document.getElementById(id);
-  const overlays = { menu: $('menu'), handoff: $('handoff'), help: $('help'), endbar: $('endbar') };
+  const face = (id) => $(id).querySelector('.face');
+  const endbar = $('endbar');
+  // A key meant for the board must not start the next thing: the hand-off card and the end bar take no key
+  // for a moment (the shell does the same for a click on a card).
+  const QUIET_MS = 500;
+  let quietUntil = 0;
 
   function setState(s) {
+    const from = state;
     state = s;
-    syncOverlays();
+    if (s === 'handoff' && from !== 'handoff') quietUntil = performance.now() + QUIET_MS;
+    syncCards();
   }
 
-  function syncOverlays() {
-    overlays.menu.classList.toggle('hidden', state !== 'menu' || showHelp);
-    overlays.handoff.classList.toggle('hidden', state !== 'handoff' || showHelp);
-    overlays.endbar.classList.toggle('hidden', state !== 'game_over' || showHelp);
-    overlays.help.classList.toggle('hidden', !showHelp);
+  function syncCards() {
+    const card = showHelp ? 'rules' : state === 'menu' ? 'title' : state === 'handoff' ? 'handoff' : null;
+    endbar.hidden = state !== 'game_over' || showHelp;
     if (state === 'menu') buildMenu();
-    if (state === 'handoff') {
-      const p = model.players[bidder];
-      $('h-title').textContent = t('h_title');
-      $('h-turn').textContent = t('h_turn', p.name);
-      $('h-turn').style.color = PLAYER_COLORS[bidder];
-      $('h-hide').textContent = t('h_hide');
-      $('h-what').textContent = handoffTarget === 'plan'
-        ? t('h_plan', NUM_AUCTIONS)
-        : t('h_lot', model.round + 1, NUM_AUCTIONS, model.current.name);
-      $('h-go').textContent = t('h_go');
-    }
-    if (state === 'game_over') {
-      $('e-toggle').textContent = showDetails ? t('btn_picture') : t('btn_details');
-      $('e-download').textContent = t('btn_download');
-      $('e-menu').textContent = t('btn_menu');
-      $('e-again').textContent = t('btn_again');
-    }
+    if (state === 'handoff') buildHandoff();
+    if (state === 'game_over') buildEndbar();
+    if (!shell || !shell.showCard) return;
+    if (!card) { if (shell.currentCard()) shell.hideCard(); return; }
+    if (shell.currentCard() !== card) shell.showCard(card);
+    // the card that hands the screen over is headed by the name of the player it waits for
+    if (card === 'handoff') document.querySelector('[data-card-heading]').textContent = model.players[bidder].name;
   }
 
+  const SEAT_KEYS = { human: 'bc.who.human', ai: 'bc.who.ai', off: 'bc.who.off' };
+  // A button of the menu says its name and its value ("Place 2 : un joueur"): the sentence is cut where the
+  // value goes, so that the page can set the two parts on two lines.
+  function say(id, key, valueKey, n) {
+    const [name, after] = tx(key, { n, v: '\u0001' }).split('\u0001');
+    const parts = face(id).children;
+    parts[0].textContent = name.trim();
+    parts[1].textContent = tx(valueKey) + (after || '');
+  }
   function buildMenu() {
-    $('m-sub').textContent = t('subtitle');
-    $('m-intro').textContent = t('intro', START_STARS, NUM_AUCTIONS);
-    const seats = $('m-seats');
-    seats.innerHTML = '';
-    prefs.seats.forEach((kind, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'seat' + (kind === 'off' ? ' off' : '') + (i === 0 ? ' locked' : '');
-      b.style.borderColor = kind === 'off' ? '' : PLAYER_COLORS[i];
-      const label = document.createElement('span');
-      label.textContent = t('seat', i + 1);
-      const who = document.createElement('span');
-      who.className = 'who';
-      who.textContent = kind === 'human' ? t('human') : kind === 'ai' ? t('computer') : t('empty');
-      if (kind !== 'off') who.style.color = PLAYER_COLORS[i];
-      b.append(label, who);
-      if (i > 0) b.addEventListener('click', () => cycleSeat(i));
-      seats.appendChild(b);
-    });
-    const opts = $('m-opts');
-    opts.innerHTML = '';
-    [
-      ['mode', t('opt_mode'), prefs.mode === MODE_SEQ ? t('mode_seq') : t('mode_bulk'), true, t('mode_hint'), 'T'],
-      ['events', t('opt_events'), prefs.events ? t('yes') : t('no'), prefs.events, t('events_hint'), 'A'],
-      ['silent', t('opt_silent'), prefs.silent ? t('yes') : t('no'), prefs.silent, t('silent_hint'), 'S']
-    ].forEach(([name, title, value, on, hint]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'opt' + (on ? '' : ' no');
-      const tl = document.createElement('span'); tl.textContent = title;
-      const v = document.createElement('span'); v.className = 'v'; v.textContent = value;
-      const h = document.createElement('span'); h.className = 'h'; h.textContent = hint;
-      b.append(tl, v, h);
-      b.addEventListener('click', () => toggleOption(name));
-      opts.appendChild(b);
-    });
-    $('m-play').textContent = t('play');
-    $('m-rules').textContent = t('rules');
-    $('m-best').textContent = t('best', best);
-    $('m-keys').textContent = t('menu_keys');
+    [1, 2, 3].forEach((i) => say('seat-' + (i + 1), 'bc.seat', SEAT_KEYS[prefs.seats[i]], i + 1));
+    say('set-mode', 'bc.set.mode', prefs.mode === MODE_SEQ ? 'bc.mode.seq' : 'bc.mode.bulk');
+    say('set-events', 'bc.set.events', prefs.events ? 'bc.yes' : 'bc.no');
+    say('set-silent', 'bc.set.silent', prefs.silent ? 'bc.yes' : 'bc.no');
+    const line = $('m-best');
+    line.hidden = !(best > 0);
+    line.textContent = tx('bc.best', { n: i18n && i18n.num ? i18n.num(best) : best });
+    document.title = tx('name.bidchallenge');
+  }
+
+  function buildHandoff() {
+    $('h-turn').textContent = tx('bc.h.turn', { p: model.players[bidder].name });
+    $('h-what').textContent = handoffTarget === 'plan'
+      ? tx('bc.h.plan', { n: NUM_AUCTIONS })
+      : tx('bc.h.lot', { n: model.round + 1, t: NUM_AUCTIONS, v: model.current.name });
+  }
+
+  function buildEndbar() {
+    face('e-toggle').textContent = tx(showDetails ? 'bc.e.picture' : 'bc.e.details');
+    // the table of points says it on the board already
+    endbar.querySelector('[data-best-tag]').hidden = !newRecord || showDetails;
   }
 
   function cycleSeat(i) {
@@ -1144,30 +1072,23 @@
     buildMenu();
   }
 
-  function buildHelp() {
-    $('r-title').textContent = HELP[0][LI];
-    const ul = $('r-list');
-    ul.innerHTML = '';
-    HELP[1 + LI].forEach((line) => {
-      const li = document.createElement('li');
-      li.textContent = line;
-      ul.appendChild(li);
-    });
-  }
   function toggleHelp(on) {
     showHelp = on === undefined ? !showHelp : on;
-    if (showHelp) buildHelp();
-    syncOverlays();
+    syncCards();
   }
 
-  $('m-play').addEventListener('click', startGame);
-  $('m-rules').addEventListener('click', () => toggleHelp(true));
+  $('start-btn').addEventListener('click', startGame);
+  $('rules-btn').addEventListener('click', () => toggleHelp(true));
   $('r-close').addEventListener('click', () => toggleHelp(false));
-  $('h-go').addEventListener('click', () => setState(handoffTarget));
-  $('e-again').addEventListener('click', startGame);
+  $('h-go').addEventListener('click', () => { if (performance.now() >= quietUntil) setState(handoffTarget); });
+  $('restart-btn').addEventListener('click', startGame);
   $('e-menu').addEventListener('click', () => setState('menu'));
-  $('e-toggle').addEventListener('click', () => { showDetails = !showDetails; syncOverlays(); });
+  $('e-toggle').addEventListener('click', () => { showDetails = !showDetails; syncCards(); });
   $('e-download').addEventListener('click', downloadPicture);
+  [1, 2, 3].forEach((i) => $('seat-' + (i + 1)).addEventListener('click', () => cycleSeat(i)));
+  ['mode', 'events', 'silent'].forEach((name) => $('set-' + name).addEventListener('click', () => toggleOption(name)));
+  // The language is chosen on the menu only: the board and the menu follow it at once.
+  document.addEventListener('mathArcadeLang', () => { LI = langIndex(); if (state === 'menu') buildMenu(); });
 
   function downloadPicture() {
     if (!finalCanvas) return;
@@ -1192,20 +1113,24 @@
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
+    // Enter and Space pressed on a button or a link press it: they are not also a key of the game.
+    const onControl = !!(e.target && e.target.closest && e.target.closest('a, button, input'));
+    const confirmKey = (k === 'Enter' || k === ' ') && !onControl;
+    const quiet = e.repeat || performance.now() < quietUntil;
     if (showHelp) {
-      if (k === 'Escape' || k === 'Enter' || k === ' ' || k === 'h' || k === 'H') { e.preventDefault(); toggleHelp(false); }
+      // Escape is the shell's: it presses the card's button.
+      if (confirmKey || k === 'h' || k === 'H') { e.preventDefault(); toggleHelp(false); }
       return;
     }
-    if ((k === 'h' || k === 'H') && state !== 'menu') { toggleHelp(true); return; }
-    const confirmKey = k === 'Enter' || k === ' ';
+    if (k === 'h' || k === 'H') { toggleHelp(true); return; }
     if (state === 'menu') {
-      if (k === 'Enter') { e.preventDefault(); startGame(); }
+      if (k === 'Enter' && !onControl) { e.preventDefault(); startGame(); }
       else if (k === '2' || k === '3' || k === '4') cycleSeat(+k - 1);
       else if (k === 't' || k === 'T') toggleOption('mode');
       else if (k === 'a' || k === 'A') toggleOption('events');
       else if (k === 's' || k === 'S') toggleOption('silent');
     } else if (state === 'handoff') {
-      if (confirmKey) { e.preventDefault(); setState(handoffTarget); }
+      if (confirmKey && !quiet) { e.preventDefault(); setState(handoffTarget); }
     } else if (state === 'playing') {
       if (['ArrowRight', 'ArrowUp', '+', '='].includes(k)) { e.preventDefault(); setBid(bid + 1); }
       else if (['ArrowLeft', 'ArrowDown', '-'].includes(k)) { e.preventDefault(); setBid(bid - 1); }
@@ -1216,15 +1141,15 @@
       else if (k === 'ArrowDown' || k === 'Tab') { e.preventDefault(); planSel = (planSel + 1) % NUM_AUCTIONS; digitTimer = 0; }
       else if (['ArrowRight', '+', '='].includes(k)) { e.preventDefault(); setPlan(planSel, plan[planSel] + 1); }
       else if (['ArrowLeft', '-'].includes(k)) { e.preventDefault(); setPlan(planSel, plan[planSel] - 1); }
-      else if (k === 'Enter') { e.preventDefault(); confirmPlan(); }
+      else if (k === 'Enter' && !onControl) { e.preventDefault(); confirmPlan(); }
       else { const n = typedNumber(e); if (n !== null) setPlan(planSel, n); }
     } else if (state === 'reveal') {
       if (confirmKey) { e.preventDefault(); continueReveal(); }
     } else if (state === 'event') {
       if (confirmKey && eventFrame >= EVENT_MIN_F) { e.preventDefault(); advance(); }
     } else if (state === 'game_over') {
-      if (k === 'Tab') { e.preventDefault(); showDetails = !showDetails; syncOverlays(); }
-      else if (k === 'Enter' || k === 'r' || k === 'R') { e.preventDefault(); startGame(); }
+      // Tab moves between the buttons of the bar, as on any page.
+      if (!quiet && !onControl && (k === 'Enter' || k === 'r' || k === 'R')) { e.preventDefault(); startGame(); }
     }
   });
 
@@ -1320,8 +1245,7 @@
     const rnd = Math.min(model.round + (state === 'reveal' && revealDone ? 0 : 1), NUM_AUCTIONS);
     const label = state === 'plan' ? t('hud_plan') : state === 'event' ? t('hud_event') : t('hud_round', rnd, NUM_AUCTIONS);
     txt(label, MARGIN, HUD_H / 2, 26, TEXT, { kind: 'title', base: 'middle' });
-    txt('BID', W / 2 - 4, HUD_H / 2, 30, ERR, { kind: 'title', base: 'middle', align: 'right' });
-    txt('CHALLENGE', W / 2 + 4, HUD_H / 2, 30, TEXT, { kind: 'title', base: 'middle' });
+    txt(gameName(), W / 2, HUD_H / 2, 30, TEXT, { kind: 'title', base: 'middle', align: 'center' });
     txt(t('hud_keys'), W - MARGIN - 52, HUD_H / 2, 14, DIM, { align: 'right', base: 'middle' });
     rrect(W - MARGIN - 40, 14, 40, 36, 10, PANEL, INK, 2.5);
     txt('?', W - MARGIN - 20, HUD_H / 2 + 1, 24, TEXT, { kind: 'title', align: 'center', base: 'middle' });
@@ -1677,7 +1601,7 @@
     c.scale(FS, FS);
     c.fillStyle = BG; c.fillRect(0, 0, W, H);
     const [title, tcol] = winnerTitle();
-    txt(t('final_title'), MARGIN, 18, 22, DIM, { kind: 'title' });
+    txt(t('final_title', gameName()), MARGIN, 18, 22, DIM, { kind: 'title' });
     txt(title, W - MARGIN, 10, 34, tcol, { kind: 'title', align: 'right' });
     const ranks = {};
     model.ranking().forEach((s, i) => { ranks[s] = i + 1; });

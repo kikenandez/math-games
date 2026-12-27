@@ -1,143 +1,154 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr" data-system="2" data-lang-live>
 <head>
 <meta charset="utf-8">
-<title>Bid Challenge</title>
+<title>Les enchères</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#f3e3b6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Fredoka:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Andika:wght@400;700&amp;family=Fredoka:wght@400;500;600;700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Andika:wght@400;700&amp;family=Fredoka:wght@400;500;600;700&amp;display=swap"></noscript>
+<link rel="stylesheet" href="../arcade-system.css">
 <style>
-  :root {
-    --ink: #2b2418;
-    --ink-soft: rgba(43, 36, 24, 0.6);
-    --paper: #fff8df;
-    --paper-2: #fffcf0;
-    --gold: #ffd24d;
-    --good: #4fae62;
-    --bad: #d94b5f;
-    --accent: #3f86d6;
-  }
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-    background: #f3e3b6; font-family: 'Fredoka', Arial, sans-serif; color: var(--ink);
-    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
-  }
-  #game-wrap { position: fixed; inset: 0; overflow: hidden; }
-  canvas#game { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+  /* The board is drawn by the game and keeps its own colours and its own face (Fredoka). */
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #f3e3b6; }
+  canvas#game { touch-action: manipulation; }
 
-  .overlay {
-    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
-    background: rgba(43, 36, 24, 0.45); padding: 16px; overflow-y: auto;
+  /* The menu: who sits where, then the three settings. Each button says its name and its value; on a wide
+     card they stand three abreast, name over value, so that all six are in view without scrolling. */
+  .card .lead { margin-top: 16px; font-weight: 700; }
+  .card .pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 8px; }
+  .card .pick + .pick { margin-top: 12px; }
+  .card .pick .btn { width: 100%; }
+  .card .pick .btn > .face { justify-content: flex-start; text-align: left; gap: 0 .3em; flex-wrap: wrap; }
+  @container card (min-width: 520px) {
+    .card .pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card .pick .btn > .face { flex-direction: column; flex-wrap: nowrap; justify-content: center; text-align: center; height: 100%; padding: 6px 8px; }
+    .card .pick .pn { font-weight: 400; font-size: 1rem; }
   }
-  .overlay.hidden { display: none !important; }
-  .card {
-    background: linear-gradient(180deg, var(--paper-2), var(--paper));
-    border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 7px 0 var(--ink);
-    padding: 22px 26px; width: min(760px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; margin: auto;
+  /* A game in progress would be lost with its language: the chooser is on the menu only. */
+  .card[data-state="handoff"] .lang, .card[data-state="rules"] .lang { display: none; }
+  .card .rlist { margin: 16px 0 0; padding-left: 24px; }
+  .card .rlist li + li { margin-top: 8px; }
+  .card #h-what { font-weight: 700; }
+
+  /* The end of a game is a picture on the board: the buttons sit under it, on a bar, never over it. */
+  .endbar {
+    position: absolute; left: 0; right: 0; bottom: 6px; z-index: 10;
+    display: flex; justify-content: center; padding: 0 8px; pointer-events: none;
   }
-  h1 { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: clamp(38px, 7vw, 56px); margin: 0; text-align: center; letter-spacing: .02em; line-height: 1; }
-  h1 .acc { color: #e0535f; }
-  .sub { text-align: center; color: var(--ink-soft); margin: 6px 0 12px; font-weight: 500; }
-  .intro { text-align: center; margin: 0 0 14px; font-size: 15px; line-height: 1.45; }
-  .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .seat, .opt {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    border: 2.5px solid var(--ink); border-radius: 13px; background: #fff; padding: 9px 12px;
-    font: 600 15px 'Fredoka', sans-serif; color: var(--ink); cursor: pointer; text-align: left;
-    box-shadow: 0 3px 0 var(--ink); transition: transform .08s;
+  .endbar[hidden] { display: none; }
+  .endbar .bar {
+    pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;
+    padding: 6px 8px 4px; background: var(--papier); border: 2px solid var(--encre); border-radius: 16px;
   }
-  .seat:active, .opt:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-  .seat .who { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 18px; }
-  .seat.off { background: #efe6cc; color: var(--ink-soft); }
-  .seat.locked { cursor: default; }
-  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-  .opt { flex-direction: column; align-items: flex-start; }
-  .opt .v { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 17px; color: var(--accent); }
-  .opt.no .v { color: var(--ink-soft); }
-  .opt .h { font-size: 11.5px; font-weight: 500; color: var(--ink-soft); line-height: 1.3; }
-  .row { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
-  .btn {
-    font: 400 22px 'Lilita One', sans-serif; letter-spacing: .05em; color: #fff; cursor: pointer;
-    background: var(--good); border: 3px solid var(--ink); border-radius: 14px; padding: 10px 26px;
-    box-shadow: 0 5px 0 var(--ink); transition: transform .08s;
-  }
-  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
-  .btn.alt { background: #fff; color: var(--ink); font-size: 17px; padding: 8px 16px; }
-  .btn.blue { background: var(--accent); }
-  .best { text-align: center; color: var(--ink-soft); margin-top: 10px; font-size: 14px; }
-  .keys { text-align: center; color: var(--ink-soft); font-size: 12px; margin-top: 4px; }
-  #handoff .card { text-align: center; }
-  #handoff .big { font-family: 'Lilita One', sans-serif; font-size: clamp(34px, 6vw, 52px); margin: 6px 0; }
-  #handoff p { margin: 8px 0; font-size: 17px; }
-  #help ul { padding-left: 20px; line-height: 1.5; margin: 10px 0 16px; }
-  #help h2 { font-family: 'Lilita One', sans-serif; font-weight: 400; margin: 0; text-align: center; font-size: 32px; }
-  #endbar {
-    inset: auto 0 12px 0; background: none; padding: 0; overflow: visible; pointer-events: none;
-  }
-  #endbar .bar {
-    pointer-events: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
-    background: rgba(255, 248, 223, .96); border: 2.5px solid var(--ink); border-radius: 16px;
-    box-shadow: 0 4px 0 var(--ink); padding: 8px 10px; max-width: calc(100% - 300px);
-  }
-  #endbar .btn { font-size: 16px; padding: 7px 14px; }
-  @media (max-width: 760px) {
-    .seats, .opts { grid-template-columns: 1fr; }
-    #endbar { bottom: 60px; }
-    #endbar .bar { max-width: calc(100% - 20px); }
-  }
+  .endbar .btn > .face { min-height: 48px; }
+  .endbar .btn.primary > .face { padding: 0 20px; font-size: 1.25rem; }
+  .endbar .tag[hidden] { display: none; }
 </style>
-<link rel="stylesheet" href="../arcade-polish.css">
+<script src="../i18n.js"></script>
+<script src="../strings.js"></script>
+<script src="strings.js"></script>
 </head>
 <body>
-<div id="game-wrap"><canvas id="game"></canvas></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol><symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol><symbol id="mark" viewBox="0 0 48 48"><rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#ffd24d" stroke="#0a0e1e" stroke-width="3"/><g fill="none" stroke="#0a0e1e" stroke-width="3.2"><g id="mark-b"><circle cx="17.4" cy="17.6" r="3.9"/><path d="M11.9 6.4v16.7"/></g><use href="#mark-b" transform="translate(48 0) scale(-1 1)"/><use href="#mark-b" transform="translate(0 48) scale(1 -1)"/><use href="#mark-b" transform="translate(48 48) scale(-1 -1)"/></g></symbol></defs></svg>
+<div id="game-wrap" class="stage" style="--fond:#f3e3b6">
+  <canvas id="game"></canvas>
 
-<div class="overlay" id="menu">
-  <div class="card">
-    <h1><span class="acc">BID</span> CHALLENGE</h1>
-    <div class="sub" id="m-sub"></div>
-    <p class="intro" id="m-intro"></p>
-    <div class="seats" id="m-seats"></div>
-    <div class="opts" id="m-opts"></div>
-    <div class="row">
-      <button class="btn" id="m-play" type="button"></button>
-      <button class="btn alt" id="m-rules" type="button"></button>
+
+
+  <div class="overlay" id="overlay">
+    <main class="card" id="card">
+      <div class="chrome">
+        <a class="link back" href="../index.html" data-k-attr="aria-label:back.aria" aria-label="Retour à tous les jeux"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg><span data-k="back">Jeux</span></a>
+        <button type="button" class="snd l2" data-sound aria-pressed="true" aria-label="Son activé" title="Son activé"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound-on"/></svg></span></button>
+        <div class="lang l2" role="radiogroup" data-k-attr="aria-label:langgroup" aria-label="Langue"><span class="face"><button type="button" role="radio" aria-checked="true" tabindex="0" data-lang="fr" lang="fr" aria-label="Français">FR</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-lang="es" lang="es" aria-label="Español">ES</button></span></div>
+      </div>
+      <div class="lockup"><span class="emblem pic" style="--fond:#fff8df"><svg viewBox="0 0 200 120" aria-hidden="true">
+<circle cx="172" cy="20" r="10" fill="#ffd84d"/>
+<line x1="40" y1="46" x2="26" y2="76" stroke="#2b2418" stroke-width="3"/>
+<line x1="40" y1="46" x2="54" y2="76" stroke="#2b2418" stroke-width="3"/>
+<circle cx="40" cy="46" r="24" fill="none" stroke="#2b2418" stroke-width="2.5"/>
+<g stroke="#2b2418" stroke-width="1.5">
+<circle cx="64" cy="46" r="5" fill="#e0535f"/><circle cx="16" cy="46" r="5" fill="#ffcc33"/>
+<circle cx="40" cy="22" r="5" fill="#3f86d6"/><circle cx="40" cy="70" r="5" fill="#4fae62"/>
+</g>
+<rect x="78" y="38" width="44" height="38" fill="#f6ecd4" stroke="#2b2418" stroke-width="2.5"/>
+<polygon points="74,40 100,22 126,40" fill="#c9463c" stroke="#2b2418" stroke-width="2.5" stroke-linejoin="round"/>
+<g fill="#5b86c4"><rect x="84" y="46" width="8" height="7"/><rect x="96" y="46" width="8" height="7"/><rect x="108" y="46" width="8" height="7"/></g>
+<rect x="95" y="62" width="10" height="14" fill="#8c5a3c" stroke="#2b2418" stroke-width="1.5"/>
+<line x1="158" y1="48" x2="158" y2="78" stroke="#2b2418" stroke-width="3"/>
+<path d="M136 50 A22 22 0 0 1 180 50 Z" fill="#e0535f" stroke="#2b2418" stroke-width="2.5" stroke-linejoin="round"/>
+<g stroke="#a8780f" stroke-width="1.5" fill="#ffcc33">
+<polygon points="60,88 63,96 72,96 65,101 68,110 60,104 52,110 55,101 48,96 57,96"/>
+<polygon points="100,86 103.5,95 113,95 105.5,100.5 108.5,110 100,104 91.5,110 94.5,100.5 87,95 96.5,95"/>
+<polygon points="140,88 143,96 152,96 145,101 148,110 140,104 132,110 135,101 128,96 137,96"/>
+</g>
+</svg></span><h1 class="cname disp" data-card-heading>Les enchères</h1></div>
+
+      <section data-card="title" data-heading="name.bidchallenge">
+        <p class="cline" data-k="bc.line">Chacun reçoit 20 étoiles et mise en secret sur 10 lieux. La station la plus attirante gagne.</p>
+        <p class="lead" data-k="bc.seats">Place 1&nbsp;: un joueur. Choisis les trois autres.</p>
+        <div class="pick">
+          <button type="button" class="btn plain l2" id="seat-2"><span class="face"><span class="pn">Place 2&nbsp;:</span> <span class="pv">un joueur</span></span></button>
+          <button type="button" class="btn plain l2" id="seat-3"><span class="face"><span class="pn">Place 3&nbsp;:</span> <span class="pv">personne</span></span></button>
+          <button type="button" class="btn plain l2" id="seat-4"><span class="face"><span class="pn">Place 4&nbsp;:</span> <span class="pv">personne</span></span></button>
+        </div>
+        <div class="pick">
+          <button type="button" class="btn plain l2" id="set-mode"><span class="face"><span class="pn">Enchères&nbsp;:</span> <span class="pv">une par une</span></span></button>
+          <button type="button" class="btn plain l2" id="set-events"><span class="face"><span class="pn">Aléas de la vie&nbsp;:</span> <span class="pv">oui</span></span></button>
+          <button type="button" class="btn plain l2" id="set-silent"><span class="face"><span class="pn">Mise silencieuse&nbsp;:</span> <span class="pv">oui</span></span></button>
+        </div>
+        <p class="hint" data-k="bc.hint.mode">Une par une&nbsp;: on mise, on découvre le résultat, on passe au lieu suivant. Toutes d’un coup&nbsp;: chacun répartit d’abord ses étoiles sur les 10 lieux.</p>
+        <p class="hint" data-k="bc.hint.events">Trois flashs info, tirés au hasard, changent l’attrait de certains lieux ou les étoiles d’un joueur.</p>
+        <p class="hint" data-k="bc.hint.silent">Aucun son pendant la mise&nbsp;: personne ne peut compter tes clics.</p>
+        <p class="note" id="m-best" hidden></p>
+        <p class="keys" data-k="bc.keys" data-k-html><kbd>Entrée</kbd> pour jouer. <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> pour les places, <kbd>T</kbd> <kbd>A</kbd> <kbd>S</kbd> pour les trois réglages, <kbd>H</kbd> pour les règles.</p>
+        <div class="cta"><button type="button" class="btn l2 primary" id="start-btn" data-primary><span class="face" data-k="play">Jouer</span></button><button type="button" class="btn plain l2" id="rules-btn"><span class="face" data-k="bc.rules">Règles du jeu</span></button></div>
+      </section>
+
+
+
+      <section data-card="handoff" hidden>
+        <p class="what" id="h-turn">C’est à Joueur 1 de miser en secret. Les autres joueurs ne regardent pas l’écran.</p>
+        <p class="what" id="h-what">Enchère 1 sur 10</p>
+        <div class="cta"><button type="button" class="btn l2 primary" id="h-go" data-primary><span class="face" data-k="bc.h.go">J’y vais</span></button></div>
+      </section>
+
+      <section data-card="rules" data-heading="bc.rules" data-escape hidden>
+        <ul class="rlist">
+          <li data-k="bc.r1">Chaque joueur commence avec 20 étoiles. Dix lieux sont mis aux enchères&nbsp;: leur liste est en bas de l’écran.</li>
+          <li data-k="bc.r2">Une mise est secrète et va de 0 à toutes les étoiles du joueur. La mise la plus haute remporte le lieu et paie ses étoiles. Les autres ne paient rien. Si personne ne mise, le lieu reste invendu.</li>
+          <li data-k="bc.r3">Égalité&nbsp;: le joueur qui possède le moins de lieux l’emporte. S’il y a encore égalité, une priorité qui tourne à chaque fois décide.</li>
+          <li data-k="bc.r4">Enchères «&nbsp;une par une&nbsp;»&nbsp;: on mise lieu par lieu. Enchères «&nbsp;toutes d’un coup&nbsp;»&nbsp;: chacun répartit d’abord ses étoiles sur les 10 lieux, puis les résultats arrivent un par un.</li>
+          <li data-k="bc.r5">Aléas de la vie&nbsp;: trois flashs info arrivent pendant la partie (canicule, panne, contrôle fiscal, subvention…) et changent l’attrait de certains lieux ou les étoiles d’un joueur.</li>
+          <li data-k="bc.r6">Les points d’une station&nbsp;: l’attrait de chacun de ses lieux, flashs info compris.</li>
+          <li data-k="bc.r7">Duo&nbsp;: 5 points de plus pour chaque paire complète, par exemple le palace et le spa, ou la grande roue et le resto panoramique.</li>
+          <li data-k="bc.r8">Variété&nbsp;: 3, 7 ou 12 points de plus pour 2, 3 ou 4 catégories différentes.</li>
+          <li data-k="bc.r9">Chaque étoile non dépensée vaut 1 point.</li>
+          <li data-k="bc.r10">Une station sans hébergement perd 8 points&nbsp;: où dormiraient les visiteurs&#8239;?</li>
+        </ul>
+        <div class="cta"><button type="button" class="btn l2 primary" id="r-close" data-primary><span class="face" data-k="bc.r.close">Fermer</span></button></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="endbar" id="endbar" hidden>
+    <div class="bar">
+      <span class="tag" data-best-tag data-k="newbest" hidden>Nouveau record&#8239;!</span>
+      <button type="button" class="btn plain l2" id="e-toggle"><span class="face">Détail des points</span></button>
+      <button type="button" class="btn plain l2" id="e-download"><span class="face" data-k="bc.e.download">Télécharger l’image</span></button>
+      <button type="button" class="btn plain l2" id="e-menu"><span class="face" data-k="bc.e.menu">Menu</span></button>
+      <button type="button" class="btn l2 primary" id="restart-btn"><span class="face" data-k="again">Rejouer</span></button>
     </div>
-    <div class="best" id="m-best"></div>
-    <div class="keys" id="m-keys"></div>
   </div>
 </div>
+<script>window.MathArcadeI18n && MathArcadeI18n.apply(document);</script>
 
-<div class="overlay hidden" id="handoff">
-  <div class="card">
-    <div class="sub" id="h-title"></div>
-    <div class="big" id="h-turn"></div>
-    <p id="h-hide"></p>
-    <p><b id="h-what"></b></p>
-    <div class="row"><button class="btn blue" id="h-go" type="button"></button></div>
-  </div>
-</div>
-
-<div class="overlay hidden" id="help">
-  <div class="card">
-    <h2 id="r-title"></h2>
-    <ul id="r-list"></ul>
-    <div class="row"><button class="btn alt" id="r-close" type="button">OK</button></div>
-  </div>
-</div>
-
-<div class="overlay hidden" id="endbar">
-  <div class="bar">
-    <button class="btn alt" id="e-toggle" type="button"></button>
-    <button class="btn alt" id="e-download" type="button"></button>
-    <button class="btn alt" id="e-menu" type="button"></button>
-    <button class="btn" id="e-again" type="button"></button>
-  </div>
-</div>
-
-<script src="../i18n.js"></script>
-<script src="../i18n-legacy.js"></script>
+<script src="../storage.js"></script>
 <script src="../game-shell.js"></script>
 <script src="../arcade-juice.js"></script>
 <script src="../audio.js"></script>

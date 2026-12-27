@@ -113,7 +113,7 @@ window.MathArcadeStrings = {
   'sent.recallcrates': { fr: 'La caisse s’ouvre un instant sur quelques lettres. Tape-les au clavier, dans le même ordre.', en: 'The crate opens on a few letters, then shuts. Type them back in the same order.', es: 'La caja se abre un momento y enseña unas letras. Escríbelas en el mismo orden.' },
   'name.beebuzzsays': { fr: 'L’abeille a dit', en: 'Bee Buzz Says', es: 'La abeja dice' },
   'sent.beebuzzsays': { fr: 'L’abeille se pose sur des lettres, une par une. Refais le même chemin.', en: 'The bee lands on letters, one at a time. Tap the same letters in the same order.', es: 'La abeja se posa en unas letras, una por una. Repite el mismo camino.' },
-  'name.bidchallenge': { fr: 'Bid Challenge', en: 'Bid Challenge', es: 'Bid Challenge' },
+  'name.bidchallenge': { fr: 'Les enchères', en: 'Bid Challenge', es: 'La subasta' },
   'sent.bidchallenge': { fr: 'Chacun reçoit 20 étoiles et mise en secret sur 10 lieux. À 2, 3 ou 4 sur le même écran.', en: 'Everyone gets 20 stars and bids in secret on 10 places. For 2 to 4 players on one screen.', es: 'Cada uno recibe 20 estrellas y puja en secreto por 10 lugares. De 2 a 4 jugadores en la misma pantalla.' },
   'a.h': { fr: 'Pour accompagner un joueur', en: 'For teachers, carers and families', es: 'Para acompañar a un jugador' },
   'a1.h': { fr: 'Ce qu’il faut', en: 'What you need', es: 'Qué hace falta' },

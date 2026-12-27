@@ -408,6 +408,11 @@ test('link preview, icons and manifest are in place', () => {
 
 // ---- Games on the design system ----
 
+// Les enchères has no run to end and no clock to stop: its card has the menu, the card that hands the screen to
+// the next player (headed by that player's name) and the rules; its end is a picture on the board, with a bar of
+// buttons under it.
+const OWN_CARDS = { bidchallenge: { needed: ['title', 'handoff', 'rules'], named: ['handoff'] } };
+
 test('a migrated game has one card with four states, one gold button each, and the hub\'s picture', () => {
   const hub = read('index.html');
   const table = loadStrings();
@@ -425,17 +430,28 @@ test('a migrated game has one card with four states, one gold button each, and t
     // every state has exactly one gold button, and the page has a title card and an end card at least
     const parts = Array.from(card.matchAll(/<section data-card="(\w+)"([^>]*)>([\s\S]*?)<\/section>/g));
     const names = parts.map((m) => m[1]);
-    for (const needed of ['title', 'end', 'pause']) assert.ok(names.includes(needed), `${game.id} has a ${needed} card`);
+    const own = OWN_CARDS[game.id];
+    for (const needed of own ? own.needed : ['title', 'end', 'pause']) assert.ok(names.includes(needed), `${game.id} has a ${needed} card`);
+    if (own) assert.deepEqual(names, own.needed, `${game.id} has these cards only`);
     for (const [, name, attrs, inner] of parts) {
       assert.equal((inner.match(/data-primary/g) || []).length, 1, `${game.id}, ${name}: one primary button`);
       assert.equal((inner.match(/class="btn l2 primary"/g) || []).length, 1, `${game.id}, ${name}: one gold button`);
-      assert.ok(table[(attrs.match(/data-heading="([^"]+)"/) || [])[1]], `${game.id}, ${name}: its heading is a key of the table`);
+      if (own && own.named.includes(name)) assert.ok(!/data-heading/.test(attrs), `${game.id}, ${name}: the game writes its heading`);
+      else assert.ok(table[(attrs.match(/data-heading="([^"]+)"/) || [])[1]], `${game.id}, ${name}: its heading is a key of the table`);
       assert.equal(name === 'title', !/\shidden/.test(attrs), `${game.id}, ${name}: only the title card shows at load`);
     }
     assert.match(parts.find((m) => m[1] === 'title')[3], /data-k="play"/, `${game.id}: the start button says "Jouer"`);
-    assert.match(parts.find((m) => m[1] === 'end')[3], /data-k="again"/, `${game.id}: the replay button says "Rejouer"`);
-    // only a game whose runs are kept on the practice log links to it from its end card
-    assert.equal(/href="\.\.\/report\.html"/.test(parts.find((m) => m[1] === 'end')[3]), !!game.historyKey, `${game.id}: a link to the log if, and only if, the log has its runs`);
+    if (own) {
+      // the bar under the final picture is outside the card, with one gold button, which says "Rejouer"
+      const bar = (html.slice(html.indexOf('</main>')).match(/<div class="endbar" id="endbar" hidden>([\s\S]*?)\n  <\/div>/) || [])[1] || '';
+      assert.equal((bar.match(/class="btn l2 primary"/g) || []).length, 1, `${game.id}: one gold button on the end bar`);
+      assert.match(bar, /class="btn l2 primary" id="restart-btn"><span class="face" data-k="again">/, `${game.id}: the replay button says "Rejouer"`);
+      assert.match(bar, /<span class="tag" data-best-tag data-k="newbest" hidden>/, `${game.id}: the record tag is on the bar, hidden until earned`);
+    } else {
+      assert.match(parts.find((m) => m[1] === 'end')[3], /data-k="again"/, `${game.id}: the replay button says "Rejouer"`);
+      // only a game whose runs are kept on the practice log links to it from its end card
+      assert.equal(/href="\.\.\/report\.html"/.test(parts.find((m) => m[1] === 'end')[3]), !!game.historyKey, `${game.id}: a link to the log if, and only if, the log has its runs`);
+    }
     // the emblem is the scene of the game's tile on the hub, and sits on the same ground
     const tile = hub.match(new RegExp('<a class="tile l2"[^>]*data-game="' + game.id + '"[\\s\\S]*?</a>'))[0];
     const scene = (source) => source.match(/<svg viewBox="0 0 200 120"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, '');
@@ -657,6 +673,19 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
   assert.match(read('mathmatch3-html5/index.html'), /data-heading="name\.mathmatch3"/);
   assert.match(read('mathmatch3-html5/game.js'), /document\.title = tx\('name\.mathmatch3'\)/);
   assert.ok(read('index.html').includes('>Les tuiles<'), 'the hub\'s HTML carries the French name');
+  // Les enchères: Bid Challenge in every language until its menu was rebuilt. English keeps the name.
+  const bid = games.find((entry) => entry.id === 'bidchallenge');
+  assert.deepEqual({ ...table['name.bidchallenge'] }, { fr: 'Les enchères', en: 'Bid Challenge', es: 'La subasta' });
+  assert.equal(bid.title, table['name.bidchallenge'].en, 'the registry carries the English name');
+  assert.deepEqual([bid.url, bid.bestKey, bid.lastPlayedKey],
+    ['bidchallenge-html5/index.html', 'bidchallenge_best', 'mathArcade.lastPlayed.bidchallenge'], 'folder and storage keys are unchanged');
+  assert.match(read('bidchallenge-html5/index.html'), /<title>Les enchères<\/title>/);
+  assert.match(read('bidchallenge-html5/index.html'), /data-heading="name\.bidchallenge"/);
+  assert.match(read('bidchallenge-html5/game.js'), /document\.title = tx\('name\.bidchallenge'\)/);
+  assert.ok(read('index.html').includes('>Les enchères<'), 'the hub\'s HTML carries the French name');
+  // its board has its own table of words: French says "tu" there too, and the name is written from the shared table
+  assert.doesNotMatch(read('bidchallenge-html5/game.js'), /\b(vous|votre|vos)\b/i, 'no "vous" on the board');
+  assert.doesNotMatch(read('bidchallenge-html5/game.js'), /BID CHALLENGE|'BID'/, 'the board does not write the first name');
   // the log page names the letter games through the older dictionary
   assert.match(read('report.js'), /title: 'Letter Tap'/);
   assert.match(read('report.js'), /title: 'Recall Crates'/);
