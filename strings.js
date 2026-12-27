@@ -97,7 +97,7 @@ window.MathArcadeStrings = {
   'sent.missilecommand': { fr: 'Des météores tombent sur six villes. Vise et tire pour les arrêter.', en: 'Meteors are falling on six cities. Aim and fire to stop them.', es: 'Caen meteoritos sobre seis ciudades. Apunta y dispara para detenerlos.' },
   'name.mathasteroids': { fr: 'Math Asteroids', en: 'Math Asteroids', es: 'Math Asteroids' },
   'sent.mathasteroids': { fr: 'Pilote le vaisseau. Tire seulement sur les rochers qui donnent le bon résultat.', en: 'Fly the ship. Shoot only the rocks that make the target number.', es: 'Pilota la nave. Dispara solo a las rocas que dan el resultado pedido.' },
-  'name.mathsnake': { fr: 'Math Snake', en: 'Math Snake', es: 'Math Snake' },
+  'name.mathsnake': { fr: 'Le serpent', en: 'Math Snake', es: 'La serpiente' },
   'sent.mathsnake': { fr: 'Guide le serpent vers les bonnes pommes\u00a0: nombres pairs, premiers, multiples.', en: 'Steer the snake to the right apples: evens, primes, multiples.', es: 'Guía la serpiente hacia las manzanas buenas: pares, primos, múltiplos.' },
   'name.mathwhackamole': { fr: 'Math Whack-a-Mole', en: 'Math Whack-a-Mole', es: 'Math Whack-a-Mole' },
   'sent.mathwhackamole': { fr: 'Des taupes sortent avec un nombre. Tape seulement sur celles que la règle demande.', en: 'Moles pop up holding numbers. Tap only the ones the rule asks for.', es: 'Salen topos con un número. Toca solo los que pide la regla.' },

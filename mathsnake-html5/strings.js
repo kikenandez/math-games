@@ -1,0 +1,30 @@
+// Le serpent: the game's own strings, added to the shared table (strings.js). French is the source.
+// Copied from the copy deck by a script: \u00a0 is a no-break space, \u202f a narrow one.
+Object.assign(window.MathArcadeStrings = window.MathArcadeStrings || {}, {
+  'ms.line': { fr: 'Mange les pommes dont le nombre suit la règle du niveau, et grandis.', en: 'Eat the apples whose number fits the level’s rule, and grow.', es: 'Come las manzanas cuyo número cumple la regla del nivel, y crece.' },
+  'ms.rule': { fr: 'Chaque pomme porte un nombre. La règle du niveau est écrite à l’écran\u00a0: nombres pairs, multiples de 3, nombres premiers, nombres en montant. Elle change à chaque niveau. Une pomme qui suit la règle fait grandir le serpent. Une autre pomme lui enlève un anneau et 25 points. La partie s’arrête si le serpent touche un mur ou se mord la queue.', en: 'Each apple carries a number. The level’s rule is written on screen: even numbers, multiples of 3, prime numbers, numbers going up. It changes at each level. An apple that fits the rule makes the snake grow. Any other apple takes one ring and 25 points from it. The game stops if the snake hits a wall or bites its tail.', es: 'Cada manzana lleva un número. La regla del nivel está escrita en pantalla: números pares, múltiplos de 3, números primos, números subiendo. Cambia en cada nivel. Una manzana que cumple la regla hace crecer a la serpiente. Cualquier otra le quita un anillo y 25 puntos. La partida termina si la serpiente choca con un muro o se muerde la cola.' },
+  'ms.keys': { fr: 'Au clavier\u00a0: les flèches ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> pour tourner, <kbd>P</kbd> pour la pause. Au doigt\u00a0: les quatre flèches à l’écran.', en: 'On a keyboard: the arrow keys or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to turn, <kbd>P</kbd> to pause. By touch: the four arrows on screen.', es: 'Con teclado: las flechas o <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> para girar, <kbd>P</kbd> para la pausa. Con el dedo: las cuatro flechas en pantalla.' },
+  'ms.end.wall': { fr: 'Le serpent a touché le mur.', en: 'The snake hit the wall.', es: 'La serpiente ha chocado con el muro.' },
+  'ms.end.tail': { fr: 'Le serpent s’est mordu la queue.', en: 'The snake bit its own tail.', es: 'La serpiente se ha mordido la cola.' },
+  'ms.end.shrunk': { fr: 'Le serpent a rétréci jusqu’à disparaître.', en: 'The snake shrank away to nothing.', es: 'La serpiente ha encogido hasta desaparecer.' },
+  'ms.length': { fr: 'Longueur', en: 'Length', es: 'Longitud' },
+  'ms.box': { fr: 'Règle', en: 'Rule', es: 'Regla' },
+  'ms.apples': { fr: 'Pommes', en: 'Apples', es: 'Manzanas' },
+  'ms.rule.any': { fr: 'Mange toutes les pommes', en: 'Eat every apple', es: 'Come todas las manzanas' },
+  'ms.rule.even': { fr: 'Mange les nombres pairs', en: 'Eat the even numbers', es: 'Come los números pares' },
+  'ms.rule.odd': { fr: 'Mange les nombres impairs', en: 'Eat the odd numbers', es: 'Come los números impares' },
+  'ms.rule.m3': { fr: 'Mange les multiples de 3', en: 'Eat the multiples of 3', es: 'Come los múltiplos de 3' },
+  'ms.rule.m5': { fr: 'Mange les multiples de 5', en: 'Eat the multiples of 5', es: 'Come los múltiplos de 5' },
+  'ms.rule.prime': { fr: 'Mange les nombres premiers', en: 'Eat the prime numbers', es: 'Come los números primos' },
+  'ms.rule.up': { fr: 'Mange les nombres en montant\u00a0: cherche le {n}', en: 'Eat the numbers going up: find number {n}', es: 'Come los números subiendo: busca el {n}' },
+  'ms.rule.down': { fr: 'Mange les nombres en descendant\u00a0: cherche le {n}', en: 'Eat the numbers going down: find number {n}', es: 'Come los números bajando: busca el {n}' },
+  'ms.go.up': { fr: 'Haut', en: 'Up', es: 'Arriba' },
+  'ms.go.left': { fr: 'Gauche', en: 'Left', es: 'Izquierda' },
+  'ms.go.down': { fr: 'Bas', en: 'Down', es: 'Abajo' },
+  'ms.go.right': { fr: 'Droite', en: 'Right', es: 'Derecha' },
+  'ms.set.speed': { fr: 'Vitesse du serpent\u00a0: {v}', en: 'Snake speed: {v}', es: 'Velocidad de la serpiente: {v}' },
+  'ms.set.edges': { fr: 'Bords\u00a0: {v}', en: 'Edges: {v}', es: 'Bordes: {v}' },
+  'ms.set.hint': { fr: 'Sans murs\u00a0: le serpent ressort de l’autre côté.', en: 'No walls: the snake comes back in on the other side.', es: 'Sin muros: la serpiente vuelve a entrar por el otro lado.' },
+  'ms.edges.solid': { fr: 'avec murs', en: 'with walls', es: 'con muros' },
+  'ms.edges.wrap': { fr: 'sans murs', en: 'no walls', es: 'sin muros' }
+});

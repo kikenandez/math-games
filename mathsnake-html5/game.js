@@ -1,10 +1,14 @@
 // =====================================================================
-// MATH SNAKE
+// LE SERPENT (Math Snake)
 // Classic snake with one twist: only apples matching the active rule
 // grow you. Wrong apples shrink you by one segment.
 // =====================================================================
 
 (() => {
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
+
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -37,7 +41,7 @@
 
   // ===== Rules =====
   // Each level has a rule with:
-  //   label  — short text shown in HUD
+  //   id     — names the sentence shown in the rule box (ms.rule.<id>)
   //   test(value, ctx) — returns true if value satisfies the rule
   //   sequence — optional; if true, value must equal ctx.nextExpected
   //   genValid — generate a value that satisfies the rule (for spawning)
@@ -49,14 +53,14 @@
     return true;
   }
   const RULES = [
-    { label: 'Eat anything',          test: () => true,                       gen: () => randInt(1, 20) },
-    { label: 'Eat EVEN numbers',      test: (n) => n > 0 && n % 2 === 0,      gen: () => randInt(1, 12) * 2 },
-    { label: 'Eat ODD numbers',       test: (n) => n % 2 === 1,               gen: () => randInt(0, 12) * 2 + 1 },
-    { label: 'Eat MULTIPLES of 3',    test: (n) => n > 0 && n % 3 === 0,      gen: () => randInt(1, 10) * 3 },
-    { label: 'Eat MULTIPLES of 5',    test: (n) => n > 0 && n % 5 === 0,      gen: () => randInt(1, 8) * 5 },
-    { label: 'Eat PRIMES',            test: (n) => isPrime(n),                gen: () => choice([2, 3, 5, 7, 11, 13, 17, 19, 23, 29]) },
-    { label: 'Eat in ASCENDING order', sequence: true,                         test: () => true, gen: () => randInt(1, 30) },
-    { label: 'Eat in DESCENDING order', sequence: true, descending: true,      test: () => true, gen: () => randInt(1, 30) },
+    { id: 'any',   test: () => true,                       gen: () => randInt(1, 20) },
+    { id: 'even',  test: (n) => n > 0 && n % 2 === 0,      gen: () => randInt(1, 12) * 2 },
+    { id: 'odd',   test: (n) => n % 2 === 1,               gen: () => randInt(0, 12) * 2 + 1 },
+    { id: 'm3',    test: (n) => n > 0 && n % 3 === 0,      gen: () => randInt(1, 10) * 3 },
+    { id: 'm5',    test: (n) => n > 0 && n % 5 === 0,      gen: () => randInt(1, 8) * 5 },
+    { id: 'prime', test: (n) => isPrime(n),                gen: () => choice([2, 3, 5, 7, 11, 13, 17, 19, 23, 29]) },
+    { id: 'up',    sequence: true,                         test: () => true, gen: () => randInt(1, 30) },
+    { id: 'down',  sequence: true, descending: true,      test: () => true, gen: () => randInt(1, 30) },
   ];
   function getRuleForLevel(level) {
     return RULES[(level - 1) % RULES.length];
@@ -81,6 +85,7 @@
     moveTimer: 0,
     moveInterval: 0.16,
     levelClearing: false,
+    levelClearT: 0,           // seconds before the next level starts
     apples: [],
     pulse: 0,
     elapsed: 0,
@@ -98,10 +103,11 @@
   // ===== Setup =====
   function startGame() {
     state.phase = 'playing';
+    state.paused = false;
     state.score = 0;
     state.level = 1;
     startLevel();
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
   }
   function startLevel() {
     state.rule = getRuleForLevel(state.level);
@@ -180,11 +186,16 @@
     state.pendingDir = { x: dx, y: dy };
   }
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link, a button or a slider belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'game_over') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
+      return;
     }
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
-    if (state.phase !== 'playing') return;
+    if ((e.key === 'p' || e.key === 'P') && !(control && control.tagName === 'INPUT')) { e.preventDefault(); togglePause(); return; }
+    if (state.phase !== 'playing' || state.paused) return;
+    if (control && control.tagName === 'INPUT') return;
     if (e.key === 'ArrowUp'    || e.key === 'w' || e.key === 'W') { e.preventDefault(); setDir(0, -1); return; }
     if (e.key === 'ArrowDown'  || e.key === 's' || e.key === 'S') { e.preventDefault(); setDir(0,  1); return; }
     if (e.key === 'ArrowLeft'  || e.key === 'a' || e.key === 'A') { e.preventDefault(); setDir(-1, 0); return; }
@@ -193,15 +204,27 @@
   const mc = (id, dx, dy) => {
     const btn = document.getElementById(id);
     if (!btn) return;
-    btn.addEventListener('click', () => setDir(dx, dy));
-    btn.addEventListener('touchstart', (e) => { e.preventDefault(); setDir(dx, dy); }, { passive: false });
+    const turn = () => { if (state.phase === 'playing' && !state.paused) setDir(dx, dy); };
+    btn.addEventListener('click', turn);
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); turn(); }, { passive: false });
   };
   mc('mc-up', 0, -1); mc('mc-down', 0, 1); mc('mc-left', -1, 0); mc('mc-right', 1, 0);
   if ('ontouchstart' in window) document.getElementById('mobile-controls').classList.add('show');
 
-  function togglePause() {
+  // A pause is a card over the playfield: "Pause", or the settings. The snake waits behind it.
+  function pause(card) {
     if (state.phase !== 'playing') return;
-    state.paused = !state.paused;
+    state.paused = true;
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
+  function togglePause() {
+    if (state.paused) resume(); else pause();
   }
 
   // ===== Loop =====
@@ -210,7 +233,8 @@
     let dt = (now - lastTime) / 1000;
     lastTime = now;
     if (dt > 0.1) dt = 0.1;
-    if (state.phase === 'playing' && !state.paused) update(dt);
+    if (state.paused) { /* a card is up: the snake waits behind it */ }
+    else if (state.phase === 'playing') update(dt);
     else updateIdle(dt);
     draw();
     requestAnimationFrame(loop);
@@ -221,6 +245,11 @@
     state.elapsed += dt;
     state.pulse += dt;
     state.moveTimer += dt;
+    if (state.levelClearing) {
+      // counted here, so that the next level waits behind a pause
+      state.levelClearT -= dt;
+      if (state.levelClearT <= 0) startLevel();
+    }
     while (!state.levelClearing && state.moveTimer >= state.moveInterval) {
       state.moveTimer -= state.moveInterval;
       step();
@@ -292,9 +321,7 @@
           showFloaterCenter(`LEVEL ${state.level} CLEAR  +${bonus}`, '#ffd24d');
           state.level++;
           state.levelClearing = true;
-          setTimeout(() => {
-            if (state.phase === 'playing' && state.levelClearing) startLevel();
-          }, 1200);
+          state.levelClearT = 1.2;
         } else {
           spawnApple();
         }
@@ -323,34 +350,30 @@
     return state.rule.test(apple.value);
   }
 
+  // What ended the run: a wall, the snake's own tail, or apples outside the rule.
+  const ENDS = { 'wall!': 'ms.end.wall', 'self bite!': 'ms.end.tail', 'shrunk away!': 'ms.end.shrunk' };
   function gameOver(reason) {
     state.phase = 'game_over';
+    state.paused = false;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('mathsnake_best', String(state.best));
     }
     state.shake = Math.min(0.8, state.shake + 0.5);
     showFloaterCenter(reason, '#ff5c7c');
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <h1><span class="acc">GAME</span> OVER</h1>
-      <div class="sub">${reason}</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">Score</div><div class="stat-val">${state.score}</div></div>
-        <div class="stat-chip"><div class="stat-label">Level</div><div class="stat-val">${state.level}</div></div>
-        <div class="stat-chip"><div class="stat-label">Length</div><div class="stat-val">${state.snake.length}</div></div>
-        <div class="stat-chip hi"><div class="stat-label">Best</div><div class="stat-val">${state.best}</div></div>
-      </div>
-      <button class="big-btn" id="restart-btn">SLITHER AGAIN</button>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
+    const what = document.getElementById('end-what');
+    const key = ENDS[reason] || ENDS['wall!'];
+    what.setAttribute('data-k', key);
+    what.textContent = tx(key);
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-length').textContent = i18n.num(state.snake.length);
+    shell.showCard('end');
   }
   document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
 
   function burst(gx, gy, color) {
     const m = getMetrics();
@@ -381,19 +404,24 @@
 
   // ===== HUD =====
   function updateHUD() {
-    document.getElementById('score').textContent = state.score;
-    document.getElementById('level').textContent = state.level;
-    document.getElementById('length').textContent = state.snake.length;
+    document.getElementById('score').textContent = i18n.num(state.score);
+    document.getElementById('level').textContent = i18n.num(state.level);
+    document.getElementById('length').textContent = i18n.num(state.snake.length);
   }
+  // The rule as a sentence; for the two order rules, the number to look for stands out.
   function updateRuleHUD() {
     const ruleEl = document.getElementById('rule-text');
-    const nextEl = document.getElementById('next-line');
     if (!ruleEl) return;
-    ruleEl.innerHTML = state.rule.sequence
-      ? `${state.rule.label} <span class="acc">· next: ${state.nextExpected}</span>`
-      : state.rule.label;
-    const remaining = Math.max(0, state.eatsToClear - state.eatsThisLevel);
-    nextEl.textContent = `${state.eatsThisLevel}/${state.eatsToClear} eaten`;
+    const key = 'ms.rule.' + state.rule.id;
+    if (state.rule.sequence) {
+      const parts = tx(key, { n: '\u0000' }).split('\u0000');
+      ruleEl.textContent = parts[0];
+      const b = document.createElement('b'); b.textContent = i18n.num(state.nextExpected); ruleEl.appendChild(b);
+      if (parts[1]) ruleEl.appendChild(document.createTextNode(parts[1]));
+    } else {
+      ruleEl.textContent = tx(key);
+    }
+    document.getElementById('next-line').textContent = state.eatsThisLevel + '/' + state.eatsToClear;
   }
 
   // ===== Drawing =====
@@ -406,7 +434,6 @@
     drawSnake();
     drawParticles();
     drawFloaters();
-    if (state.paused) drawPaused();
     ctx.restore();
   }
   function drawBg() {
@@ -576,67 +603,53 @@
       ctx.restore();
     }
   }
-  function drawPaused() {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
-    ctx.font = 'bold 80px "Lilita One", sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6; ctx.strokeStyle = '#0e1a14';
-    ctx.strokeText('PAUSED', W / 2, H / 2);
-    ctx.fillStyle = '#e8f2db'; ctx.fillText('PAUSED', W / 2, H / 2);
-  }
-
   // ===== Tweaks =====
-  function setupTweaks() {
-    const setRow = (id, key) => {
-      const row = document.getElementById(id);
-      row.querySelectorAll('.opt').forEach(opt => {
-        opt.classList.toggle('active', opt.dataset.value === TWEAKS[key]);
-        opt.addEventListener('click', () => {
-          TWEAKS[key] = opt.dataset.value;
-          row.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === TWEAKS[key]));
-          if (key === 'difficulty') {
-            state.moveInterval = getBaseInterval();
-          }
-          persistTweaks();
-        });
-      });
-    };
-    setRow('diff-row', 'difficulty');
-    setRow('wall-row', 'walls');
-    const sp = document.getElementById('speed');
-    const spVal = document.getElementById('speed-val');
-    sp.value = TWEAKS.speed;
-    spVal.textContent = `${TWEAKS.speed.toFixed(1)}×`;
-    sp.addEventListener('input', () => {
-      TWEAKS.speed = parseFloat(sp.value);
-      spVal.textContent = `${TWEAKS.speed.toFixed(1)}×`;
-      state.moveInterval = getBaseInterval();
-      persistTweaks();
+  const DIFFS = ['easy', 'normal', 'hard'];
+  const EDGES = ['solid', 'wrap'];
+  function timesText(value) {
+    const n = Number(value).toFixed(1);
+    return (i18n.lang === 'en' ? n : n.replace('.', ',')) + '\u00a0×';
+  }
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    face('set-diff', tx('set.diff', { v: tx('diff.' + TWEAKS.difficulty) }));
+    face('set-edges', tx('ms.set.edges', { v: tx('ms.edges.' + TWEAKS.walls) }));
+    document.getElementById('speed').value = TWEAKS.speed;
+    document.getElementById('speed-label').textContent = tx('ms.set.speed', { v: timesText(TWEAKS.speed) });
+  }
+  function setupSettings() {
+    if (!DIFFS.includes(TWEAKS.difficulty)) TWEAKS.difficulty = 'normal';
+    if (!EDGES.includes(TWEAKS.walls)) TWEAKS.walls = 'solid';
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); });
+    // the difficulty and the slider both set the pace at once
+    change('set-diff', () => { TWEAKS.difficulty = DIFFS[(DIFFS.indexOf(TWEAKS.difficulty) + 1) % DIFFS.length]; state.moveInterval = getBaseInterval(); });
+    change('set-edges', () => { TWEAKS.walls = EDGES[(EDGES.indexOf(TWEAKS.walls) + 1) % EDGES.length]; });
+    const speed = document.getElementById('speed');
+    speed.addEventListener('input', () => { TWEAKS.speed = parseFloat(speed.value); state.moveInterval = getBaseInterval(); renderSettings(); persistTweaks(); });
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
-      try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {}
-    });
-    document.getElementById('gear-btn').addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {} }
-      else showTweaks();
-    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
-    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch(e) {}
+    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
   }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
-  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch(e) {}
+  setupSettings();
+  document.title = tx('name.mathsnake');
+  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   // ===== Boot (idle background) =====
   state.snake = [

@@ -33,6 +33,8 @@ const GAME = {
   'balancescale-html5': { ends: { solved: 'bs.won' }, clock: (s) => s.elapsed, hud: 'Nivel', setting: 'showClueTotals', figure: '0' },
   'mathbert-html5': { ends: { snake: 'mb.end.snake', ball: 'mb.end.ball' }, clock: (s) => s.elapsed, hud: 'Puntos' },
   'missilecommand-html5': { ends: { cities: 'mc.end' }, clock: (s) => s.elapsed, hud: 'Puntos', setting: 'palette', stored: /"palette":"dawn".*"enemySpeed":1\.1.*"ammoCount":11/ },
+  // Le serpent has no how-to tiles: its rule is one paragraph (handoff, T14)
+  'mathsnake-html5': { ends: { 'wall!': 'ms.end.wall', 'self bite!': 'ms.end.tail', 'shrunk away!': 'ms.end.shrunk' }, clock: (s) => s.elapsed, hud: 'Puntos', steps: 0 },
   'mathris-html5': { ends: { zero: 'mr.end.zero', full: 'mr.end.full' }, clock: (s) => s.elapsed, hud: 'Puntos', setting: 'fallSpeed', stored: /"theme":"rust".*"fallSpeed":1\.1/ },
   'numberfall-html5': { ends: { landed: 'nf.end' }, clock: (s) => s.spawnTimer + s.boxes.reduce((sum, b) => sum + b.age, 0), hud: 'Puntos', setting: 'truckColor', stored: /"palette":"noon".*"truckColor":"teal".*"allowNegatives":true/ },
   'mathfrogger-html5': { ends: { "TIME'S UP!": 'fg.end.time', 'squashed!': 'fg.end.car', 'SPLASH!': 'fg.end.water', 'swept off!': 'fg.end.swept' }, clock: (s) => s.countdown, hud: 'Puntos' },
@@ -338,8 +340,8 @@ function collectContrast() {
     {
       const { page, context } = await lib.open(browser, url, { width: 390, height: 844, lang: 'fr', before: expose, settle: 250 });
       const snap = await page.locator('.card').ariaSnapshot(); await context.close();
-      const n = G.steps || 3; const named = (snap.match(new RegExp('img "Étape \\d sur ' + n + '"', 'g')) || []).length;
-      rep.line(g + 'C12 title card: back link, sound, a named radio group, a list of steps each with "Étape n sur ' + n + '"', /link "Retour à tous les jeux"/.test(snap) && /button "Son activé"/.test(snap) && /radiogroup "Langue"/.test(snap) && named === n && /- list:/.test(snap), named + ' steps named');
+      const n = G.steps === 0 ? 0 : (G.steps || 3); const named = (snap.match(new RegExp('img "Étape \\d sur ' + n + '"', 'g')) || []).length;
+      rep.line(g + 'C12 title card: back link, sound, a named radio group, ' + (n ? 'a list of steps each with "Étape n sur ' + n + '"' : 'no list of steps, and a rule paragraph'), /link "Retour à tous les jeux"/.test(snap) && /button "Son activé"/.test(snap) && /radiogroup "Langue"/.test(snap) && named === n && (n ? /- list:/.test(snap) : !/- list:/.test(snap) && /- paragraph/.test(snap)), named + ' steps named');
     }
     // ---- the end card says what ended the run, and shows the three figures ----
     {
