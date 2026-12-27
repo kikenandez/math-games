@@ -1,5 +1,5 @@
-/* Math Arcade system style sheet (identity plan, direction A "Les rayons").
-   Linked by the pages that carry data-system="2" on <html>. Pages not yet migrated do not load it.
+/* Math Arcade system style sheet. DESIGN.md says what it holds and why; test/craft/docs.js compares the two.
+   Linked by every page (the hub, the 17 games, the log page), before the page's own <style>.
 
    Six colours and one per-game field. Two families: Lilita One for names, buttons and numbers, in capitals
    only; a text face for everything else. One spacing scale: 4 8 12 16 24 32 48 64. Every other length below

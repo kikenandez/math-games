@@ -19,6 +19,7 @@ node test/craft/page.js                  # C9 scripts off, C12 names, C13 text a
 node test/craft/sw.js                    # C10
 node test/craft/saves.js                 # C15
 node test/craft/log.js                   # the log page (report.html), empty and with saved games
+node test/craft/docs.js                  # DESIGN.md's numbers against the sheet and the rendered pages
 ```
 
 Each script prints one line per check, `C1 PASS <what>: <measured>` or `C1 FAIL …`, and exits 1 if a line failed.
@@ -123,3 +124,13 @@ another year, the change of language in place, contrast, Tab stops and the skip 
 saved data, and the page without JavaScript. The page checks above (`responsive.js`, `contrast.js`,
 `focus.js`, `page.js`) can be given `report.html`; their lines about tiles and the gold button are the hub's
 and do not apply to it.
+
+## The design document (T18)
+
+`node test/craft/docs.js` reads `DESIGN.md` and compares what it states with what ships: the six colours and
+the contrast ratios written beside them, the font stacks and fallback faces, the type scale (16 tokens at four
+widths, on the specimen, the hub and Tape-lettre's cards), outlines, radii, the slab, targets and the card's
+width, the breakpoints of the sheet, the hub's first screen at the seven sizes (headline, featured frame,
+picture, the gold button's lower edge, tile columns and widths, the first row), and the times of the motion
+table. It prints each disagreement and their count, which must be 0. A sentence of the document that the check
+can no longer find stops it with a message, so a number cannot leave the check by being reworded.

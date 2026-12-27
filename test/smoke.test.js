@@ -61,43 +61,35 @@ test('every game page loads the shared chrome scripts in order', () => {
 });
 
 test('shared motion: a card never moves, nothing loops, and losing looks like winning', () => {
-  const css = read('arcade-polish.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const system = read('arcade-system.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const juice = read('arcade-juice.js');
-  assert.ok(!/infinite/.test(css + system), 'no animation loops in the shared sheets');
-  assert.ok(!/\.card\s*\{[^}]*(animation|transition)/.test(css + system), 'no animation on a card');
+  assert.ok(!/infinite/.test(system), 'no animation loops in the shared sheet');
+  assert.ok(!/\.card\s*\{[^}]*(animation|transition)/.test(system), 'no animation on a card');
   assert.ok(/@keyframes arcade-bump\s*\{[^}]*transform:\s*scale\(1\.15\)/.test(system), 'the same pop on a page of the design system');
   assert.ok(/\.arcade-played \.overlay::before\{animation:arcade-dim 200ms/.test(system) && /@keyframes arcade-dim\{from\{opacity:0\}\}/.test(system), 'only the dim fades, 200 ms, after play');
   assert.ok(/overlay\.querySelector\('\[data-best-tag\]'\)/.test(juice), 'the tag of a system card is part of the card');
-  assert.ok(!/\.stat-chip[^{]*\{[^}]*animation/.test(css) && !/\.how \.step[^{]*\{[^}]*animation/.test(css), 'no staggered entrance of chips or steps');
-  assert.ok(!/arcade-hit|arcade-shine|arcade-card-in|arcade-best-glow/.test(css + juice), 'the shine, the card entrance, the glow and the shudder are gone');
-  assert.ok(/@keyframes arcade-bump\s*\{[^}]*transform:\s*scale\(1\.15\)/.test(css), 'one pop for any HUD change');
+  assert.ok(!/\.(chip|step)[^{]*\{[^}]*animation/.test(system), 'no staggered entrance of chips or steps');
+  assert.ok(!/arcade-hit|arcade-shine|arcade-card-in|arcade-best-glow/.test(system + juice), 'the shine, the card entrance, the glow and the shudder are gone');
   assert.ok(/bestAtStart\[key\] > 0 && now\[key\] > bestAtStart\[key\]/.test(juice), 'only a stored best above 0 can be beaten');
   assert.ok(/overlay\.insertBefore\(box, overlay\.firstChild\)/.test(juice), 'the burst is drawn under the card');
 });
 
 test('every game page loads its shared style and motion layer', () => {
-  assert.ok(fs.existsSync(path.join(root, 'arcade-polish.css')));
+  // The older polish sheet went with the last page that loaded it.
+  assert.ok(!fs.existsSync(path.join(root, 'arcade-polish.css')));
   assert.ok(fs.existsSync(path.join(root, 'arcade-juice.js')));
   const worker = read('service-worker.js');
-  assert.ok(worker.includes("'./arcade-polish.css'"), 'service worker caches arcade-polish.css');
+  assert.ok(!worker.includes('arcade-polish.css'), 'the service worker no longer lists it');
   assert.ok(worker.includes("'./arcade-juice.js'"), 'service worker caches arcade-juice.js');
 
   for (const game of loadRegistry()) {
     const html = read(game.url);
     const scripts = Array.from(html.matchAll(/<script\s+src="([^"]+)"/g)).map((m) => m[1]);
-    if (isSystemPage(html)) {
-      // A page of the design system takes its type, its card and its motion from the system sheet alone,
-      // linked before the page's own <style> (which holds only the playfield's pieces).
-      assert.ok(html.includes('href="../arcade-system.css"') && html.indexOf('href="../arcade-system.css"') < html.indexOf('<style>'), `${game.id} links arcade-system.css before its own styles`);
-      assert.ok(!html.includes('arcade-polish.css'), `${game.id} does not load the older polish layer`);
-    } else {
-      // After the page's own <style>, so the shared type floor and motion win.
-      assert.ok(
-        html.indexOf('href="../arcade-polish.css"') > html.lastIndexOf('</style>'),
-        `${game.id} links arcade-polish.css after its inline styles`
-      );
-    }
+    // Every game is a page of the design system: it takes its type, its card and its motion from the system
+    // sheet alone, linked before the page's own <style> (which holds only the playfield's pieces).
+    assert.ok(isSystemPage(html), `${game.id} is on the design system`);
+    assert.ok(html.includes('href="../arcade-system.css"') && html.indexOf('href="../arcade-system.css"') < html.indexOf('<style>'), `${game.id} links arcade-system.css before its own styles`);
+    assert.ok(!html.includes('arcade-polish.css'), `${game.id} does not load the older polish layer`);
     assert.ok(scripts.includes('../arcade-juice.js'), `${game.id} loads ../arcade-juice.js`);
     assert.ok(
       scripts.indexOf('../game-shell.js') < scripts.indexOf('../arcade-juice.js') &&

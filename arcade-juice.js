@@ -1,7 +1,7 @@
 // Math Arcade — shared feedback layer for game pages.
 //
-// Pairs with arcade-polish.css, and with arcade-system.css on a page of the design
-// system. Nothing here knows about a specific game:
+// Pairs with arcade-system.css, the sheet of every page. Nothing here knows about
+// a specific game:
 //
 //   - MathArcadeMotion.shake   multiplier games apply to canvas screen shake
 //                              (1 normally, 0.25 when the player asks the
@@ -148,8 +148,8 @@
   // --- The dim behind a card -------------------------------------------------
   // Each game paints its dim as the overlay's own background, so fading the
   // overlay would fade the card with it. Move that background to a layer of
-  // its own (see arcade-polish.css). An overlay that scrolls keeps its
-  // background, and so has no fade.
+  // its own. An overlay that scrolls keeps its background, and so has no fade.
+  // (For a page that is not on the design system; none is left.)
   function splitDims() {
     // A page on the design system paints its dim on a layer of its own already (arcade-system.css).
     if (document.documentElement.hasAttribute('data-system')) return;
