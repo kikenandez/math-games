@@ -29,6 +29,8 @@ const GAME = {
   'paratroopers-html5': { ends: { heli: 'pt.end.heli', truck: 'pt.end.truck', pile: 'pt.end.pile', para: 'pt.end.para' }, clock: (s) => s.elapsed, hud: 'Puntos', steps: 2, brief: true,
     setting: 'pace', stored: /"pace":"fast".*"colorCues":false.*"theme":"dusk"/ },
   'mathinvaders-html5': { ends: { reached: 'mi.end' }, clock: (s) => s.elapsed + s.invaders.reduce((sum, iv) => sum + iv.x, 0), hud: 'Puntos' },
+  // La balance has no end of run: the card after its fifteenth level (wonAll) stands where the end card does
+  'balancescale-html5': { ends: { solved: 'bs.won' }, clock: (s) => s.elapsed, hud: 'Nivel', setting: 'showClueTotals', figure: '0' },
   'mathris-html5': { ends: { zero: 'mr.end.zero', full: 'mr.end.full' }, clock: (s) => s.elapsed, hud: 'Puntos', setting: 'fallSpeed', stored: /"theme":"rust".*"fallSpeed":1\.1/ },
   'numberfall-html5': { ends: { landed: 'nf.end' }, clock: (s) => s.spawnTimer + s.boxes.reduce((sum, b) => sum + b.age, 0), hud: 'Puntos', setting: 'truckColor', stored: /"palette":"noon".*"truckColor":"teal".*"allowNegatives":true/ },
   'mathfrogger-html5': { ends: { "TIME'S UP!": 'fg.end.time', 'squashed!': 'fg.end.car', 'SPLASH!': 'fg.end.water', 'swept off!': 'fg.end.swept' }, clock: (s) => s.countdown, hud: 'Puntos' },
@@ -39,7 +41,7 @@ let current = games[0];
 const expose = async (page) => {
   await page.route('**/game.js', async (route) => {
     const res = await route.fetch(); const body = await res.text(); const at = body.lastIndexOf('})();');
-    await route.fulfill({ response: res, body: body.slice(0, at) + ';window.__craft = { gameOver: function (r) { return gameOver(r); }, state: state' + (cfg(current).expose || '') + ' };\n' + body.slice(at) });
+    await route.fulfill({ response: res, body: body.slice(0, at) + ';window.__craft = { gameOver: function (r) { return (typeof gameOver === "function" ? gameOver : wonAll)(r); }, state: state' + (cfg(current).expose || '') + ' };\n' + body.slice(at) });
   });
 };
 const big = async (page) => { await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:200% !important}'; document.head.appendChild(s); })); await expose(page); };
@@ -347,10 +349,11 @@ function collectContrast() {
           return { ok: what.textContent === want.textContent, what: what.textContent, score: document.querySelector('.chips .val').textContent, tag: document.querySelectorAll('[data-best-tag]:not([hidden])').length, metrics: document.querySelectorAll('.insight, .bar').length, log: (document.querySelector('[data-card="end"] a.link') || {}).href || '' }; }, G.ends[kind]));
         await context.close();
       }
-      const nums = []; for (const n of ['1\u00a0280', '1,280', '1280']) for (let i = 0; i < kinds.length; i += 1) nums.push(n);
+      // a game without a score (figure) shows its own count in the first chip
+      const nums = []; for (const n of (G.figure !== undefined ? [G.figure, G.figure, G.figure] : ['1\u00a0280', '1,280', '1280'])) for (let i = 0; i < kinds.length; i += 1) nums.push(n);
       const want = 3 * kinds.length;
       rep.line(g + 'end card: one sentence for each way a run ends (' + kinds.length + '), in three languages', res.every((r) => r.ok) && new Set(res.map((r) => r.what)).size === want, new Set(res.map((r) => r.what)).size + ' sentences of ' + want);
-      rep.line(g + 'end card: score written as each language writes it, no tag on a first run, no metrics block, ' + (G.log ? 'a link to the log' : 'no link to the log (this game has no history there)'), res.every((r, i) => r.score === nums[i] && r.tag === 0 && r.metrics === 0 && /report\.html/.test(r.log) === !!G.log), res.map((r) => r.score).join(' '));
+      rep.line(g + 'end card: ' + (G.figure !== undefined ? 'the count of levels solved' : 'score written as each language writes it') + ', no tag on a first run, no metrics block, ' + (G.log ? 'a link to the log' : 'no link to the log (this game has no history there)'), res.every((r, i) => r.score === nums[i] && r.tag === 0 && r.metrics === 0 && /report\.html/.test(r.log) === !!G.log), res.map((r) => r.score).join(' '));
     }
   }
   await browser.close(); await srv.close(); rep.end();

@@ -5,6 +5,7 @@
 // by the game's own code with a chosen score (the bee keeps its score per player in `session`, so that is
 // exposed too when the game has one). Nothing else of the page is changed.
 const lib = require('./lib');
+const NO_BEST = ['balancescale-html5'];
 const DEFAULT = ['letterwhack-html5', 'mathtd-html5', 'mathfrogger-html5'];
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const games = args.length ? args : DEFAULT;
@@ -20,7 +21,7 @@ async function startRun(page, wait) {
 const expose = async (page) => {
   await page.route('**/game.js', async (route) => {
     const res = await route.fetch(); const body = await res.text(); const at = body.lastIndexOf('})();');
-    await route.fulfill({ response: res, body: body.slice(0, at) + ';window.__craft = { gameOver: function (r) { return gameOver(r); }, state: state, session: (typeof session !== "undefined" ? session : null) };\n' + body.slice(at) });
+    await route.fulfill({ response: res, body: body.slice(0, at) + ';window.__craft = { gameOver: function (r) { return (typeof gameOver === "function" ? gameOver : wonAll)(r); }, state: state, session: (typeof session !== "undefined" ? session : null) };\n' + body.slice(at) });
   });
   // The state of the title card in its first painted frame.
   await page.addInitScript(() => {
@@ -114,9 +115,12 @@ async function endRun(page, score) {
       });
       await page.waitForTimeout(Math.max(0, 1560 - (Date.now() - t0)));
       const end = await page.evaluate(() => window.__craftSnap());
-      rep.line(tag + 'best beaten (50 to 80): the tag is in the first frame and does not move', f.tags === 1 && f.tagAnims === 0 && mid.tagAnims === 0, f.tags + ' tag, ' + f.tagAnims + ' animations');
+      // La balance keeps a count of levels solved and no record: its all-solved card has no tag and no burst
+      if (NO_BEST.includes(game)) rep.line(tag + 'this game keeps no record: no tag and no burst on its last card', f.tags === 0 && f.confetti === 0 && early.confetti === 0 && mid.confetti === 0 && end.confetti === 0, f.tags + ' tag, ' + (f.confetti + early.confetti + mid.confetti + end.confetti) + ' bursts');
+      else rep.line(tag + 'best beaten (50 to 80): the tag is in the first frame and does not move', f.tags === 1 && f.tagAnims === 0 && mid.tagAnims === 0, f.tags + ' tag, ' + f.tagAnims + ' animations');
       rep.line(tag + 'end card with the tag: same box in the first frame and later, no animation inside', f.card === mid.card && f.btn === mid.btn && f.inCard.length === 0 && mid.inCard.length === 0, f.card === mid.card ? '0 px' : f.card + ' -> ' + mid.card);
-      if (reduced) rep.line(tag + 'confetti nodes at any time', f.pieces === 0 && mid.pieces === 0 && end.pieces === 0 && mid.all === 0, '0');
+      if (NO_BEST.includes(game)) { /* said above */ }
+      else if (reduced) rep.line(tag + 'confetti nodes at any time', f.pieces === 0 && mid.pieces === 0 && end.pieces === 0 && mid.all === 0, '0');
       else {
         rep.line(tag + 'burst: none before 200 ms, one at 600 ms, gone by 1500 ms', f.confetti === 0 && (tEarly >= 200 || early.confetti === 0) && mid.confetti === 1 && end.confetti === 0, f.confetti + ' at the first frame, ' + early.confetti + ' at ' + tEarly + ' ms, ' + mid.confetti + ' at 600 ms, ' + end.confetti + ' at 1560 ms');
         rep.line(tag + 'burst under the card: the button is hit at its centre, the burst precedes the card', mid.hit && mid.under, 'hit ' + mid.hit + ', under ' + mid.under);

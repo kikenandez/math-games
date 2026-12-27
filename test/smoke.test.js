@@ -577,6 +577,18 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
   assert.ok(read('index.html').includes('>L’usine<'), 'the hub\'s HTML carries the French name');
   for (const file of ['index.html', 'mathris-html5/index.html', 'mathris-html5/strings.js', 'strings.js', 'games-registry.js'])
     assert.doesNotMatch(read(file), /Mathris|MATHRIS/, file + ' no longer says the first name');
+  // La balance: Balance Scale in every language until its card was rebuilt.
+  const scale = games.find((entry) => entry.id === 'balancescale');
+  assert.deepEqual({ ...table['name.balancescale'] }, { fr: 'La balance', en: 'Balance Scale', es: 'La balanza' });
+  assert.equal(scale.title, table['name.balancescale'].en, 'the registry carries the English name');
+  assert.deepEqual([scale.url, scale.solvedKey, scale.lastPlayedKey],
+    ['balancescale-html5/index.html', 'balancescale_solved', 'mathArcade.lastPlayed.balancescale'], 'folder and storage keys are unchanged');
+  assert.match(read('balancescale-html5/index.html'), /<title>La balance<\/title>/);
+  assert.match(read('balancescale-html5/index.html'), /data-heading="name\.balancescale"/);
+  assert.match(read('balancescale-html5/game.js'), /document\.title = tx\('name\.balancescale'\)/);
+  assert.ok(read('index.html').includes('>La balance<'), 'the hub\'s HTML carries the French name');
+  // its hints are written from keyed sentences: none is left in English in the game's code
+  assert.doesNotMatch(read('balancescale-html5/game.js'), /Start with the clue|Compare clues|Once one fruit|This puzzle's values|hints: \[\n/);
   // the log page names the letter games through the older dictionary
   assert.match(read('report.js'), /title: 'Letter Tap'/);
   assert.match(read('report.js'), /title: 'Recall Crates'/);

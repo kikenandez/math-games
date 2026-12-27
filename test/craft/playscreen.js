@@ -25,7 +25,7 @@ const expose = (game) => async (page) => {
 // What a player does to move from "between two waves" to "during one", per game.
 // A HUD that keeps a light ground of its own writes its labels in ink (Encre), at full strength like the paper
 // of the others: paper on cream could not be read.
-const LABEL = { 'numberfall-html5': 'rgb(10, 14, 30)' };
+const LABEL = { 'numberfall-html5': 'rgb(10, 14, 30)', 'balancescale-html5': 'rgb(10, 14, 30)' };
 const DURING = { 'mathtd-html5': async (page) => { await page.click('#wave-btn'); await page.waitForTimeout(400); } };
 
 function measure() {
