@@ -498,6 +498,17 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
   assert.match(read('mathtd-html5/index.html'), /<title>Les tours<\/title>/);
   assert.match(read('mathtd-html5/index.html'), /data-heading="name\.mathtd"/);
   assert.match(read('mathtd-html5/game.js'), /document\.title = tx\('name\.mathtd'\)/, 'the tab carries the name in the player\'s language');
+  // La grenouille: Math Frogger until its card was rebuilt.
+  const frog = games.find((entry) => entry.id === 'mathfrogger');
+  assert.deepEqual({ ...table['name.mathfrogger'] }, { fr: 'La grenouille', en: 'Frog Hop', es: 'La rana' });
+  assert.equal(frog.title, table['name.mathfrogger'].en, 'the registry carries the English name');
+  assert.deepEqual([frog.url, frog.bestKey, frog.lastPlayedKey], ['mathfrogger-html5/index.html', 'mathfrogger_best', 'mathArcade.lastPlayed.mathfrogger'], 'folder and storage keys are unchanged');
+  for (const file of ['index.html', 'strings.js', 'games-registry.js', 'manifest.webmanifest', 'mathfrogger-html5/index.html', 'mathfrogger-html5/strings.js']) {
+    assert.ok(!/Math Frogger|MATH FROGGER|FROGGER/.test(read(file)), file + ' no longer shows the first name');
+  }
+  assert.match(read('mathfrogger-html5/index.html'), /<title>La grenouille<\/title>/);
+  assert.match(read('mathfrogger-html5/index.html'), /data-heading="name\.mathfrogger"/);
+  assert.match(read('mathfrogger-html5/game.js'), /document\.title = tx\('name\.mathfrogger'\)/);
   for (const [lang, name] of [['fr', 'Les tours'], ['es', 'Las torres']]) {
     assert.ok(read('index.html').includes('>Les tours<'), 'the hub\'s HTML carries the French name');
     assert.ok(!new RegExp('name\\.mathtd[^\\n]*' + lang + ": 'Math Tower Defense'").test(read('strings.js')), 'the ' + lang + ' name is ' + name);

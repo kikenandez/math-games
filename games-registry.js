@@ -39,7 +39,7 @@
     },
     {
       id: 'mathfrogger',
-      title: 'Math Frogger',
+      title: 'Frog Hop',
       url: 'mathfrogger-html5/index.html',
       bestKey: 'mathfrogger_best',
       lastPlayedKey: 'mathArcade.lastPlayed.mathfrogger',

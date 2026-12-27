@@ -16,7 +16,7 @@ If you enjoy these games, please consider [supporting on Patreon ❤](https://ww
 | Math Invaders | Vaporize alien expressions before they breach the line |
 | Mathris | Click rule-matching boxes; chains arm a typed defuse |
 | Balance Scale | Logic puzzles — deduce hidden shape values |
-| Math Frogger | Hop through traffic, ride logs, and choose rule-matching numbers |
+| Frog Hop (La grenouille) | Hop through traffic, ride logs, and choose rule-matching numbers |
 | Math\*bert | Iso-pyramid hop with direction-based +1 / −1 math |
 | Missile Command | Defend 6 cities — chain blasts for combo score |
 | Math Asteroids | Shoot only the rocks matching the target answer |

@@ -19,6 +19,7 @@ const GAME = {
   'letterwhack-html5': { ends: { tap: 'lw.end.tap', left: 'lw.end.left' }, clock: (s) => s.timeLeft, hud: 'Puntos', log: true },
   'mathtd-html5': { ends: { 'base destroyed!': 'td.end' }, begin: async (page) => { await page.keyboard.press('Space'); await page.waitForTimeout(1300); },
     clock: (s) => s.waveSpawnTimer + s.enemies.reduce((sum, e) => sum + e.progress, 0), hud: 'Vidas' },
+  'mathfrogger-html5': { ends: { "TIME'S UP!": 'fg.end.time', 'squashed!': 'fg.end.car', 'SPLASH!': 'fg.end.water', 'swept off!': 'fg.end.swept' }, clock: (s) => s.countdown, hud: 'Puntos' },
 };
 const cfg = (game) => GAME[game] || GAME['letterwhack-html5'];
 let current = games[0];
@@ -286,7 +287,7 @@ function collectContrast() {
       await page.click('#gear-btn'); await page.waitForTimeout(120);
       const before = await page.evaluate(() => Array.from(document.querySelectorAll('[data-card="settings"] .btn.plain .face, [data-card="settings"] label span')).map((e) => e.textContent));
       for (const b of await page.$$('[data-card="settings"] .btn.plain')) await b.click();
-      if (await page.$('[data-card="settings"] input[type=range]')) { await page.focus('[data-card="settings"] input[type=range]'); await page.keyboard.press('ArrowRight'); }
+      for (const range of await page.$$('[data-card="settings"] input[type=range]')) { await range.focus(); await page.keyboard.press('ArrowRight'); }
       const after = await page.evaluate(() => Array.from(document.querySelectorAll('[data-card="settings"] .btn.plain .face, [data-card="settings"] label span')).map((e) => e.textContent));
       const stored = await page.evaluate(() => { for (let i = 0; i < localStorage.length; i += 1) { const v = localStorage.getItem(localStorage.key(i)); if (/difficulty/.test(v || '')) return v; } return ''; });
       rep.line(g + 'settings: each control says its value, changes it on a press, and the choice is stored', before.length >= 2 && before.every((t, i) => t !== after[i] && /[:\u00a0]/.test(t)) && /hard|easy|night|dusk/.test(stored), before.join(' / ') + ' -> ' + after.join(' / '));
