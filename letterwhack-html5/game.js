@@ -788,7 +788,7 @@
   }
   function renderSettings() {
     const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
-    face('set-diff', tx('lw.set.diff', { v: tx('lw.diff.' + TWEAKS.difficulty) }));
+    face('set-diff', tx('set.diff', { v: tx('diff.' + TWEAKS.difficulty) }));
     face('set-age', tx('lw.set.age', { v: TWEAKS.age ? tx('lw.age.n', { n: TWEAKS.age }) : tx('lw.age.none') }));
     face('set-theme', tx('lw.set.theme', { v: tx('lw.theme.' + TWEAKS.theme) }));
     document.getElementById('speed-label').textContent = tx('lw.set.speed', { v: speedText() });

@@ -310,7 +310,11 @@ test('no legacy translation equals a different English key', () => {
 
 test('the legacy walker leaves keyed elements alone', () => {
   const source = read('i18n-legacy.js');
-  assert.match(source, /hasAttribute\('data-k'\) \|\| el\.hasAttribute\('data-k-attr'\)/);
+  assert.match(source, /hasAttribute\('data-k'\) \|\| el\.hasAttribute\('data-k-attr'\) \|\| el\.hasAttribute\('data-keyed'\)/);
+  // On a page of the design system the dictionary adds no switcher of its own and leaves the links alone.
+  assert.match(source, /const systemPage = \(\) => document\.documentElement\.hasAttribute\('data-system'\);/);
+  assert.match(source, /if \(systemPage\(\) \|\| document\.querySelector\('\.lang-switcher'\)\) return;/);
+  assert.match(source, /if \(!systemPage\(\)\) updateLinks\(\);/);
   // The hub is keyed throughout and no longer loads the English-keyed dictionary; the other pages still do.
   const hub = read('index.html');
   assert.match(hub, /<script src="i18n\.js"><\/script>\s*<script src="strings\.js"><\/script>/);
@@ -318,9 +322,23 @@ test('the legacy walker leaves keyed elements alone', () => {
   for (const page of ['report.html'].concat(loadRegistry().map((game) => game.url))) {
     const depth = page.includes('/') ? '\\.\\.\\/' : '';
     if (isSystemPage(read(page))) {
-      // A migrated game is keyed like the hub: the shared table, then its own, and no legacy dictionary.
-      assert.match(read(page), /<script src="\.\.\/i18n\.js"><\/script>\s*<script src="\.\.\/strings\.js"><\/script>/, page + ' loads the keyed table after the core');
-      assert.ok(!read(page).includes('i18n-legacy.js'), page + ' does not load the legacy dictionary');
+      // A migrated game is keyed like the hub: the shared table, then its own.
+      const html = read(page);
+      assert.match(html, /<script src="\.\.\/i18n\.js"><\/script>\s*<script src="\.\.\/strings\.js"><\/script>/, page + ' loads the keyed table after the core');
+      if (/<html[^>]*data-lang-live/.test(html)) {
+        assert.ok(!html.includes('i18n-legacy.js'), page + ' changes language in place and does not load the legacy dictionary');
+      } else {
+        // A game whose playfield words still come from the legacy dictionary keeps it, after the keyed tables,
+        // and marks its card and its keyed HUD parts so that the dictionary's walker never rewrites them.
+        assert.ok(html.indexOf('i18n-legacy.js') > html.indexOf('<script src="strings.js">'), page + ' loads the legacy dictionary after the keyed tables');
+        assert.match(html, /<main class="card" id="card" data-keyed>/, page + ': the card is closed to the legacy walker');
+        const open = Array.from(html.matchAll(/<(\w+)([^>]*)>/g)).filter((m) => / data-k[=-]/.test(m[2]));
+        assert.ok(open.length > 0);
+        for (const part of Array.from(html.matchAll(/<(div|button)[^>]*\sdata-play[^>]*>/g))) {
+          if (part[0].includes('id="picker"')) continue; // filled by the game, in the game's own words
+          assert.ok(part[0].includes('data-keyed'), page + ': ' + part[0] + ' is closed to the legacy walker');
+        }
+      }
       continue;
     }
     assert.match(read(page), new RegExp('<script src="' + depth + 'i18n\\.js"><\\/script>\\s*<script src="' + depth + 'i18n-legacy\\.js"><\\/script>'), page + ' loads the legacy dictionary after the core');
@@ -420,7 +438,9 @@ test('a migrated game has one card with four states, one gold button each, and t
     const tile = hub.match(new RegExp('<a class="tile l2"[^>]*data-game="' + game.id + '"[\\s\\S]*?</a>'))[0];
     const scene = (source) => source.match(/<svg viewBox="0 0 200 120"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, '');
     assert.equal(scene(card), scene(tile), `${game.id}: the emblem is the hub tile's picture`);
-    assert.equal((card.match(/class="emblem pic" style="--fond:(#[0-9a-f]+)"/) || [])[1], (tile.match(/--fond:(#[0-9a-f]+)/) || [])[1], `${game.id}: same ground as the tile`);
+    const ground = (tile.match(/--fond:([#0-9a-z]+)/) || [])[1];
+    assert.ok(ground, `${game.id}: the tile names its ground`);
+    assert.equal((card.match(/class="emblem pic" style="--fond:([#0-9a-z]+)"/) || [])[1], ground, `${game.id}: same ground as the tile`);
     // the HTML carries the French of every key it shows
     const keyed = Array.from(html.matchAll(/<(\w+)[^>]*\sdata-k="([^"]+)"( data-k-html)?[^>]*>([\s\S]*?)<\/\1>/g));
     assert.ok(keyed.length >= 15, `${game.id} is keyed`);
@@ -438,6 +458,9 @@ test('language changes in place only where a page says so, and the chooser is wi
   assert.match(core, /hasAttribute\('data-lang-live'\)/);
   assert.ok(!/watchChooser|renderChooser\(/.test(read('hub-progress.js')), 'the hub leaves the chooser to i18n.js');
   assert.match(read('index.html'), /<html lang="fr" data-system="2" data-lang-live>/);
+  // A page that must reload to change language does not offer the chooser while a run waits behind a card.
+  assert.match(read('game-shell.js'), /card\.setAttribute\('data-state', name\)/);
+  assert.match(read('arcade-system.css'), /:root:not\(\[data-lang-live\]\) \.card\[data-state="pause"\] \.lang,:root:not\(\[data-lang-live\]\) \.card\[data-state="settings"\] \.lang\{display:none\}/);
   // A game that changes language in place reads its strings when it shows them, never once at load.
   for (const game of loadRegistry()) {
     const html = read(game.url);
@@ -465,6 +488,18 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
   const page = read('letterwhack-html5/index.html');
   assert.match(page, /<title>Tape-lettre<\/title>/);
   assert.match(page, /data-heading="name\.letterwhack"/);
+  // Les tours: Math Tower Defense in French and Spanish until its card was rebuilt. English keeps the name.
+  const towers = games.find((entry) => entry.id === 'mathtd');
+  assert.deepEqual({ ...table['name.mathtd'] }, { fr: 'Les tours', en: 'Math Tower Defense', es: 'Las torres' });
+  assert.equal(towers.title, table['name.mathtd'].en, 'the registry carries the English name');
+  assert.deepEqual([towers.url, towers.bestKey, towers.lastPlayedKey], ['mathtd-html5/index.html', 'mathtd_best', 'mathArcade.lastPlayed.mathtd'], 'folder and storage keys are unchanged');
+  assert.match(read('mathtd-html5/index.html'), /<title>Les tours<\/title>/);
+  assert.match(read('mathtd-html5/index.html'), /data-heading="name\.mathtd"/);
+  assert.match(read('mathtd-html5/game.js'), /document\.title = tx\('name\.mathtd'\)/, 'the tab carries the name in the player\'s language');
+  for (const [lang, name] of [['fr', 'Les tours'], ['es', 'Las torres']]) {
+    assert.ok(read('index.html').includes('>Les tours<'), 'the hub\'s HTML carries the French name');
+    assert.ok(!new RegExp('name\\.mathtd[^\\n]*' + lang + ": 'Math Tower Defense'").test(read('strings.js')), 'the ' + lang + ' name is ' + name);
+  }
   // the log page names the game through the older dictionary
   assert.match(read('report.js'), /title: 'Letter Tap'/);
   for (const lang of ['fr', 'es']) {

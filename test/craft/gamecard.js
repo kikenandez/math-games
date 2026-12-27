@@ -10,6 +10,17 @@ const games = lib.pagesFromArgs(['letterwhack-html5']);
 // --quick: three sizes instead of seven, while a card is being built
 const SIZES = lib.flag('quick') ? [[360, 800], [768, 1024], [1440, 900]] : lib.SIZES;
 const STATES = ['title', 'end', 'pause', 'settings'];
+// What differs from one game to the next. ends: the ways a run ends, as the game's own gameOver() takes
+// them, and the key of the sentence the end card shows for each. clock: something that moves while a run
+// goes and must stand still behind a card (begin: what a player does first, when the clock needs it).
+// hud: the first HUD label, in Spanish.
+const GAME = {
+  'letterwhack-html5': { ends: { tap: 'lw.end.tap', left: 'lw.end.left' }, clock: (s) => s.timeLeft, hud: 'Puntos' },
+  'mathtd-html5': { ends: { 'base destroyed!': 'td.end' }, begin: async (page) => { await page.keyboard.press('Space'); await page.waitForTimeout(1300); },
+    clock: (s) => s.waveSpawnTimer + s.enemies.reduce((sum, e) => sum + e.progress, 0), hud: 'Vidas' },
+};
+const cfg = (game) => GAME[game] || GAME['letterwhack-html5'];
+let current = games[0];
 
 const expose = async (page) => {
   await page.route('**/game.js', async (route) => {
@@ -24,7 +35,7 @@ async function go(page, state) {
   if (state === 'title') return;
   await start(page);
   if (state === 'play') return;
-  if (state === 'end') { await page.evaluate(() => { window.__craft.state.score = 11111; window.__craft.state.level = 4; window.__craft.gameOver('left'); }); }
+  if (state === 'end') { await page.evaluate((kind) => { window.__craft.state.score = 11111; window.__craft.state.level = 4; window.__craft.gameOver(kind); }, Object.keys(cfg(current).ends).pop()); }
   else { await page.keyboard.press('p'); if (state === 'settings') { await page.waitForTimeout(80); await page.click('[data-card="pause"] .btn.plain'); } }
   await page.waitForTimeout(300);
 }
@@ -75,7 +86,7 @@ function measureCard() {
     primaryHit: !!hit && !!primary && (hit === primary || primary.contains(hit)), hitBy: hit ? (hit.id || hit.className || hit.tagName) : 'nothing', small, near, nearEx, keyed: keyed.length, keyedBad, wrapped,
     nameLines: name ? lines(name) : 0, heading: name ? name.textContent.trim() : '', h1: Array.from(document.querySelectorAll('h1')).filter(vis).length,
     focusOnPrimary: !!primary && document.activeElement === primary, playInert: Array.from(document.querySelectorAll('[data-play]')).every((el) => el.inert),
-    chromeLine: (() => { const c = card.querySelector('.chrome'); const tops = Array.from(c.children).map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; }); return tops.every((t) => t[0] < tops[0][1] && t[1] > tops[0][0]); })(),
+    chromeLine: (() => { const c = card.querySelector('.chrome'); const tops = Array.from(c.children).filter(vis).map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; }); return tops.every((t) => t[0] < tops[0][1] && t[1] > tops[0][0]); })(),
   };
 }
 
@@ -126,7 +137,7 @@ function collectContrast() {
   const rep = lib.reporter('CARD');
   const srv = await lib.serve(); const browser = await lib.launch();
   for (const game of games) {
-    const url = srv.url + game + '/'; const g = game.replace('-html5', '') + ': ';
+    const url = srv.url + game + '/'; const g = game.replace('-html5', '') + ': '; current = game; const G = cfg(game);
     // ---- layout, sizes, targets, strings: seven sizes, three languages, four states, web fonts ----
     const tot = { n: 0, sideways: 0, cardOut: 0, out: 0, chromeSmall: 0, sentenceSmall: 0, gold: 0, primaryOut: 0, hit: 0, small: 0, near: 0, keyed: 0, keyedBad: 0, wrapped: 0, name: 0, h1: 0, focus: 0, inert: 0, chromeLine: 0 };
     const ex = new Set(); const size360 = {}; let play = { n: 0, chrome: 0, overlaps: 0, outside: 0, small: 0, low: 0, unnamed: 0, notPlaying: 0 }; const playEx = new Set();
@@ -227,36 +238,57 @@ function collectContrast() {
     {
       const { page, context } = await lib.open(browser, url, { width: 1280, height: 800, lang: 'fr', before: expose, settle: 250 });
       // keys on a control belong to the control: Enter on a language segment or on the sound button does not start a run
-      await page.focus('[role=radio][data-lang="en"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+      // a page without data-lang-live reloads to change language: wait for the new page before reading it
+      const liveLang = await page.evaluate(() => document.documentElement.hasAttribute('data-lang-live'));
+      const settled = async () => { if (!liveLang) { await page.waitForLoadState('load').catch(() => {}); await page.waitForFunction(() => !!window.__craft && document.readyState === 'complete').catch(() => {}); } await page.waitForTimeout(liveLang ? 150 : 400); };
+      await page.focus('[role=radio][data-lang="en"]'); await page.keyboard.press('Enter'); await settled();
       const a = await page.evaluate(() => ({ lang: document.documentElement.lang, phase: window.__craft.state.phase, heading: document.querySelector('[data-card-heading]').textContent, same: !!window.__craft }));
       await page.focus('[data-sound]'); await page.keyboard.press('Space'); await page.waitForTimeout(100);
       const b = await page.evaluate(() => ({ phase: window.__craft.state.phase, pressed: document.querySelector('[data-sound]').getAttribute('aria-pressed'), label: document.querySelector('[data-sound]').getAttribute('aria-label') }));
       rep.line(g + 'C3 Enter on a language segment changes the language and does not start a run; Space on the sound button turns the sound off', a.lang === 'en' && a.phase === 'title' && b.phase === 'title' && b.pressed === 'false', a.lang + ', ' + a.phase + ', sound pressed ' + b.pressed + ' "' + b.label + '"');
-      await page.keyboard.press('ArrowLeft'); await page.focus('[role=radio][aria-checked="true"]'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(100);
+      await page.keyboard.press('ArrowLeft'); await page.focus('[role=radio][aria-checked="true"]'); await page.keyboard.press('ArrowLeft'); await settled();
       const c = await page.evaluate(() => ({ lang: document.documentElement.lang, checked: document.querySelectorAll('[role=radio][aria-checked="true"]').length, stops: document.querySelectorAll('[role=radio][tabindex="0"]').length }));
       rep.line(g + 'C3 chooser: arrow keys move the choice, one segment checked, one tab stop', c.lang === 'fr' && c.checked === 1 && c.stops === 1, c.lang + ', ' + c.checked + ' checked, ' + c.stops + ' tab stop');
       // Enter with focus on the page starts the run; P pauses; Escape resumes; settings; Escape resumes
       await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
       const p1 = await page.evaluate(() => window.__craft.state.phase + ' ' + !document.querySelector('.overlay:not(.hidden)'));
+      if (G.begin) await G.begin(page);
       await page.keyboard.press('p'); await page.waitForTimeout(150); const p2 = await page.evaluate(() => window.MathArcadeShell.currentCard() + ' ' + window.__craft.state.paused);
-      const t0 = await page.evaluate(() => window.__craft.state.timeLeft); await page.waitForTimeout(700); const t1 = await page.evaluate(() => window.__craft.state.timeLeft);
-      // the language changes while the run waits, without a reload
-      await page.click('[role=radio][data-lang="es"]'); await page.waitForTimeout(150);
-      const live = await page.evaluate(() => ({ heading: document.querySelector('[data-card-heading]').textContent, paused: window.__craft.state.paused, phase: window.__craft.state.phase, hud: document.querySelector('#hud .label').textContent, btn: document.querySelector('[data-card="pause"] [data-primary]').textContent.trim() }));
-      await page.click('[role=radio][data-lang="fr"]');
+      const clock = '(' + G.clock.toString() + ')(window.__craft.state)';
+      const t0 = await page.evaluate(clock); await page.waitForTimeout(700); const t1 = await page.evaluate(clock);
+      let live = null; let offered = null;
+      if (liveLang) {
+        // the language changes while the run waits, without a reload
+        await page.click('[role=radio][data-lang="es"]'); await page.waitForTimeout(150);
+        live = await page.evaluate(() => ({ heading: document.querySelector('[data-card-heading]').textContent, paused: window.__craft.state.paused, phase: window.__craft.state.phase, hud: document.querySelector('#hud .label').textContent, btn: document.querySelector('[data-card="pause"] [data-primary]').textContent.trim() }));
+        await page.click('[role=radio][data-lang="fr"]');
+      } else {
+        // a change of language would reload the page and lose the run: the chooser is not offered while a run waits
+        const shown = () => { const el = document.querySelector('.card [role=radiogroup]'); return !!el && el.getClientRects().length > 0; };
+        offered = { pause: await page.evaluate(shown) };
+        await page.click('[data-card="pause"] .btn.plain'); await page.waitForTimeout(120); offered.settings = await page.evaluate(shown);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(120); await page.keyboard.press('p'); await page.waitForTimeout(150);
+      }
       await page.keyboard.press('Escape'); await page.waitForTimeout(150); const p3 = await page.evaluate(() => String(window.MathArcadeShell.currentCard()) + ' ' + window.__craft.state.paused);
+      const t2 = await page.evaluate(clock); await page.waitForTimeout(400); const t3 = await page.evaluate(clock);
       await page.click('#gear-btn'); await page.waitForTimeout(150); const p4 = await page.evaluate(() => window.MathArcadeShell.currentCard() + ' ' + window.__craft.state.paused);
       await page.keyboard.press('Escape'); await page.waitForTimeout(150); const p5 = await page.evaluate(() => String(window.MathArcadeShell.currentCard()) + ' ' + window.__craft.state.paused);
-      rep.line(g + 'C3 Enter starts the run; P pauses it; the clock stands still; Escape resumes; the settings button pauses too and Escape resumes', p1 === 'playing true' && p2 === 'pause true' && Math.abs(t0 - t1) < 0.001 && p3 === 'null false' && p4 === 'settings true' && p5 === 'null false', [p1, p2, (t0 - t1).toFixed(3) + ' s', p3, p4, p5].join(' | '));
-      rep.line(g + 'language changed on the pause card: same run, no reload, card and HUD in the new language', live.paused && live.phase === 'playing' && live.heading.toUpperCase() === 'PAUSA' && live.btn === 'Seguir' && live.hud === 'Puntos', JSON.stringify(live));
+      rep.line(g + 'C3 Enter starts the run; P pauses it; the run stands still, and goes on after Escape; the settings button pauses too and Escape resumes', p1 === 'playing true' && p2 === 'pause true' && Math.abs(t0 - t1) < 0.001 && Math.abs(t3 - t2) > 0.001 && p3 === 'null false' && p4 === 'settings true' && p5 === 'null false', [p1, p2, 'paused ' + (t0 - t1).toFixed(3), 'resumed ' + Math.abs(t3 - t2).toFixed(3), p3, p4, p5].join(' | '));
+      if (liveLang) rep.line(g + 'language changed on the pause card: same run, no reload, card and HUD in the new language', live.paused && live.phase === 'playing' && live.heading.toUpperCase() === 'PAUSA' && live.btn === 'Seguir' && live.hud === G.hud, JSON.stringify(live));
+      else {
+        const { page: q, context: c2 } = await lib.open(browser, url, { width: 1280, height: 800, lang: 'es', before: expose, settle: 250 });
+        const title = await q.evaluate(() => { const el = document.querySelector('.card [role=radiogroup]'); return { shown: !!el && el.getClientRects().length > 0, hud: document.querySelector('#hud .label').textContent, heading: document.querySelector('[data-card-heading]').textContent }; });
+        await c2.close();
+        rep.line(g + 'this page reloads to change language: the chooser is on the title card and not on the pause or settings card, where a reload would lose the run', title.shown && !offered.pause && !offered.settings && title.hud === G.hud, 'title ' + title.shown + ', pause ' + offered.pause + ', settings ' + offered.settings + ', HUD in Spanish "' + title.hud + '"');
+      }
       // settings change what the game stores, and say their value
       await page.click('#gear-btn'); await page.waitForTimeout(120);
       const before = await page.evaluate(() => Array.from(document.querySelectorAll('[data-card="settings"] .btn.plain .face, [data-card="settings"] label span')).map((e) => e.textContent));
       for (const b of await page.$$('[data-card="settings"] .btn.plain')) await b.click();
-      await page.focus('[data-card="settings"] input[type=range]'); await page.keyboard.press('ArrowRight');
+      if (await page.$('[data-card="settings"] input[type=range]')) { await page.focus('[data-card="settings"] input[type=range]'); await page.keyboard.press('ArrowRight'); }
       const after = await page.evaluate(() => Array.from(document.querySelectorAll('[data-card="settings"] .btn.plain .face, [data-card="settings"] label span')).map((e) => e.textContent));
       const stored = await page.evaluate(() => { for (let i = 0; i < localStorage.length; i += 1) { const v = localStorage.getItem(localStorage.key(i)); if (/difficulty/.test(v || '')) return v; } return ''; });
-      rep.line(g + 'settings: each control says its value, changes it on a press, and the choice is stored', before.length >= 2 && before.every((t, i) => t !== after[i] && /[:\u00a0]/.test(t)) && /hard|easy|night/.test(stored), before.join(' / ') + ' -> ' + after.join(' / '));
+      rep.line(g + 'settings: each control says its value, changes it on a press, and the choice is stored', before.length >= 2 && before.every((t, i) => t !== after[i] && /[:\u00a0]/.test(t)) && /hard|easy|night|dusk/.test(stored), before.join(' / ') + ' -> ' + after.join(' / '));
       await context.close();
     }
     // ---- C12: names and structure, from the accessibility tree ----
@@ -274,18 +306,19 @@ function collectContrast() {
       const snap = await page.locator('.card').ariaSnapshot(); await context.close();
       rep.line(g + 'C12 title card: back link, sound, a named radio group, a list of steps each with "Étape n sur 3"', /link "Retour à tous les jeux"/.test(snap) && /button "Son activé"/.test(snap) && /radiogroup "Langue"/.test(snap) && (snap.match(/img "Étape \d sur 3"/g) || []).length === 3 && /- list:/.test(snap), (snap.match(/img "Étape \d sur 3"/g) || []).length + ' steps named');
     }
-    // ---- the end card says which event took the last life, and shows the three figures ----
+    // ---- the end card says what ended the run, and shows the three figures ----
     {
-      const res = [];
-      for (const lang of lib.LANGS) for (const kind of ['tap', 'left']) {
+      const res = []; const kinds = Object.keys(G.ends);
+      for (const lang of lib.LANGS) for (const kind of kinds) {
         const { page, context } = await lib.open(browser, url, { width: 390, height: 844, lang, before: expose, settle: 250 });
         await start(page); await page.evaluate((k) => { window.__craft.state.score = 1280; window.__craft.state.level = 3; window.__craft.gameOver(k); }, kind); await page.waitForTimeout(200);
-        res.push(await page.evaluate((k) => { const t = window.MathArcadeStrings; const lang = document.documentElement.lang; const what = document.getElementById('end-what') || document.querySelector('.what');
-          return { ok: !t['lw.end.' + k] || what.textContent === t['lw.end.' + k][lang], what: what.textContent, score: document.querySelector('.chips .val').textContent, tag: document.querySelectorAll('[data-best-tag]:not([hidden])').length, metrics: document.querySelectorAll('.insight, .bar').length, log: (document.querySelector('[data-card="end"] a.link') || {}).href || '' }; }, kind));
+        res.push(await page.evaluate((key) => { const t = window.MathArcadeStrings; const lang = document.documentElement.lang; const what = document.getElementById('end-what') || document.querySelector('.what'); const want = document.createElement('p'); want.innerHTML = t[key][lang];
+          return { ok: what.textContent === want.textContent, what: what.textContent, score: document.querySelector('.chips .val').textContent, tag: document.querySelectorAll('[data-best-tag]:not([hidden])').length, metrics: document.querySelectorAll('.insight, .bar').length, log: (document.querySelector('[data-card="end"] a.link') || {}).href || '' }; }, G.ends[kind]));
         await context.close();
       }
-      const nums = ['1\u00a0280', '1\u00a0280', '1,280', '1,280', '1280', '1280'];
-      rep.line(g + 'end card: the sentence for a tap on another letter and the one for a letter that left, three languages', res.every((r) => r.ok) && new Set(res.map((r) => r.what)).size === 6, new Set(res.map((r) => r.what)).size + ' sentences of 6');
+      const nums = []; for (const n of ['1\u00a0280', '1,280', '1280']) for (let i = 0; i < kinds.length; i += 1) nums.push(n);
+      const want = 3 * kinds.length;
+      rep.line(g + 'end card: one sentence for each way a run ends (' + kinds.length + '), in three languages', res.every((r) => r.ok) && new Set(res.map((r) => r.what)).size === want, new Set(res.map((r) => r.what)).size + ' sentences of ' + want);
       rep.line(g + 'end card: score written as each language writes it, no tag on a first run, no metrics block, a link to the log', res.every((r, i) => r.score === nums[i] && r.tag === 0 && r.metrics === 0 && /report\.html/.test(r.log)), res.map((r) => r.score).join(' '));
     }
   }

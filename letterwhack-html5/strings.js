@@ -1,4 +1,4 @@
-// Tape-lettre's own strings, added to the shared table (strings.js). French is the source.
+// Tape-lettre: the game's own strings, added to the shared table (strings.js). French is the source.
 // Copied from the copy deck by a script: \u00a0 is a no-break space, \u202f a narrow one.
 Object.assign(window.MathArcadeStrings = window.MathArcadeStrings || {}, {
   'lw.line': { fr: 'Tape seulement sur la lettre demandée.', en: 'Tap only the letter you are asked for.', es: 'Toca solo la letra que te piden.' },
@@ -14,13 +14,9 @@ Object.assign(window.MathArcadeStrings = window.MathArcadeStrings || {}, {
   'lw.find': { fr: 'Trouve cette lettre', en: 'Find this letter', es: 'Encuentra esta letra' },
   'lw.hear': { fr: 'Écouter la lettre', en: 'Hear the letter', es: 'Escuchar la letra' },
   'lw.lives': { fr: 'Vies restantes\u00a0: {n}', en: 'Lives left: {n}', es: 'Vidas que quedan: {n}' },
-  'lw.set.diff': { fr: 'Difficulté\u00a0: {v}', en: 'Difficulty: {v}', es: 'Dificultad: {v}' },
   'lw.set.speed': { fr: 'Vitesse\u00a0: {v}', en: 'Speed: {v}', es: 'Velocidad: {v}' },
   'lw.set.age': { fr: 'Âge de l’enfant\u00a0: {v}', en: 'Child’s age: {v}', es: 'Edad del niño: {v}' },
   'lw.set.theme': { fr: 'Chapiteau\u00a0: {v}', en: 'Big top: {v}', es: 'Carpa: {v}' },
-  'lw.diff.easy': { fr: 'facile', en: 'easy', es: 'fácil' },
-  'lw.diff.normal': { fr: 'normale', en: 'normal', es: 'normal' },
-  'lw.diff.hard': { fr: 'difficile', en: 'hard', es: 'difícil' },
   'lw.age.n': { fr: '{n}\u00a0ans', en: '{n}', es: '{n}\u00a0años' },
   'lw.age.none': { fr: 'non indiqué', en: 'not given', es: 'sin indicar' },
   'lw.theme.day': { fr: 'de jour', en: 'by day', es: 'de día' },

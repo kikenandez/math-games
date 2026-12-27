@@ -1389,8 +1389,9 @@
 
   function translateElement(el) {
     if (!el || el.nodeType !== 1 || el.closest('.lang-switcher')) return;
-    // Keyed elements (data-k, data-k-attr) belong to i18n.js: never read or written here.
-    if (el.hasAttribute('data-k') || el.hasAttribute('data-k-attr')) return;
+    // Keyed elements (data-k, data-k-attr) belong to i18n.js: never read or written here. Neither is a
+    // whole part of the page marked data-keyed (the card of a game on the design system).
+    if (el.hasAttribute('data-k') || el.hasAttribute('data-k-attr') || el.hasAttribute('data-keyed')) return;
     const key = el.getAttribute('data-i18n');
     if (key) {
       const translated = tr(key);
@@ -1425,8 +1426,11 @@
     });
   }
 
+  // A page on the design system has its own chooser, in its own HTML, and its own plain links.
+  const systemPage = () => document.documentElement.hasAttribute('data-system');
+
   function addSwitcher() {
-    if (document.querySelector('.lang-switcher')) return;
+    if (systemPage() || document.querySelector('.lang-switcher')) return;
     const style = document.createElement('style');
     style.textContent = '.lang-switcher{position:fixed;right:14px;bottom:14px;z-index:9999;display:flex;gap:4px;padding:5px;background:rgba(5,6,20,.78);border:2px solid rgba(255,244,220,.75);border-radius:999px;box-shadow:0 4px 0 rgba(0,0,0,.45);font-family:Fredoka,Arial,sans-serif}.lang-switcher button{border:0;border-radius:999px;padding:6px 9px;background:transparent;color:#fff4dc;font-weight:800;font-size:12px;letter-spacing:.04em;cursor:pointer}.lang-switcher button.active{background:#ffd24d;color:#0a0e1e}.lang-switcher button:focus-visible{outline:2px solid #7ad1ff;outline-offset:2px}';
     document.head.appendChild(style);
@@ -1475,7 +1479,7 @@
     translating = true;
     document.title = tr(document.title);
     translateElement(document.body);
-    updateLinks();
+    if (!systemPage()) updateLinks();
     translating = false;
   }
 

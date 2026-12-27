@@ -83,3 +83,22 @@ What a migrated page carries, beside the selectors above:
 | `[data-sound]`, `[role=radiogroup]` | the sound button and the language chooser, inside the card's `.chrome` row |
 
 `perf.js` now ends with the reference game's lines: its gold button painted and reachable within 2.5 s on the slow phone profile, the card's layout shift, and a press that starts the run.
+
+`gamecard.js` keeps, per game, what differs from one game to the next (table `GAME` at its top): the ways a run
+ends with the key of the sentence the end card shows for each, something that moves while a run goes (it must
+stand still behind a card and go on after it), and the first HUD label in Spanish. A page that changes
+language in place (`data-lang-live` on `<html>`) is checked for that on its pause card. A page that reloads to
+change language is checked for the opposite: the chooser shows on the title card and not on the pause or
+settings card, where a reload would lose the run.
+
+## The play screen of a dense game (T13)
+
+`node test/craft/playscreen.js [game-folder ...]` (default: Les tours) starts a run as a player does and
+measures the HUD (everything marked `[data-play]`) between two waves and during one, at 360, 390, 600, 768,
+1024 and 1440 px in three languages: parts that overlap, parts outside the screen, text under 14 px, labels
+(Andika bold 14 px, sentence case, no tracking, Papier), badge numbers (22 px), pressable parts under 48 px
+high, and the canvas box (it must still fill the screen: the playfield is not moved or resized). For a game
+listed in its `FIELD` table it also adds one line to the served `game.js` that returns where a player can put
+a piece and where the field's switches are, and counts those whose centre is under a HUD part. The count per
+width may not be higher than it was on `main` before the game was rebuilt (the `today` numbers in the table,
+measured with the same line).

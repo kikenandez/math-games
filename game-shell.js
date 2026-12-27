@@ -199,9 +199,18 @@
     o.classList.remove('hidden');
     setPlayReachable(false);
     const card = o.querySelector('.card');
-    if (card) card.scrollTop = 0;
+    if (card) { card.scrollTop = 0; card.setAttribute('data-state', name); }
+    markScroll();
     const primary = target.querySelector('[data-primary]');
     if (primary && !(options && options.focus === false)) primary.focus({ preventScroll: true });
+  }
+
+  // A card longer than its screen scrolls behind its gold button: the style sheet then draws a line above it.
+  function markScroll() {
+    const o = overlay();
+    const card = o && o.querySelector('.card');
+    if (!card) return;
+    card.toggleAttribute('data-scrolls', card.scrollHeight > card.clientHeight + 1);
   }
 
   function hideCard() {
@@ -215,7 +224,10 @@
   function initSystemPage() {
     renderChrome();
     setPlayReachable(!currentCard());
-    document.addEventListener('mathArcadeLang', renderChrome);
+    document.addEventListener('mathArcadeLang', () => { renderChrome(); markScroll(); });
+    markScroll();
+    window.addEventListener('resize', markScroll);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(markScroll);
     document.addEventListener('mathArcadeSound', renderSound);
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;

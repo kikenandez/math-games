@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-arcade-static-v12';
+const CACHE_NAME = 'math-arcade-static-v13';
 
 const STATIC_ASSETS = [
   './',
@@ -54,6 +54,7 @@ const STATIC_ASSETS = [
   './mathsnake-html5/game.js',
   './mathtd-html5/index.html',
   './mathtd-html5/game.js',
+  './mathtd-html5/strings.js',
   './mathwhackamole-html5/index.html',
   './mathwhackamole-html5/game.js',
   './missilecommand-html5/index.html',
