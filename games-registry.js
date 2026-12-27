@@ -57,7 +57,7 @@
     },
     {
       id: 'missilecommand',
-      title: 'Missile Command',
+      title: 'Meteor Watch',
       url: 'missilecommand-html5/index.html',
       bestKey: 'missilecommand_best',
       lastPlayedKey: 'mathArcade.lastPlayed.missilecommand',

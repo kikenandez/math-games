@@ -18,7 +18,7 @@ If you enjoy these games, please consider [supporting on Patreon ❤](https://ww
 | Balance Scale (La balance) | Logic puzzles — deduce hidden shape values |
 | Frog Hop (La grenouille) | Hop through traffic, ride logs, and choose rule-matching numbers |
 | Pyramid Hop (La pyramide) | Iso-pyramid hop with direction-based +1 / −1 math |
-| Missile Command | Defend 6 cities — chain blasts for combo score |
+| Meteor Watch (Les météores) | Defend 6 cities — chain blasts for combo score |
 | Math Asteroids | Shoot only the rocks matching the target answer |
 | Math Snake | Eat only apples that match the active rule |
 | Math Whack-a-Mole | Whack only the numbers that satisfy the rule |
