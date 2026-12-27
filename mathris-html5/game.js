@@ -1,9 +1,13 @@
 // =====================================================================
-// MATHRIS — HTML5 cartoon redesign
+// L'USINE (Box Factory; the folder and the storage keys keep the first name, Mathris)
 // Faithful gameplay rules adapted from kikenandez/retroGames mathris.py
 // =====================================================================
 
 (() => {
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
+
   // ---------- Canvas ----------
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
@@ -52,22 +56,9 @@
   const FALL_BASE = 50; // px/sec at speed_mul = 1 (~9s to cross the play area)
 
   // ---------- Rules ----------
-  const RULES = [
-    { id: 'odd', label: 'DESTROY IF ODD' },
-    { id: 'even', label: 'DESTROY IF EVEN' },
-    { id: 'multiple_3', label: 'DESTROY IF MULTIPLE OF 3' },
-    { id: 'multiple_4', label: 'DESTROY IF MULTIPLE OF 4' },
-    { id: 'multiple_5', label: 'DESTROY IF MULTIPLE OF 5' },
-    { id: 'prime', label: 'DESTROY IF PRIME' },
-    { id: 'zero', label: 'DESTROY IF RESULT = 0' },
-    { id: 'gt_10', label: 'DESTROY IF RESULT > 10' },
-    { id: 'gt_20', label: 'DESTROY IF RESULT > 20' },
-    { id: 'lt_5', label: 'DESTROY IF RESULT < 5' },
-    { id: 'contains_minus', label: 'DESTROY IF CONTAINS −' },
-    { id: 'operands_eq_2', label: 'DESTROY IF EXACTLY 2 OPERANDS' },
-    { id: 'operands_eq_3', label: 'DESTROY IF EXACTLY 3 OPERANDS' },
-    { id: 'operands_gte_4', label: 'DESTROY IF ≥4 OPERANDS' },
-  ];
+  // What the rule bar says for each rule is in strings.js, under mr.rule.<id>.
+  const RULES = ['odd', 'even', 'multiple_3', 'multiple_4', 'multiple_5', 'prime', 'zero', 'gt_10', 'gt_20', 'lt_5',
+    'contains_minus', 'operands_eq_2', 'operands_eq_3', 'operands_gte_4'].map((id) => ({ id }));
 
   function isPrime(n) {
     if (n < 2) return false;
@@ -112,7 +103,8 @@
 
   // ---------- State ----------
   const state = {
-    phase: 'title', // title | playing | paused | game_over
+    phase: 'title', // title | playing | game_over
+    paused: false,  // a card (pause or settings) is over a run being played
     score: STARTING_SCORE,
     best: parseInt(localStorage.getItem('mathris_best') || '0', 10) || 0,
     boxes: [],
@@ -372,7 +364,8 @@
     if (dt > 0.1) dt = 0.1;
     if (dt < 0) dt = 0;
     try {
-      if (state.phase === 'playing') update(dt);
+      if (state.paused) { /* a card is up: the run waits behind it */ }
+      else if (state.phase === 'playing') update(dt);
       else updateIdle(dt);
       draw();
     } catch (err) { console.error('Mathris loop error:', err); }
@@ -436,7 +429,7 @@
             state.landingPenalties++;
             updateHUD();
             showFloater(b.x + b.w / 2, b.y, `−${LANDING_COST}`, '#ff5c6c');
-            if (state.score <= 0) { gameOver(); return; }
+            if (state.score <= 0) { gameOver('zero'); return; }
           }
         }
       } else if (b.resting && !b.armed) {
@@ -456,7 +449,7 @@
     // Stack overflow check
     for (const b of state.boxes) {
       if (b.resting && b.y < playB.top + 20) {
-        gameOver();
+        gameOver('full');
         return;
       }
     }
@@ -544,16 +537,18 @@
   function updateRuleBanner() {
     const el = document.getElementById('rule-banner');
     if (!el) return;
-    const text = document.getElementById('rule-text');
-    text.textContent = state.activeRule?.label || '—';
-    if (state.ruleFreeze > 0) {
-      el.classList.add('frozen');
-      el.classList.remove('warning');
-    } else if (state.ruleTimer <= RULE_WARNING_S) {
-      el.classList.add('warning');
-      el.classList.remove('frozen');
-    } else {
-      el.classList.remove('warning', 'frozen');
+    const text = state.activeRule ? tx('mr.rule.' + state.activeRule.id) : '';
+    const node = document.getElementById('rule-text');
+    if (node.textContent !== text) node.textContent = text;
+    const frozen = state.ruleFreeze > 0;
+    // the last seconds of a rule: the label says that it is about to change
+    const soon = !frozen && state.phase === 'playing' && state.ruleTimer <= RULE_WARNING_S;
+    el.classList.toggle('frozen', frozen);
+    el.classList.toggle('warning', soon);
+    const label = document.getElementById('rule-label');
+    if (label.hidden !== soon) {
+      label.hidden = soon;
+      document.getElementById('rule-soon').hidden = !soon;
     }
   }
 
@@ -571,7 +566,7 @@
     updateAnswerDisplay();
     showFloater(b.x + b.w / 2, b.y, `BOOM −${Math.round(cost)}`, '#ff5c6c');
     updateHUD();
-    if (state.score <= 0) gameOver();
+    if (state.score <= 0) gameOver('zero');
   }
 
   // ---------- Mothership ----------
@@ -633,7 +628,7 @@
 
   // ---------- Click handling ----------
   canvas.addEventListener('mousedown', (e) => {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
@@ -678,7 +673,7 @@
       });
       state.shake = Math.min(0.5, state.shake + 0.25);
       updateHUD();
-      if (state.score <= 0) gameOver();
+      if (state.score <= 0) gameOver('zero');
     }
   }
 
@@ -693,7 +688,7 @@
 
   // ---------- Type-answer submit ----------
   function submitAnswer() {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     if (!state.pendingQ) {
       if (state.inputBuffer === '') return;
       // No active question — wrong
@@ -746,7 +741,7 @@
         wrongAnswer();
       }
     }
-    if (state.score <= 0) gameOver();
+    if (state.score <= 0) gameOver('zero');
   }
 
   function wrongAnswer() {
@@ -790,10 +785,14 @@
   }
 
   // ---------- HUD ----------
+  function timesText(value, digits) {
+    const n = Number(value).toFixed(digits);
+    return (i18n.lang === 'en' ? n : n.replace('.', ',')) + '\u00a0×';
+  }
   function updateHUD() {
-    document.getElementById('score').textContent = Math.round(state.score);
-    document.getElementById('speed').textContent = state.speedMul.toFixed(2) + '×';
-    document.getElementById('deton').textContent = state.detonationCount;
+    document.getElementById('score').textContent = i18n.num(Math.round(state.score));
+    document.getElementById('speed').textContent = timesText(state.speedMul, 2);
+    document.getElementById('deton').textContent = i18n.num(state.detonationCount);
   }
   function updateAnswerDisplay() {
     const el = document.getElementById('ans-val');
@@ -807,29 +806,34 @@
 
   // ---------- Input ----------
   function pressDigit(d) {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     if (state.inputBuffer.length >= 6) return;
     state.inputBuffer += d;
     updateAnswerDisplay();
   }
   function pressMinus() {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     if (state.inputBuffer === '') state.inputBuffer = '-';
     else if (state.inputBuffer.startsWith('-')) state.inputBuffer = state.inputBuffer.slice(1);
     else state.inputBuffer = '-' + state.inputBuffer;
     updateAnswerDisplay();
   }
   function pressBackspace() {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     state.inputBuffer = state.inputBuffer.slice(0, -1);
     updateAnswerDisplay();
   }
 
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link, a button or a slider belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'game_over') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
+      return;
     }
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
+    if ((e.key === 'p' || e.key === 'P') && !(control && control.tagName === 'INPUT')) { e.preventDefault(); togglePause(); return; }
+    if (state.paused) return;
     if (e.key === 'Enter') { e.preventDefault(); submitAnswer(); return; }
     if (e.key === 'Backspace') { e.preventDefault(); pressBackspace(); return; }
     if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pressDigit(e.key); return; }
@@ -839,6 +843,7 @@
   // ---------- Phases ----------
   function startGame() {
     state.phase = 'playing';
+    state.paused = false;
     state.score = STARTING_SCORE;
     state.boxes = [];
     state.particles = [];
@@ -862,48 +867,51 @@
     state.inputBuffer = '';
     state.shake = 0;
     state.defuser = { x: 0, y: 0, t: 0, mode: 'idle' };
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
     updateHUD();
     updateAnswerDisplay();
     updateRuleBanner();
   }
-  function togglePause() {
-    if (state.phase === 'playing') {
-      state.phase = 'paused';
-      document.body.classList.add('paused');
-    } else if (state.phase === 'paused') {
-      state.phase = 'playing';
-      document.body.classList.remove('paused');
-    }
+
+  // A pause is a card over the playfield: "Pause", or the settings. The run waits behind it.
+  function pause(card) {
+    if (state.phase !== 'playing') return;
+    state.paused = true;
+    shell.showCard(card || 'pause');
   }
-  function gameOver() {
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
+  function togglePause() {
+    if (state.paused) resume(); else pause();
+  }
+
+  // The two ways a run ends: the score falls to 0, or the stacked boxes reach the top.
+  const ENDS = { zero: 'mr.end.zero', full: 'mr.end.full' };
+  function gameOver(why) {
+    if (state.phase === 'game_over') return;
     state.phase = 'game_over';
+    state.paused = false;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('mathris_best', String(state.best));
     }
-    showGameOverCard();
+    updateRuleBanner();
+    const what = document.getElementById('end-what');
+    const key = ENDS[why] || ENDS.zero;
+    what.setAttribute('data-k', key);
+    what.textContent = tx(key);
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(Math.round(state.score));
+    document.getElementById('end-best').textContent = i18n.num(Math.round(state.best));
+    document.getElementById('end-boxes').textContent = i18n.num(state.correctClicks);
+    shell.showCard('end');
   }
-  function showGameOverCard() {
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <h1><span class="acc">GAME</span> OVER</h1>
-      <div class="sub">the conveyor won this round</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">Score</div><div class="stat-val">${state.score}</div></div>
-        <div class="stat-chip"><div class="stat-label">Cleared</div><div class="stat-val">${state.correctClicks}</div></div>
-        <div class="stat-chip"><div class="stat-label">Defused</div><div class="stat-val">${state.defuses}</div></div>
-        <div class="stat-chip hi"><div class="stat-label">Best</div><div class="stat-val">${state.best}</div></div>
-      </div>
-      <button class="big-btn" id="restart-btn">PLAY AGAIN</button>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
-  }
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
   document.getElementById('start-btn').addEventListener('click', startGame);
 
   // =====================================================================
@@ -1369,59 +1377,47 @@
   // =====================================================================
   // TWEAKS
   // =====================================================================
-  function setupTweaks() {
-    const themeRow = document.getElementById('theme-row');
-    if (themeRow) themeRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.theme);
-      opt.addEventListener('click', () => {
-        TWEAKS.theme = opt.dataset.value;
-        themeRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o === opt));
-        persistTweaks();
-      });
+  const THEMES = ['slate', 'rust', 'void'];
+  const SLIDERS = [['fall-speed', 'fallSpeed', 'mr.set.fall'], ['spawn-rate', 'spawnRate', 'mr.set.spawn'], ['rule-speed', 'ruleSpeed', 'mr.set.rule'], ['moth-freq', 'mothFreq', 'mr.set.drone']];
+  function renderSettings() {
+    document.querySelector('#set-theme .face').textContent = tx('mr.set.theme', { v: tx('mr.theme.' + TWEAKS.theme) });
+    for (const [id, key, label] of SLIDERS) document.getElementById(id + '-label').textContent = tx(label, { v: timesText(TWEAKS[key], 1) });
+  }
+  function setupSettings() {
+    if (!THEMES.includes(TWEAKS.theme)) TWEAKS.theme = 'slate';
+    document.getElementById('set-theme').addEventListener('click', () => {
+      TWEAKS.theme = THEMES[(THEMES.indexOf(TWEAKS.theme) + 1) % THEMES.length];
+      renderSettings(); persistTweaks(); try { draw(); } catch (e) {}
     });
-    const slider = (id, key, valId, fmt) => {
+    for (const [id, key] of SLIDERS) {
       const el = document.getElementById(id);
-      const val = document.getElementById(valId);
       el.value = TWEAKS[key];
-      val.textContent = fmt(TWEAKS[key]);
-      el.addEventListener('input', () => {
-        TWEAKS[key] = parseFloat(el.value);
-        val.textContent = fmt(TWEAKS[key]);
-        persistTweaks();
-      });
-    };
-    slider('fall-speed', 'fallSpeed', 'fall-val', v => `${v.toFixed(1)}×`);
-    slider('spawn-rate', 'spawnRate', 'spawn-val', v => `${v.toFixed(1)}×`);
-    slider('rule-speed', 'ruleSpeed', 'rule-val', v => `${v.toFixed(1)}×`);
-    slider('moth-freq', 'mothFreq', 'moth-val', v => `${v.toFixed(1)}×`);
-    const hardCheck = document.getElementById('hard-check');
-    hardCheck.checked = !!TWEAKS.hardMode;
-    hardCheck.addEventListener('change', () => { TWEAKS.hardMode = hardCheck.checked; persistTweaks(); });
-
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
-      try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {}
+      el.addEventListener('input', () => { TWEAKS[key] = parseFloat(el.value); renderSettings(); persistTweaks(); });
+    }
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
-    document.getElementById('gear-btn').addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {} }
-      else showTweaks();
-    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
-    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch(e) {}
+    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
   }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
-  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch(e) {}
+  setupSettings();
+  document.title = tx('name.mathris');
+  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   // ---------- Kick off ----------
   updateHUD();

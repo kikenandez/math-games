@@ -85,7 +85,7 @@ window.MathArcadeStrings = {
   'sent.numberfall': { fr: 'Le camion lance des caisses avec un calcul. Tape le résultat avant qu’elles touchent le sol.', en: 'A truck tosses crates, each marked with a sum. Type the answer before they land.', es: 'El camión lanza cajas con una operación. Escribe el resultado antes de que toquen el suelo.' },
   'name.mathinvaders': { fr: 'Les soucoupes', en: 'Math Invaders', es: 'Los platillos' },
   'sent.mathinvaders': { fr: 'Des soucoupes descendent avec un calcul. Tape un résultat\u00a0: toutes les soucoupes qui donnent ce résultat disparaissent.', en: 'Saucers come down, each with a sum. Type an answer and every saucer with that answer is gone.', es: 'Bajan platillos con una operación. Escribe un resultado y desaparecen todos los platillos que dan ese resultado.' },
-  'name.mathris': { fr: 'Mathris', en: 'Mathris', es: 'Mathris' },
+  'name.mathris': { fr: 'L’usine', en: 'Box Factory', es: 'La fábrica' },
   'sent.mathris': { fr: 'Des boîtes tombent dans l’usine. Clique sur celles que la règle désigne.', en: 'Boxes drop into the factory. Click the ones the rule asks for.', es: 'Caen cajas en la fábrica. Haz clic en las que pide la regla.' },
   'name.balancescale': { fr: 'Balance Scale', en: 'Balance Scale', es: 'Balance Scale' },
   'sent.balancescale': { fr: 'Chaque balance est un indice. Trouve combien pèse chaque fruit.', en: 'Each scale is a clue. Work out what each fruit weighs.', es: 'Cada balanza es una pista. Averigua cuánto pesa cada fruta.' },

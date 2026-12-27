@@ -20,7 +20,7 @@
     },
     {
       id: 'mathris',
-      title: 'Mathris',
+      title: 'Box Factory',
       url: 'mathris-html5/index.html',
       bestKey: 'mathris_best',
       lastPlayedKey: 'mathArcade.lastPlayed.mathris',
