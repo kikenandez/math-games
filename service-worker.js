@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-arcade-static-v15';
+const CACHE_NAME = 'math-arcade-static-v16';
 
 const STATIC_ASSETS = [
   './',
@@ -66,7 +66,8 @@ const STATIC_ASSETS = [
   './paratroopers-html5/index.html',
   './paratroopers-html5/game.js',
   './recallcrates-html5/index.html',
-  './recallcrates-html5/game.js'
+  './recallcrates-html5/game.js',
+  './recallcrates-html5/strings.js'
 ];
 
 self.addEventListener('install', (event) => {

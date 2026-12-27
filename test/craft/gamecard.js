@@ -15,11 +15,14 @@ const STATES = ['title', 'end', 'pause', 'settings'];
 // goes and must stand still behind a card (begin: what a player does first, when the clock needs it).
 // hud: the first HUD label, in Spanish. log: the game's runs are kept on the practice log, so its end card
 // links to it (a game without a history must not). setting, stored: a word of the game's own stored settings and
-// what they must hold after one press on each control, for a game without a difficulty.
+// what they must hold after one press on each control, for a game without a difficulty. pauseKey: the key that
+// opens the pause where P is a letter to type. running: the name of the phase a run starts in, when it is not
+// "playing".
 const GAME = {
   'letterwhack-html5': { ends: { tap: 'lw.end.tap', left: 'lw.end.left' }, clock: (s) => s.timeLeft, hud: 'Puntos', log: true },
   'mathtd-html5': { ends: { 'base destroyed!': 'td.end' }, begin: async (page) => { await page.keyboard.press('Space'); await page.waitForTimeout(1300); },
     clock: (s) => s.waveSpawnTimer + s.enemies.reduce((sum, e) => sum + e.progress, 0), hud: 'Vidas' },
+  'recallcrates-html5': { ends: { order: 'rc.end.order', wrong: 'rc.end.letters', drop: 'rc.end.drop' }, clock: (s) => s.watchTimer + s.nextTimer + (s.crate ? s.crate.y : 0), hud: 'Puntos', log: true, pauseKey: 'Escape', running: 'watch' },
   'numberfall-html5': { ends: { landed: 'nf.end' }, clock: (s) => s.spawnTimer + s.boxes.reduce((sum, b) => sum + b.age, 0), hud: 'Puntos', setting: 'truckColor', stored: /"palette":"noon".*"truckColor":"teal".*"allowNegatives":true/ },
   'mathfrogger-html5': { ends: { "TIME'S UP!": 'fg.end.time', 'squashed!': 'fg.end.car', 'SPLASH!': 'fg.end.water', 'swept off!': 'fg.end.swept' }, clock: (s) => s.countdown, hud: 'Puntos' },
 };
@@ -40,7 +43,7 @@ async function go(page, state) {
   await start(page);
   if (state === 'play') return;
   if (state === 'end') { await page.evaluate((kind) => { window.__craft.state.score = 11111; window.__craft.state.level = 4; window.__craft.gameOver(kind); }, Object.keys(cfg(current).ends).pop()); }
-  else { await page.keyboard.press('p'); if (state === 'settings') { await page.waitForTimeout(80); await page.click('[data-card="pause"] .btn.plain'); } }
+  else { await page.keyboard.press(cfg(current).pauseKey || 'p'); if (state === 'settings') { await page.waitForTimeout(80); await page.click('[data-card="pause"] .btn.plain'); } }
   await page.waitForTimeout(300);
 }
 
@@ -269,7 +272,7 @@ function collectContrast() {
       await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
       const p1 = await page.evaluate(() => window.__craft.state.phase + ' ' + !document.querySelector('.overlay:not(.hidden)'));
       if (G.begin) await G.begin(page);
-      await page.keyboard.press('p'); await page.waitForTimeout(150); const p2 = await page.evaluate(() => window.MathArcadeShell.currentCard() + ' ' + window.__craft.state.paused);
+      await page.keyboard.press(G.pauseKey || 'p'); await page.waitForTimeout(150); const p2 = await page.evaluate(() => window.MathArcadeShell.currentCard() + ' ' + window.__craft.state.paused);
       const clock = '(' + G.clock.toString() + ')(window.__craft.state)';
       const t0 = await page.evaluate(clock); await page.waitForTimeout(700); const t1 = await page.evaluate(clock);
       let live = null; let offered = null;
@@ -283,14 +286,14 @@ function collectContrast() {
         const shown = () => { const el = document.querySelector('.card [role=radiogroup]'); return !!el && el.getClientRects().length > 0; };
         offered = { pause: await page.evaluate(shown) };
         await page.click('[data-card="pause"] .btn.plain'); await page.waitForTimeout(120); offered.settings = await page.evaluate(shown);
-        await page.keyboard.press('Escape'); await page.waitForTimeout(120); await page.keyboard.press('p'); await page.waitForTimeout(150);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(120); await page.keyboard.press(G.pauseKey || 'p'); await page.waitForTimeout(150);
       }
       await page.keyboard.press('Escape'); await page.waitForTimeout(150); const p3 = await page.evaluate(() => String(window.MathArcadeShell.currentCard()) + ' ' + window.__craft.state.paused);
       const t2 = await page.evaluate(clock); await page.waitForTimeout(400); const t3 = await page.evaluate(clock);
       await page.click('#gear-btn'); await page.waitForTimeout(150); const p4 = await page.evaluate(() => window.MathArcadeShell.currentCard() + ' ' + window.__craft.state.paused);
       await page.keyboard.press('Escape'); await page.waitForTimeout(150); const p5 = await page.evaluate(() => String(window.MathArcadeShell.currentCard()) + ' ' + window.__craft.state.paused);
-      rep.line(g + 'C3 Enter starts the run; P pauses it; the run stands still, and goes on after Escape; the settings button pauses too and Escape resumes', p1 === 'playing true' && p2 === 'pause true' && Math.abs(t0 - t1) < 0.001 && Math.abs(t3 - t2) > 0.001 && p3 === 'null false' && p4 === 'settings true' && p5 === 'null false', [p1, p2, 'paused ' + (t0 - t1).toFixed(3), 'resumed ' + Math.abs(t3 - t2).toFixed(3), p3, p4, p5].join(' | '));
-      if (liveLang) rep.line(g + 'language changed on the pause card: same run, no reload, card and HUD in the new language', live.paused && live.phase === 'playing' && live.heading.toUpperCase() === 'PAUSA' && live.btn === 'Seguir' && live.hud === G.hud, JSON.stringify(live));
+      rep.line(g + 'C3 Enter starts the run; P pauses it; the run stands still, and goes on after Escape; the settings button pauses too and Escape resumes', p1 === (G.running || 'playing') + ' true' && p2 === 'pause true' && Math.abs(t0 - t1) < 0.001 && Math.abs(t3 - t2) > 0.001 && p3 === 'null false' && p4 === 'settings true' && p5 === 'null false', [p1, p2, 'paused ' + (t0 - t1).toFixed(3), 'resumed ' + Math.abs(t3 - t2).toFixed(3), p3, p4, p5].join(' | '));
+      if (liveLang) rep.line(g + 'language changed on the pause card: same run, no reload, card and HUD in the new language', live.paused && live.phase === (G.running || 'playing') && live.heading.toUpperCase() === 'PAUSA' && live.btn === 'Seguir' && live.hud === G.hud, JSON.stringify(live));
       else {
         const { page: q, context: c2 } = await lib.open(browser, url, { width: 1280, height: 800, lang: 'es', before: expose, settle: 250 });
         const title = await q.evaluate(() => { const el = document.querySelector('.card [role=radiogroup]'); return { shown: !!el && el.getClientRects().length > 0, hud: document.querySelector('#hud .label').textContent, heading: document.querySelector('[data-card-heading]').textContent }; });

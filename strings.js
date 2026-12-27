@@ -109,7 +109,7 @@ window.MathArcadeStrings = {
   'sent.paratroopers': { fr: 'Des lettres descendent en parachute. Vise celles qu’on te demande, p ou q, b ou d, et laisse passer les autres.', en: 'Letters float down on parachutes. Aim at the ones you are asked for, p or q, b or d, and let the others land.', es: 'Bajan letras en paracaídas. Apunta a las que te piden, p o q, b o d, y deja pasar las demás.' },
   'name.letterwhack': { fr: 'Tape-lettre', en: 'Letter Tap', es: 'Toca la letra' },
   'sent.letterwhack': { fr: 'Des lettres sortent des trous. Tape seulement sur celle qu’on te demande\u00a0: b, d, p ou q.', en: 'Letters pop out of the holes. Tap only the one you are asked for: b, d, p or q.', es: 'Salen letras de los agujeros. Toca solo la que te piden: b, d, p o q.' },
-  'name.recallcrates': { fr: 'Recall Crates', en: 'Recall Crates', es: 'Recall Crates' },
+  'name.recallcrates': { fr: 'La caisse', en: 'Recall Crates', es: 'La caja' },
   'sent.recallcrates': { fr: 'La caisse s’ouvre un instant sur quelques lettres. Tape-les au clavier, dans le même ordre.', en: 'The crate opens on a few letters, then shuts. Type them back in the same order.', es: 'La caja se abre un momento y enseña unas letras. Escríbelas en el mismo orden.' },
   'name.beebuzzsays': { fr: 'Bee Buzz Says', en: 'Bee Buzz Says', es: 'Bee Buzz Says' },
   'sent.beebuzzsays': { fr: 'L’abeille se pose sur des lettres, une par une. Refais le même chemin.', en: 'The bee lands on letters, one at a time. Tap the same letters in the same order.', es: 'La abeja se posa en unas letras, una por una. Repite el mismo camino.' },

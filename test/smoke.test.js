@@ -522,10 +522,25 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
     assert.ok(read('index.html').includes('>Les tours<'), 'the hub\'s HTML carries the French name');
     assert.ok(!new RegExp('name\\.mathtd[^\\n]*' + lang + ": 'Math Tower Defense'").test(read('strings.js')), 'the ' + lang + ' name is ' + name);
   }
-  // the log page names the game through the older dictionary
+  // La caisse: Recall Crates (Rappelle-caisses, Recuerda cajas on its own title card) until its card was rebuilt.
+  const crate = games.find((entry) => entry.id === 'recallcrates');
+  assert.deepEqual({ ...table['name.recallcrates'] }, { fr: 'La caisse', en: 'Recall Crates', es: 'La caja' });
+  assert.equal(crate.title, table['name.recallcrates'].en, 'the registry carries the English name');
+  assert.deepEqual([crate.url, crate.bestKey, crate.historyKey, crate.lastPlayedKey],
+    ['recallcrates-html5/index.html', 'recallcrates_best', 'dyslexiaScreening.recallcrates', 'mathArcade.lastPlayed.recallcrates'], 'folder and storage keys are unchanged');
+  for (const file of ['index.html', 'strings.js', 'i18n-legacy.js', 'recallcrates-html5/index.html', 'recallcrates-html5/strings.js', 'recallcrates-html5/game.js']) {
+    assert.ok(!/RAPPELLE|Rappelle-caisses|RECUERDA|Recuerda cajas/.test(read(file)), file + ' no longer shows the first French or Spanish name');
+  }
+  assert.match(read('recallcrates-html5/index.html'), /<title>La caisse<\/title>/);
+  assert.match(read('recallcrates-html5/index.html'), /data-heading="name\.recallcrates"/);
+  assert.match(read('recallcrates-html5/game.js'), /document\.title = tx\('name\.recallcrates'\)/);
+  assert.ok(read('index.html').includes('>La caisse<'), 'the hub\'s HTML carries the French name');
+  // the log page names the letter games through the older dictionary
   assert.match(read('report.js'), /title: 'Letter Tap'/);
+  assert.match(read('report.js'), /title: 'Recall Crates'/);
   for (const lang of ['fr', 'es']) {
     const { t } = loadI18n({ search: '?lang=' + lang });
     assert.equal(t('Letter Tap'), table['name.letterwhack'][lang], 'the log page says the ' + lang + ' name');
+    assert.equal(t('Recall Crates'), table['name.recallcrates'][lang], 'the log page says the ' + lang + ' name');
   }
 });
