@@ -535,6 +535,16 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
   assert.match(read('recallcrates-html5/index.html'), /data-heading="name\.recallcrates"/);
   assert.match(read('recallcrates-html5/game.js'), /document\.title = tx\('name\.recallcrates'\)/);
   assert.ok(read('index.html').includes('>La caisse<'), 'the hub\'s HTML carries the French name');
+  // L'abeille a dit: Bee Buzz Says (L'abeille dit on its own title card) until its card was rebuilt.
+  const bee = games.find((entry) => entry.id === 'beebuzzsays');
+  assert.deepEqual({ ...table['name.beebuzzsays'] }, { fr: 'L’abeille a dit', en: 'Bee Buzz Says', es: 'La abeja dice' });
+  assert.equal(bee.title, table['name.beebuzzsays'].en, 'the registry carries the English name');
+  assert.deepEqual([bee.url, bee.bestKey, bee.historyKey, bee.lastPlayedKey],
+    ['beebuzzsays-html5/index.html', 'beebuzzsays_best', 'dyslexiaScreening.beebuzzsays', 'mathArcade.lastPlayed.beebuzzsays'], 'folder and storage keys are unchanged');
+  assert.match(read('beebuzzsays-html5/index.html'), /<title>L’abeille a dit<\/title>/);
+  assert.match(read('beebuzzsays-html5/index.html'), /data-heading="name\.beebuzzsays"/);
+  assert.match(read('beebuzzsays-html5/game.js'), /document\.title = tx\('name\.beebuzzsays'\)/);
+  assert.ok(read('index.html').includes('>L’abeille a dit<'), 'the hub\'s HTML carries the French name');
   // the log page names the letter games through the older dictionary
   assert.match(read('report.js'), /title: 'Letter Tap'/);
   assert.match(read('report.js'), /title: 'Recall Crates'/);
@@ -542,5 +552,6 @@ test('a renamed game has one name everywhere, and keeps its folder, id and stora
     const { t } = loadI18n({ search: '?lang=' + lang });
     assert.equal(t('Letter Tap'), table['name.letterwhack'][lang], 'the log page says the ' + lang + ' name');
     assert.equal(t('Recall Crates'), table['name.recallcrates'][lang], 'the log page says the ' + lang + ' name');
+    assert.equal(t('Bee Buzz Says'), table['name.beebuzzsays'][lang], 'the log page says the ' + lang + ' name');
   }
 });

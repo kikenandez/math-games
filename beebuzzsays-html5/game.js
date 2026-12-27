@@ -5,6 +5,9 @@
 // =====================================================================
 (() => {
   const C = window.BBSCore;
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -69,81 +72,14 @@
   }
   window.addEventListener('resize', resize);
 
-  // ===== Localization (unchanged copy + tightened intro) =====
-  const supported = ['en', 'fr', 'es'];
-  const stored = localStorage.getItem('mathArcadeLang');
-  const param = new URLSearchParams(location.search).get('lang');
-  const LANG = supported.includes(param) ? param : (supported.includes(stored) ? stored : 'en');
-  const STR = {
-    en: {
-      titleAcc: 'BEE BUZZ', titleRest: ' SAYS', sub: 'watch the bee — then tap the letters back in order',
-      start: 'START', playAgain: 'PLAY AGAIN', note: 'Practice game — not a diagnosis.',
-      watch: 'WATCH…', recall: 'YOUR TURN!',
-      score: 'Score', level: 'Level', best: 'Best', strikes: 'Strikes',
-      boardClear: 'HIVE COMPLETE!', correct: 'PERFECT!', wrong: 'OOPS', tooSlow: 'TOO SLOW',
-      gameAcc: 'SWARM', gameRest: ' RESTS', tooMany: 'too many slip-ups!',
-      maxLen: 'Best trail', tweaks: 'Tweaks', difficulty: 'Difficulty',
-      easy: 'EASY', normal: 'NORMAL', hard: 'HARD', age: 'Child age', color: 'Color cues',
-      colNone: 'NONE', colFun: 'FUN', colLetters: 'LETTERS',
-      players: 'Players', modeSolo: 'SOLO', modeCoop: 'CO-OP', modeVersus: 'VERSUS',
-      yourTurn: 'YOUR TURN', team: 'Team', pass: 'PASS TO', tap: 'CONTINUE', wins: 'WINS!', draw: "IT'S A DRAW!",
-      toBeat: 'to beat', player: 'Player',
-      ht1: 'WATCH', hd1: 'A bee lights up letters, one buzz each.',
-      ht2: 'REPEAT', hd2: 'Tap them back in the same order.',
-      ht3: 'GROW', hd3: 'Each round adds one more letter.',
-      reversalT: 'Letter mix-ups', reversalCap: 'How often a wrong tap was a mirror letter (b↔d, p↔q). Lower is steadier.',
-    },
-    fr: {
-      titleAcc: "L’ABEILLE", titleRest: ' DIT', sub: "regarde l’abeille — puis retape les lettres dans l’ordre",
-      start: 'JOUER', playAgain: 'REJOUER', note: "Jeu d’entraînement — pas un diagnostic.",
-      watch: 'REGARDE…', recall: 'À TOI !',
-      score: 'Score', level: 'Niveau', best: 'Record', strikes: 'Erreurs',
-      boardClear: 'RUCHE COMPLÈTE !', correct: 'PARFAIT !', wrong: 'RATÉ', tooSlow: 'TROP LENT',
-      gameAcc: "L’ESSAIM", gameRest: ' SE REPOSE', tooMany: "trop d’erreurs !",
-      maxLen: 'Meilleure série', tweaks: 'Réglages', difficulty: 'Difficulté',
-      easy: 'FACILE', normal: 'NORMAL', hard: 'DIFFICILE', age: "Âge de l’enfant", color: 'Couleurs',
-      colNone: 'AUCUNE', colFun: 'FUN', colLetters: 'LETTRES',
-      players: 'Joueurs', modeSolo: 'SOLO', modeCoop: 'COOP', modeVersus: 'DUEL',
-      yourTurn: 'À TOI', team: 'Équipe', pass: 'AU TOUR DE', tap: 'CONTINUER', wins: 'GAGNE !', draw: 'ÉGALITÉ !',
-      toBeat: 'à battre', player: 'Joueur',
-      ht1: 'REGARDE', hd1: "L’abeille allume des lettres, un bourdon chacune.",
-      ht2: 'RÉPÈTE', hd2: 'Retape-les dans le même ordre.',
-      ht3: 'GRANDIS', hd3: 'Chaque manche ajoute une lettre.',
-      reversalT: 'Confusions de lettres', reversalCap: "Part des erreurs qui étaient une lettre miroir (b↔d, p↔q). Plus bas = plus régulier.",
-    },
-    es: {
-      titleAcc: 'LA ABEJA', titleRest: ' DICE', sub: 'mira a la abeja — luego toca las letras en orden',
-      start: 'JUGAR', playAgain: 'JUGAR OTRA VEZ', note: 'Juego de práctica — no es un diagnóstico.',
-      watch: 'MIRA…', recall: '¡TU TURNO!',
-      score: 'Puntos', level: 'Nivel', best: 'Récord', strikes: 'Fallos',
-      boardClear: '¡PANAL COMPLETO!', correct: '¡PERFECTO!', wrong: 'UPS', tooSlow: 'MUY LENTO',
-      gameAcc: 'EL ENJAMBRE', gameRest: ' DESCANSA', tooMany: '¡demasiados fallos!',
-      maxLen: 'Mejor serie', tweaks: 'Ajustes', difficulty: 'Dificultad',
-      easy: 'FÁCIL', normal: 'NORMAL', hard: 'DIFÍCIL', age: 'Edad del niño', color: 'Colores',
-      colNone: 'NINGUNO', colFun: 'FUN', colLetters: 'LETRAS',
-      players: 'Jugadores', modeSolo: 'SOLO', modeCoop: 'COOP', modeVersus: 'DUELO',
-      yourTurn: 'TU TURNO', team: 'Equipo', pass: 'TURNO DE', tap: 'CONTINUAR', wins: '¡GANA!', draw: '¡EMPATE!',
-      toBeat: 'a batir', player: 'Jugador',
-      ht1: 'MIRA', hd1: 'La abeja enciende letras, un zumbido cada una.',
-      ht2: 'REPITE', hd2: 'Tócalas en el mismo orden.',
-      ht3: 'CRECE', hd3: 'Cada ronda añade una letra más.',
-      reversalT: 'Confusiones de letras', reversalCap: 'Cuántos fallos fueron una letra espejo (b↔d, p↔q). Más bajo = más estable.',
-    },
+  // The words of the cards and of the HUD come from the string table (strings.js and this game's own). The
+  // words drawn on the playfield keep a small table of their own until the in-play text is rewritten.
+  const CANVAS = {
+    en: { watch: 'WATCH…', recall: 'YOUR TURN!', boardClear: 'HIVE COMPLETE!', correct: 'PERFECT!', wrong: 'OOPS', tooSlow: 'TOO SLOW', player: 'Player', yourTurn: 'YOUR TURN' },
+    fr: { watch: 'REGARDE…', recall: 'À TOI\u202f!', boardClear: 'RUCHE COMPLÈTE\u202f!', correct: 'PARFAIT\u202f!', wrong: 'RATÉ', tooSlow: 'TROP LENT', player: 'Joueur', yourTurn: 'À TOI' },
+    es: { watch: 'MIRA…', recall: '¡TU TURNO!', boardClear: '¡PANAL COMPLETO!', correct: '¡PERFECTO!', wrong: 'UPS', tooSlow: 'MUY LENTO', player: 'Jugador', yourTurn: 'TU TURNO' },
   };
-  const T = STR[LANG];
-  function applyStaticText() {
-    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    document.getElementById('title-h1').innerHTML = `<span class="acc">${T.titleAcc}</span>${T.titleRest}`;
-    set('title-sub', T.sub); set('start-btn', T.start); set('title-note', T.note);
-    set('lbl-score', T.score); set('lbl-level', T.level); set('lbl-best', T.best);
-    set('tw-title', T.tweaks); set('tw-diff', T.difficulty);
-    set('tw-easy', T.easy); set('tw-normal', T.normal); set('tw-hard', T.hard);
-    set('tw-age', T.age); set('tw-color', T.color);
-    set('tw-color-none', T.colNone); set('tw-color-fun', T.colFun); set('tw-color-letters', T.colLetters);
-    set('lbl-mode', T.players);
-    set('mode-solo', T.modeSolo); set('mode-coop', T.modeCoop); set('mode-versus', T.modeVersus);
-    set('ht1', T.ht1); set('hd1', T.hd1); set('ht2', T.ht2); set('hd2', T.hd2); set('ht3', T.ht3); set('hd3', T.hd3);
-  }
+  const drawn = (key) => (CANVAS[i18n.lang] || CANVAS.fr)[key];
 
   const GAME_ID = 'beebuzzsays';
   const TWEAKS = /*EDITMODE-BEGIN*/{
@@ -160,7 +96,9 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
   const state = {
-    phase: 'title',
+    phase: 'title',                       // title | watch | input | level_clear | versus_pass | game_over
+    paused: false,                        // a card is up over a run: "Pause", or the settings
+    nextTimer: 0, nextStep: null,         // what follows a round, and in how many seconds
     best: parseInt(localStorage.getItem('beebuzzsays_best') || '0', 10) || 0,
     maxStrikes: 3,
     seq: [], typed: [], cells: [], keypad: [], activeLetters: [],
@@ -281,7 +219,7 @@
   function drawHoneycomb() {
     for (let i = 0; i < state.cells.length; i++) {
       const cell = state.cells[i];
-      const isFlash = state.phase === 'watch' && state.flashCell === i;
+      const isFlash = state.phase === 'watch' && state.flashCell === i && !state.paused;
       let revealed = null, revealOrd = -1, litStep = null;
       if (state.phase === 'input' || state.phase === 'level_clear') {
         for (let k = 0; k < state.typed.length; k++) {
@@ -445,23 +383,20 @@
     state.rng = C.makeRng(session.seed);
     state.seq = []; state.typed = [];
     layoutBoard();
-    document.getElementById('overlay').classList.add('hidden');
+    state.paused = false; state.nextStep = null;
+    shell.hideCard();
     growAndWatch();
   }
   function showVersusPass() {
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card')?.remove();
-    const next = session.players[session.versusRun];
-    const beat = session.players[0].score;
-    const card = document.createElement('div'); card.className = 'card';
-    card.innerHTML = `
-      <h1>${T.pass} <span class="acc">${T.player} ${next.id}</span></h1>
-      <div class="sub">${T.player} 1: ${beat} ${T.toBeat}</div>
-      <button class="big-btn" id="pass-btn">${T.tap}</button>`;
-    overlay.appendChild(card); overlay.classList.remove('hidden');
-    document.getElementById('pass-btn').addEventListener('click', () => { startVersusRun(); });
+    renderPass();
     state.phase = 'versus_pass';
+    state.paused = false;
+    shell.showCard('pass');
   }
+  function renderPass() {
+    document.getElementById('pass-what').textContent = tx('bz.pass.s', { n: i18n.num(session.players[0] ? session.players[0].score : 0) });
+  }
+  document.getElementById('pass-btn').addEventListener('click', () => { if (state.phase === 'versus_pass') startVersusRun(); });
 
   function startGame() {
     session.players = session.mode === 'solo' ? [makePlayer(1)] : [makePlayer(1), makePlayer(2)];
@@ -471,7 +406,8 @@
     state.rng = newRng();
     state.seq = []; state.typed = [];
     layoutBoard();
-    document.getElementById('overlay').classList.add('hidden');
+    state.paused = false; state.nextStep = null;
+    shell.hideCard();
     growAndWatch();
   }
   function growAndWatch() {
@@ -487,13 +423,13 @@
     state.phase = 'watch'; state.typed = [];
     state.watchIndex = -1; state.flashCell = -1; state.watchTimer = 0.4;
     state.tapStep = null; state.tapTimer = 0;
-    showFloater(T.watch, '#3a2410', -H * 0.28);
+    showFloater(drawn('watch'), '#3a2410', -H * 0.28);
   }
   function beginInput() {
     state.phase = 'input'; state.flashCell = -1;
     state.inputTimer = inputBudget();
-    showFloater(T.recall, THEME.honey, -H * 0.28);
-    if (session.mode === 'coop') showFloater(`${T.player} ${activePlayer().id} — ${T.yourTurn}`, '#ffd24d', -H * 0.38);
+    showFloater(drawn('recall'), THEME.honey, -H * 0.28);
+    if (session.mode === 'coop') showFloater(`${drawn('player')} ${activePlayer().id} — ${drawn('yourTurn')}`, '#ffd24d', -H * 0.38);
   }
   function updatePhase(dt) {
     if (state.phase === 'watch') {
@@ -511,10 +447,21 @@
     } else if (state.phase === 'input') {
       state.inputTimer -= dt;
       if (state.inputTimer <= 0) registerMiss('slow');
+    } else if (state.phase === 'level_clear' && state.nextStep) {
+      state.nextTimer -= dt;
+      if (state.nextTimer <= 0) { const step = state.nextStep; state.nextStep = null; NEXT[step](); }
     }
   }
+  // What follows a round is counted by the game's own clock, so that it waits behind a card with the run.
+  function after(seconds, step) { state.nextTimer = seconds; state.nextStep = step; }
+  const NEXT = {
+    watch: () => beginWatch(),
+    grow: () => growAndWatch(),
+    board: () => boardClear(),
+    hive: () => { session.boardRadius++; state.seq = []; state.typed = []; layoutBoard(); updateHUD(); growAndWatch(); },
+  };
   function pressLetter(ch) {
-    if (state.phase !== 'input') return;
+    if (state.phase !== 'input' || state.paused) return;
     window.MathArcadeAudio?.note(C.LETTER_FREQ[ch]);
     const idx = state.typed.length;
     const res = C.checkTap(state.seq, idx, ch);
@@ -536,55 +483,80 @@
     else activePlayer().strikes++;
     state.shake = Math.min(0.5, state.shake + 0.3);
     window.MathArcadeAudio?.wrong();
-    showFloater(reason === 'slow' ? T.tooSlow : T.wrong, THEME.hot, -H * 0.28);
+    showFloater(reason === 'slow' ? drawn('tooSlow') : drawn('wrong'), THEME.hot, -H * 0.28);
     burst(W / 2, H * 0.38, THEME.hot);
     updateHUD();
     const strikeCount = session.mode === 'coop' ? session.players[0].strikes : activePlayer().strikes;
-    if (strikeCount >= state.maxStrikes) { gameOver(T.tooMany); return; }
+    if (strikeCount >= state.maxStrikes) { gameOver(reason); return; }
     state.phase = 'level_clear';
-    setTimeout(() => { if (state.phase === 'level_clear') beginWatch(); }, 1100);
+    after(1.1, 'watch');
   }
   function resolveCorrect() {
     metrics().rounds++; metrics().correct++; recordSpan(state.seq.length, true);
     const pts = 50 + state.seq.length * 20 + session.boardRadius * 10;
     activePlayer().score += pts;
     burst(W / 2, H * 0.38, THEME.honey);
-    showFloater(`${T.correct}  +${pts}`, THEME.good, -H * 0.28);
+    showFloater(`${drawn('correct')}  +${pts}`, THEME.good, -H * 0.28);
     window.MathArcadeAudio?.levelClear();
     updateHUD();
     state.phase = 'level_clear';
-    if (C.boardFull(state.seq, state.cells.length)) setTimeout(() => { if (state.phase === 'level_clear') boardClear(); }, 1100);
-    else setTimeout(() => { if (state.phase === 'level_clear') growAndWatch(); }, 1100);
+    after(1.1, C.boardFull(state.seq, state.cells.length) ? 'board' : 'grow');
   }
   function boardClear() {
     burst(W / 2, H * 0.38, THEME.honey); burst(W * 0.35, H * 0.42, THEME.good); burst(W * 0.65, H * 0.34, '#ffd24d');
-    showFloater(T.boardClear, THEME.good, -H * 0.28);
+    showFloater(drawn('boardClear'), THEME.good, -H * 0.28);
     window.MathArcadeAudio?.levelClear();
     state.phase = 'level_clear';
-    setTimeout(() => {
-      if (state.phase !== 'level_clear') return;
-      session.boardRadius++;
-      state.seq = []; state.typed = [];
-      layoutBoard(); updateHUD(); growAndWatch();
-    }, 1300);
+    after(1.3, 'hive');
   }
   function flashTile(ch, color) {
     const t = state.keypad.find(k => k.letter === ch); if (!t) return;
     burst(t.cx, t.cy, color);
   }
 
-  // ===================== RESULT CARDS =====================
-  function showResultCard(bodyHtml) {
+  // ===================== PAUSE AND END CARDS =====================
+  // A pause is a card over the playfield: "Pause", or the settings. The run waits behind it, and no cell is
+  // lit while it waits, so that a pause is not more time to read the trail.
+  function pause(card) {
+    if (!['watch', 'input', 'level_clear'].includes(state.phase)) return;
+    state.paused = true;
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
+
+  // The end card: its heading, what happened, and two or three numbers. It is kept so that a change of
+  // language can write it again.
+  let lastEnd = null;
+  function renderEndCard() {
+    if (!lastEnd) return;
+    document.querySelector('[data-card="end"]').setAttribute('data-heading', lastEnd.heading);
+    const what = document.getElementById('end-what');
+    what.setAttribute('data-k', lastEnd.what);
+    what.textContent = tx(lastEnd.what);
+    ['a', 'b', 'c'].forEach((id, i) => {
+      const val = document.getElementById('end-' + id); const chip = val.closest('.chip'); const item = lastEnd.chips[i];
+      chip.hidden = !item;
+      if (!item) return;
+      const lab = chip.querySelector('.lab');
+      lab.setAttribute('data-k', item[0]); lab.textContent = tx(item[0]);
+      val.textContent = i18n.num(item[1]);
+    });
+    // only a game for one player is kept on the practice log
+    document.querySelector('[data-card="end"] a.link').hidden = lastEnd.mode !== 'solo';
+  }
+  function endRun(end) {
     state.phase = 'game_over';
+    state.paused = false;
     window.MathArcadeAudio?.gameOver();
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card')?.remove();
-    const card = document.createElement('div'); card.className = 'card';
-    card.innerHTML = `${bodyHtml}
-      <button class="big-btn" id="restart-btn">${T.playAgain}</button>
-      <div class="note">${T.note}</div>`;
-    overlay.appendChild(card); overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
+    lastEnd = end;
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    renderEndCard();
+    shell.showCard('end');
   }
   function versusWinner(a, b) {
     if (a.score !== b.score) return a.score > b.score ? 1 : 2;
@@ -592,18 +564,12 @@
     return 0;
   }
   function gameOver(reason) {
+    const why = reason === 'slow' ? 'slow' : 'wrong';
     if (session.mode === 'coop') {
       const team = session.players.reduce((a, x) => a + x.score, 0);
-      const span = Math.max(...session.players.map((x) => x.metrics.maxSpan), state.seq.length);
+      const span = Math.max(...session.players.map((x) => x.metrics.maxSpan));
       if (team > state.best) { state.best = team; localStorage.setItem('beebuzzsays_best', String(state.best)); }
-      showResultCard(`
-        <h1><span class="acc">${T.gameAcc}</span>${T.gameRest}</h1>
-        <div class="sub">${reason}</div>
-        <div class="stats-row">
-          <div class="stat-chip hi"><div class="stat-label">${T.team} ${T.score}</div><div class="stat-val">${team}</div></div>
-          <div class="stat-chip"><div class="stat-label">${T.maxLen}</div><div class="stat-val">${span}</div></div>
-          <div class="stat-chip"><div class="stat-label">${T.level}</div><div class="stat-val">${session.boardRadius}</div></div>
-        </div>`);
+      endRun({ mode: 'coop', heading: 'over', what: 'bz.end.team.' + why, chips: [['bz.team', team], ['bz.span', span], ['hud.level', session.boardRadius]] });
       return;
     }
     if (session.mode === 'versus') {
@@ -615,39 +581,18 @@
       const winner = versusWinner(a, b);
       const best = Math.max(a.score, b.score);
       if (best > state.best) { state.best = best; localStorage.setItem('beebuzzsays_best', String(state.best)); }
-      const headline = winner === 0 ? T.draw : `${T.player} ${winner} ${T.wins}`;
-      showResultCard(`
-        <h1><span class="acc">${headline}</span></h1>
-        <div class="stats-row">
-          <div class="stat-chip ${winner === 1 ? 'hi' : ''}"><div class="stat-label">${T.player} 1</div><div class="stat-val">${a.score}</div></div>
-          <div class="stat-chip ${winner === 2 ? 'hi' : ''}"><div class="stat-label">${T.player} 2</div><div class="stat-val">${b.score}</div></div>
-        </div>`);
+      endRun({ mode: 'versus', heading: winner === 0 ? 'bz.draw' : 'bz.win' + winner, what: 'bz.end.versus', chips: [['bz.p1', a.score], ['bz.p2', b.score]] });
       return;
     }
     const p = activePlayer();
     if (p.score > state.best) { state.best = p.score; localStorage.setItem('beebuzzsays_best', String(state.best)); }
     const summary = saveMetrics();
-    const revPct = summary.wrongTaps ? Math.round((summary.mirrorConfusions / summary.wrongTaps) * 100) : 0;
-    const insight = summary.wrongTaps
-      ? `<div class="insight">
-           <div class="ih"><span class="t">${T.reversalT}</span><span class="pct">${revPct}%</span></div>
-           <div class="bar"><i style="width:${revPct}%"></i></div>
-           <div class="cap">${T.reversalCap}</div>
-         </div>` : '';
-    showResultCard(`
-      <h1><span class="acc">${T.gameAcc}</span>${T.gameRest}</h1>
-      <div class="sub">${reason}</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">${T.score}</div><div class="stat-val">${p.score}</div></div>
-        <div class="stat-chip hi"><div class="stat-label">${T.maxLen}</div><div class="stat-val">${summary.maxSpan}</div></div>
-        <div class="stat-chip"><div class="stat-label">${T.best}</div><div class="stat-val">${state.best}</div></div>
-      </div>
-      ${insight}`);
+    endRun({ mode: 'solo', heading: 'over', what: 'bz.end.' + why, chips: [['hud.score', p.score], ['hud.best', state.best], ['bz.span', summary.maxSpan]] });
   }
   function saveMetrics() {
     const m = activePlayer().metrics;
     const summary = {
-      date: new Date().toISOString(), lang: LANG, age: TWEAKS.age || null,
+      date: new Date().toISOString(), lang: i18n.lang, age: TWEAKS.age || null,
       difficulty: TWEAKS.difficulty, colorMode: colorMode(), colorCues: colorOn(), mode: session.mode,
       level: session.boardRadius, score: activePlayer().score,
       rounds: m.rounds, correct: m.correct, strikes: activePlayer().strikes,
@@ -697,21 +642,30 @@
     return best;
   }
   canvas.addEventListener('pointerdown', (e) => {
-    if (state.phase === 'title' || state.phase === 'game_over') return;
+    if (state.phase === 'title' || state.phase === 'game_over' || state.paused) return;
     const tile = hitKeypad(canvasPoint(e));
     if (tile) { e.preventDefault(); pressLetter(tile.letter); }
   });
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link or a button belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'game_over') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
       return;
     }
+    // Every letter can be an answer here, P too: the pause is on Escape. On a card, Escape is the card's own
+    // key (the shell presses its gold button and marks the event), so only an Escape nobody took opens the pause.
+    if (e.key === 'Escape') { if (!e.defaultPrevented && !state.paused) { e.preventDefault(); pause(); } return; }
+    if (state.paused) return;
     if (/^[a-zA-Z]$/.test(e.key)) {
       const ch = e.key.toLowerCase();
       if (state.activeLetters.includes(ch)) { e.preventDefault(); pressLetter(ch); }
     }
   });
   document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
 
   // ===================== HUD =====================
   function updateHUD() {
@@ -719,137 +673,104 @@
     const p = activePlayer() || { score: 0, strikes: 0 };
     const score = session.mode === 'coop' ? sumScore : p.score;
     const strikes = session.mode === 'coop' ? session.players.reduce((a, x) => Math.max(a, x.strikes), 0) : p.strikes;
-    document.getElementById('score').textContent = score;
-    document.getElementById('level').textContent = session.boardRadius;
-    document.getElementById('best').textContent = state.best;
+    document.getElementById('score').textContent = i18n.num(score);
+    document.getElementById('level').textContent = i18n.num(session.boardRadius);
+    document.getElementById('best').textContent = i18n.num(state.best);
     const pips = document.querySelectorAll('#lives .pip');
     pips.forEach((pip, i) => pip.classList.toggle('spent', i < strikes));
+    document.getElementById('lives').setAttribute('aria-label', tx('lives.left', { n: Math.max(0, state.maxStrikes - strikes) }));
   }
 
   window.__bbs = () => ({
-    phase: state.phase, seq: state.seq.map(s => s.letter), typed: state.typed.slice(),
+    phase: state.phase, paused: state.paused, seq: state.seq.map(s => s.letter), typed: state.typed.slice(),
     span: state.seq.length, level: session.boardRadius, cells: state.cells.length,
     mode: session.mode, active: session.active, versusRun: session.versusRun,
     players: session.players.map(p => ({ id: p.id, score: p.score, strikes: p.strikes })),
   });
 
-  function setupModeSelector() {
-    const row = document.getElementById('mode-row');
-    if (!row) return;
-    row.querySelectorAll('.opt').forEach((o) => o.classList.toggle('active', o.dataset.value === session.mode));
-    row.querySelectorAll('.opt').forEach((opt) => {
-      opt.addEventListener('click', () => {
-        session.mode = opt.dataset.value;
-        row.querySelectorAll('.opt').forEach((o) => o.classList.toggle('active', o === opt));
-      });
-    });
+  // ===================== PLAYERS AND SETTINGS =====================
+  // Each choice is a plain button that says its value; a press moves to the next value. The number of players
+  // is chosen on the title card; the settings are a card like the others, and a run waits while it is up.
+  const MODES = ['solo', 'coop', 'versus'];
+  const DIFFICULTIES = ['easy', 'normal', 'hard'];
+  const AGES = ['', '6', '7', '8', '9'];
+  const COLORS = ['none', 'fun', 'letters'];
+  const THEMES = ['honey', 'dusk', 'meadow'];
+  const MOTIONS = ['full', 'reduced'];
+  const next = (list, value) => list[(list.indexOf(value) + 1) % list.length];
+  const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+  function renderMode() {
+    face('set-mode', tx('bz.set.mode', { v: tx('bz.mode.' + session.mode) }));
+    const hint = document.getElementById('mode-hint'); const key = 'bz.mode.' + session.mode + '.hint';
+    hint.setAttribute('data-k', key); hint.textContent = tx(key);
   }
-
+  function renderSettings() {
+    face('set-diff', tx('set.diff', { v: tx('diff.' + TWEAKS.difficulty) }));
+    face('set-age', tx('bz.set.age', { v: TWEAKS.age ? tx('bz.age.n', { n: TWEAKS.age }) : tx('bz.age.none') }));
+    face('set-color', tx('bz.set.color', { v: tx('bz.color.' + colorMode()) }));
+    face('set-theme', tx('bz.set.theme', { v: tx('bz.theme.' + TWEAKS.theme) }));
+    face('set-motion', tx('bz.set.motion', { v: tx('bz.motion.' + TWEAKS.motion) }));
+  }
   function applyTheme() {
     document.documentElement.dataset.theme = TWEAKS.theme === 'honey' ? '' : TWEAKS.theme;
-    readTheme(); buildBackground(); drawHero();
+    readTheme(); buildBackground();
   }
-
-  function setupTweaks() {
-    const wire = (rowId, key, after) => {
-      const row = document.getElementById(rowId);
-      if (!row) return;
-      row.querySelectorAll('.opt').forEach(opt => {
-        const v = opt.dataset.value;
-        opt.classList.toggle('active', v === String(TWEAKS[key]));
-        opt.addEventListener('click', () => {
-          TWEAKS[key] = (TWEAKS[key] === v && key === 'age') ? '' : v;
-          const now = String(TWEAKS[key]);
-          row.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === now));
-          persistTweaks();
-          if (after) after();
-          layoutBoard();
-        });
-      });
-    };
-    wire('diff-row', 'difficulty');
-    wire('age-row', 'age');
-    wire('color-row', 'colorMode');
-    wire('theme-row', 'theme', applyTheme);
-    wire('motion-row', 'motion');
-    document.getElementById('tweaks-close').addEventListener('click', () => { hideTweaks(); try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {} });
-    document.getElementById('gear-btn').addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {} } else showTweaks();
+  function setupSettings() {
+    if (!DIFFICULTIES.includes(TWEAKS.difficulty)) TWEAKS.difficulty = 'normal';
+    if (!AGES.includes(TWEAKS.age)) TWEAKS.age = '';
+    if (!THEMES.includes(TWEAKS.theme)) TWEAKS.theme = 'honey';
+    if (!MOTIONS.includes(TWEAKS.motion)) TWEAKS.motion = 'full';
+    document.getElementById('set-mode').addEventListener('click', () => { session.mode = next(MODES, session.mode); renderMode(); });
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); });
+    // the letters of the hive are set when a hive is laid out: a new difficulty reaches them at the next one
+    change('set-diff', () => { TWEAKS.difficulty = next(DIFFICULTIES, TWEAKS.difficulty); if (state.phase === 'title' || state.phase === 'game_over') layoutBoard(); });
+    change('set-age', () => { TWEAKS.age = next(AGES, TWEAKS.age); });
+    change('set-color', () => { TWEAKS.colorMode = next(COLORS, colorMode()); });
+    change('set-theme', () => { TWEAKS.theme = next(THEMES, TWEAKS.theme); applyTheme(); });
+    change('set-motion', () => { TWEAKS.motion = next(MOTIONS, TWEAKS.motion); });
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
+    renderMode();
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() { window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS); try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {} }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data; if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
 
-  // ===================== HERO + HOW-TO ICONS =====================
-  function drawHero() {
-    const cv = document.getElementById('hero-bee'); if (!cv) return;
-    const c = cv.getContext('2d');
-    c.clearRect(0, 0, cv.width, cv.height);
-    // little comb cluster behind the bee
-    c.save();
-    c.strokeStyle = withAlpha(THEME.honey, 0.5); c.lineWidth = 4;
-    c.fillStyle = withAlpha(THEME.honey, 0.14);
-    const hs = 26; const cx = cv.width / 2, cy = cv.height * 0.62;
-    [[0, 0], [1.5, 0.87], [-1.5, 0.87], [0, 1.74]].forEach(([qx, qy]) => {
-      const x = cx + qx * hs, y = cy + qy * hs;
-      const pts = C.hexCorners(x, y, hs); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath(); c.fill(); c.stroke();
-    });
-    c.restore();
-    drawBeeOn(c, cv.width / 2, cv.height * 0.4, 56, performance.now() / 1000);
-  }
-  function drawIcons() {
-    document.querySelectorAll('.ico').forEach((cv) => {
-      const c = cv.getContext('2d'); const w = cv.width, h = cv.height;
-      c.clearRect(0, 0, w, h);
-      const kind = cv.dataset.ico;
-      c.strokeStyle = THEME.combEdge; c.lineWidth = 3.5; c.lineJoin = 'round';
-      if (kind === 'watch') {
-        // a lit comb cell with an eye
-        const pts = C.hexCorners(w / 2, h / 2, 22); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath();
-        c.fillStyle = THEME.honey; c.fill(); c.stroke();
-        c.fillStyle = THEME.ink; c.beginPath(); c.arc(w / 2, h / 2, 6, 0, Math.PI * 2); c.fill();
-      } else if (kind === 'tap') {
-        // hex tile + finger dot
-        const pts = C.hexCorners(w / 2, h / 2 + 4, 20); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath();
-        c.fillStyle = '#fff2c4'; c.fill(); c.stroke();
-        c.fillStyle = THEME.good; c.beginPath(); c.arc(w / 2 + 9, h / 2 - 6, 8, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = THEME.ink; c.stroke();
-      } else {
-        // three growing combs
-        [[-13, 4, 11], [4, -2, 14], [21, 6, 17]].forEach(([dx, dy, s], i) => {
-          const pts = C.hexCorners(w / 2 + dx - 6, h / 2 + dy, s * 0.6);
-          c.beginPath(); pts.forEach((p, j) => j ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath();
-          c.fillStyle = i === 2 ? THEME.honey : withAlpha(THEME.honey, 0.4); c.fill(); c.stroke();
-        });
-      }
-    });
-  }
-
   // ===================== BOOT =====================
-  applyStaticText();
-  setupModeSelector();
-  setupTweaks();
+  setupSettings();
   document.documentElement.dataset.theme = TWEAKS.theme === 'honey' ? '' : TWEAKS.theme;
   readTheme();
   resize();
-  drawHero();
-  drawIcons();
   updateHUD();
+  document.title = tx('name.beebuzzsays');
+  // The language can change while a card is up: what this script wrote is written again.
+  document.addEventListener('mathArcadeLang', () => {
+    document.title = tx('name.beebuzzsays');
+    renderMode();
+    renderSettings();
+    if (state.phase === 'game_over') renderEndCard();
+    if (state.phase === 'versus_pass') renderPass();
+    updateHUD();
+  });
   try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   let lastTime = performance.now();
   function loop(now) {
     let dt = (now - lastTime) / 1000; lastTime = now; if (dt > 0.1) dt = 0.1;
     try {
-      update(dt); draw();
-      if (state.phase === 'title') drawHero(); // keep hero bee fluttering
+      if (!state.paused) update(dt);
+      draw();
     } catch (err) {
       console.error('LOOP ERROR in phase ' + state.phase + ':', err && err.stack || err);
     }

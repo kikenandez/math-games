@@ -2,7 +2,8 @@
 // C4, the lines about cards, the dim, HUD numbers and "new best", on game pages.
 //   node test/craft/cards.js [game-folder ...]      default: Tape-lettre, Les tours, La grenouille
 // The served game.js gets one extra line that exposes its own gameOver() and state, so a run can be ended
-// by the game's own code with a chosen score. Nothing else of the page is changed.
+// by the game's own code with a chosen score (the bee keeps its score per player in `session`, so that is
+// exposed too when the game has one). Nothing else of the page is changed.
 const lib = require('./lib');
 const DEFAULT = ['letterwhack-html5', 'mathtd-html5', 'mathfrogger-html5'];
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -13,7 +14,7 @@ const PRIMARY = '.overlay:not(.hidden) section:not([hidden]) [data-primary], .ov
 const expose = async (page) => {
   await page.route('**/game.js', async (route) => {
     const res = await route.fetch(); const body = await res.text(); const at = body.lastIndexOf('})();');
-    await route.fulfill({ response: res, body: body.slice(0, at) + ';window.__craft = { gameOver: function (r) { return gameOver(r); }, state: state };\n' + body.slice(at) });
+    await route.fulfill({ response: res, body: body.slice(0, at) + ';window.__craft = { gameOver: function (r) { return gameOver(r); }, state: state, session: (typeof session !== "undefined" ? session : null) };\n' + body.slice(at) });
   });
   // The state of the title card in its first painted frame.
   await page.addInitScript(() => {
@@ -42,7 +43,7 @@ const expose = async (page) => {
 async function endRun(page, score) {
   // gameOver() and one frame, in one task chain: the snapshot is the card's first painted frame.
   return page.evaluate((s) => new Promise((resolve) => {
-    window.__craft.state.score = s; window.__craft.gameOver('fin');
+    window.__craft.state.score = s; if (window.__craft.session) window.__craft.session.players[0].score = s; window.__craft.gameOver('fin');
     requestAnimationFrame(() => resolve(window.__craftSnap()));
   }), score);
 }

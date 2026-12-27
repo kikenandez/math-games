@@ -111,7 +111,7 @@ window.MathArcadeStrings = {
   'sent.letterwhack': { fr: 'Des lettres sortent des trous. Tape seulement sur celle qu’on te demande\u00a0: b, d, p ou q.', en: 'Letters pop out of the holes. Tap only the one you are asked for: b, d, p or q.', es: 'Salen letras de los agujeros. Toca solo la que te piden: b, d, p o q.' },
   'name.recallcrates': { fr: 'La caisse', en: 'Recall Crates', es: 'La caja' },
   'sent.recallcrates': { fr: 'La caisse s’ouvre un instant sur quelques lettres. Tape-les au clavier, dans le même ordre.', en: 'The crate opens on a few letters, then shuts. Type them back in the same order.', es: 'La caja se abre un momento y enseña unas letras. Escríbelas en el mismo orden.' },
-  'name.beebuzzsays': { fr: 'Bee Buzz Says', en: 'Bee Buzz Says', es: 'Bee Buzz Says' },
+  'name.beebuzzsays': { fr: 'L’abeille a dit', en: 'Bee Buzz Says', es: 'La abeja dice' },
   'sent.beebuzzsays': { fr: 'L’abeille se pose sur des lettres, une par une. Refais le même chemin.', en: 'The bee lands on letters, one at a time. Tap the same letters in the same order.', es: 'La abeja se posa en unas letras, una por una. Repite el mismo camino.' },
   'name.bidchallenge': { fr: 'Bid Challenge', en: 'Bid Challenge', es: 'Bid Challenge' },
   'sent.bidchallenge': { fr: 'Chacun reçoit 20 étoiles et mise en secret sur 10 lieux. À 2, 3 ou 4 sur le même écran.', en: 'Everyone gets 20 stars and bids in secret on 10 places. For 2 to 4 players on one screen.', es: 'Cada uno recibe 20 estrellas y puja en secreto por 10 lugares. De 2 a 4 jugadores en la misma pantalla.' },

@@ -17,12 +17,14 @@ const STATES = ['title', 'end', 'pause', 'settings'];
 // links to it (a game without a history must not). setting, stored: a word of the game's own stored settings and
 // what they must hold after one press on each control, for a game without a difficulty. pauseKey: the key that
 // opens the pause where P is a letter to type. running: the name of the phase a run starts in, when it is not
-// "playing".
+// "playing". expose: more of the game's own names to reach, for a game that keeps its score outside `state`
+// (the bee keeps one per player in `session`).
 const GAME = {
   'letterwhack-html5': { ends: { tap: 'lw.end.tap', left: 'lw.end.left' }, clock: (s) => s.timeLeft, hud: 'Puntos', log: true },
   'mathtd-html5': { ends: { 'base destroyed!': 'td.end' }, begin: async (page) => { await page.keyboard.press('Space'); await page.waitForTimeout(1300); },
     clock: (s) => s.waveSpawnTimer + s.enemies.reduce((sum, e) => sum + e.progress, 0), hud: 'Vidas' },
   'recallcrates-html5': { ends: { order: 'rc.end.order', wrong: 'rc.end.letters', drop: 'rc.end.drop' }, clock: (s) => s.watchTimer + s.nextTimer + (s.crate ? s.crate.y : 0), hud: 'Puntos', log: true, pauseKey: 'Escape', running: 'watch' },
+  'beebuzzsays-html5': { ends: { slow: 'bz.end.slow', wrong: 'bz.end.wrong' }, clock: (s) => s.watchTimer + s.inputTimer + s.nextTimer, hud: 'Puntos', log: true, pauseKey: 'Escape', running: 'watch', expose: ', session: session' },
   'numberfall-html5': { ends: { landed: 'nf.end' }, clock: (s) => s.spawnTimer + s.boxes.reduce((sum, b) => sum + b.age, 0), hud: 'Puntos', setting: 'truckColor', stored: /"palette":"noon".*"truckColor":"teal".*"allowNegatives":true/ },
   'mathfrogger-html5': { ends: { "TIME'S UP!": 'fg.end.time', 'squashed!': 'fg.end.car', 'SPLASH!': 'fg.end.water', 'swept off!': 'fg.end.swept' }, clock: (s) => s.countdown, hud: 'Puntos' },
 };
@@ -32,7 +34,7 @@ let current = games[0];
 const expose = async (page) => {
   await page.route('**/game.js', async (route) => {
     const res = await route.fetch(); const body = await res.text(); const at = body.lastIndexOf('})();');
-    await route.fulfill({ response: res, body: body.slice(0, at) + ';window.__craft = { gameOver: function (r) { return gameOver(r); }, state: state };\n' + body.slice(at) });
+    await route.fulfill({ response: res, body: body.slice(0, at) + ';window.__craft = { gameOver: function (r) { return gameOver(r); }, state: state' + (cfg(current).expose || '') + ' };\n' + body.slice(at) });
   });
 };
 const big = async (page) => { await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{font-size:200% !important}'; document.head.appendChild(s); })); await expose(page); };
@@ -42,7 +44,7 @@ async function go(page, state) {
   if (state === 'title') return;
   await start(page);
   if (state === 'play') return;
-  if (state === 'end') { await page.evaluate((kind) => { window.__craft.state.score = 11111; window.__craft.state.level = 4; window.__craft.gameOver(kind); }, Object.keys(cfg(current).ends).pop()); }
+  if (state === 'end') { await page.evaluate((kind) => { window.__craft.state.score = 11111; window.__craft.state.level = 4; if (window.__craft.session) window.__craft.session.players[0].score = 11111; window.__craft.gameOver(kind); }, Object.keys(cfg(current).ends).pop()); }
   else { await page.keyboard.press(cfg(current).pauseKey || 'p'); if (state === 'settings') { await page.waitForTimeout(80); await page.click('[data-card="pause"] .btn.plain'); } }
   await page.waitForTimeout(300);
 }
@@ -330,7 +332,7 @@ function collectContrast() {
       const res = []; const kinds = Object.keys(G.ends);
       for (const lang of lib.LANGS) for (const kind of kinds) {
         const { page, context } = await lib.open(browser, url, { width: 390, height: 844, lang, before: expose, settle: 250 });
-        await start(page); await page.evaluate((k) => { window.__craft.state.score = 1280; window.__craft.state.level = 3; window.__craft.gameOver(k); }, kind); await page.waitForTimeout(200);
+        await start(page); await page.evaluate((k) => { window.__craft.state.score = 1280; window.__craft.state.level = 3; if (window.__craft.session) window.__craft.session.players[0].score = 1280; window.__craft.gameOver(k); }, kind); await page.waitForTimeout(200);
         res.push(await page.evaluate((key) => { const t = window.MathArcadeStrings; const lang = document.documentElement.lang; const what = document.getElementById('end-what') || document.querySelector('.what'); const want = document.createElement('p'); want.innerHTML = t[key][lang];
           return { ok: what.textContent === want.textContent, what: what.textContent, score: document.querySelector('.chips .val').textContent, tag: document.querySelectorAll('[data-best-tag]:not([hidden])').length, metrics: document.querySelectorAll('.insight, .bar').length, log: (document.querySelector('[data-card="end"] a.link') || {}).href || '' }; }, G.ends[kind]));
         await context.close();
