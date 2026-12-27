@@ -1,9 +1,13 @@
 // =====================================================================
-// MISSILE COMMAND — HTML5 cartoon redesign
+// LES MÉTÉORES (Meteor Watch; the folder and the storage keys keep the first name, Missile Command)
 // Adapted from kikenandez/retroGames missilecommand.py
 // =====================================================================
 
 (() => {
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
+
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -77,6 +81,7 @@
   // ---------- State ----------
   const state = {
     phase: 'title',
+    paused: false,   // a card is up over a run
     score: 0,
     best: parseInt(localStorage.getItem('missilecommand_best') || '0', 10) || 0,
     wave: 1,
@@ -184,7 +189,7 @@
     for (const s of state.silos) {
       if (!s.alive && wave > 1) {
         s.alive = true;
-        showFloater(s.x, s.y - 34, 'SILO REBUILT', '#8aea7a');
+        showFloater(s.x, s.y - 34, 'LAUNCHER REBUILT', '#8aea7a');
       }
       if (s.alive) s.ammo = s.maxAmmo;
     }
@@ -306,7 +311,7 @@
     if (!silo || !silo.alive || silo.ammo <= 0) {
       // No ammo — beep (throttled so rapid clicking doesn't paper the sky with text)
       if (state.elapsed - (state.lastNoAmmoAt || -1) > 0.6) {
-        showFloater(targetX, targetY, 'NO AMMO', '#ff5c7c');
+        showFloater(targetX, targetY, 'NO MISSILES', '#ff5c7c');
         state.lastNoAmmoAt = state.elapsed;
       }
       return false;
@@ -358,10 +363,11 @@
     if (dt > 0.1) dt = 0.1;
     if (dt < 0) dt = 0;
     try {
-      if (state.phase === 'playing') update(dt);
+      if (state.paused) { /* a card is up: the wave waits behind it */ }
+      else if (state.phase === 'playing') update(dt);
       else updateIdle(dt);
       draw();
-    } catch (err) { console.error('Missile Command loop error:', err); }
+    } catch (err) { console.error('Les météores loop error:', err); }
     scheduleFrame();
   }
   function updateIdle(dt) {
@@ -424,6 +430,7 @@
         if (target) {
           target.alive = false;
           target.deathT = 0;
+          updateHUD(); // the strip of cities and the count of missiles say what is left at once
         }
       }
     }
@@ -628,15 +635,13 @@
 
   // ---------- HUD ----------
   function updateHUD() {
-    document.getElementById('score').textContent = state.score;
-    document.getElementById('wave').textContent = state.wave;
+    document.getElementById('score').textContent = i18n.num(state.score);
+    document.getElementById('wave').textContent = i18n.num(Math.max(1, state.wave));
     const ammoEl = document.getElementById('ammo');
-    if (ammoEl) {
-      const total = state.silos.reduce((n, s) => n + (s.alive ? s.ammo : 0), 0);
-      ammoEl.textContent = total;
-      ammoEl.parentElement.classList.toggle('low', total > 0 && total <= 5);
-      ammoEl.parentElement.classList.toggle('empty', total === 0);
-    }
+    const total = state.silos.reduce((n, s) => n + (s.alive ? s.ammo : 0), 0);
+    ammoEl.textContent = i18n.num(total);
+    ammoEl.parentElement.classList.toggle('low', total > 0 && total <= 5);
+    ammoEl.parentElement.classList.toggle('empty', total === 0);
     const strip = document.getElementById('cities-strip');
     strip.innerHTML = '';
     for (const c of state.cities) {
@@ -645,6 +650,7 @@
       el.style.background = c.color;
       strip.appendChild(el);
     }
+    strip.setAttribute('aria-label', tx('mc.cities.left', { n: i18n.num(state.cities.filter(c => c.alive).length) }));
   }
 
   // ---------- Mouse / touch / keys ----------
@@ -659,7 +665,7 @@
     setPointer(e.clientX - rect.left, e.clientY - rect.top);
   });
   canvas.addEventListener('mousedown', (e) => {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     state.touchMode = false;
     const rect = canvas.getBoundingClientRect();
     fireMissile(e.clientX - rect.left, e.clientY - rect.top, null);
@@ -668,7 +674,7 @@
   // touches[0] grabs the oldest still-held finger instead, which was causing
   // missiles to fire toward a previous touch position on multi-touch devices.
   canvas.addEventListener('touchstart', (e) => {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     const touch = e.changedTouches[0];
     if (!touch) return;
     e.preventDefault();
@@ -680,7 +686,7 @@
     fireMissile(x, y, null);
   }, { passive: false });
   canvas.addEventListener('touchmove', (e) => {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     const touch = e.changedTouches[0];
     if (!touch) return;
     e.preventDefault();
@@ -689,11 +695,15 @@
     setPointer(touch.clientX - rect.left, touch.clientY - rect.top);
   }, { passive: false });
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link, a button or a slider belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'game_over') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
+      return;
     }
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
-    if (state.phase !== 'playing') return;
+    if ((e.key === 'p' || e.key === 'P') && !(control && control.tagName === 'INPUT')) { e.preventDefault(); togglePause(); return; }
+    if (state.phase !== 'playing' || state.paused || control) return;
     if (e.key === 'a' || e.key === 'A') fireMissile(state.mouseX, state.mouseY, 0);
     if (e.key === 's' || e.key === 'S') fireMissile(state.mouseX, state.mouseY, 1);
     if (e.key === 'd' || e.key === 'D') fireMissile(state.mouseX, state.mouseY, 2);
@@ -702,6 +712,7 @@
   // ---------- Phases ----------
   function startGame() {
     state.phase = 'playing';
+    state.paused = false;
     state.score = 0;
     state.wave = 0;
     state.enemies = [];
@@ -713,46 +724,43 @@
     state.awardThreshold = CITY_AWARD_EVERY;
     setupBase();
     startWave(1);
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
     updateHUD();
   }
-  function togglePause() {
-    if (state.phase === 'playing') {
-      state.phase = 'paused';
-      document.body.classList.add('paused');
-    } else if (state.phase === 'paused') {
-      state.phase = 'playing';
-      document.body.classList.remove('paused');
-    }
+
+  // A pause is a card over the playfield: "Pause", or the settings. The wave waits behind it.
+  function pause(card) {
+    if (state.phase !== 'playing') return;
+    state.paused = true;
+    shell.showCard(card || 'pause');
   }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
+  function togglePause() {
+    if (state.paused) resume(); else pause();
+  }
+
+  // The one way a run ends: the six cities are destroyed.
   function gameOver() {
     state.phase = 'game_over';
+    state.paused = false;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('missilecommand_best', String(state.best));
     }
-    showGameOverCard();
-  }
-  function showGameOverCard() {
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <h1><span class="acc">CITIES</span> <span class="acc2">LOST</span></h1>
-      <div class="sub">the meteor swarm got through</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">Score</div><div class="stat-val">${state.score}</div></div>
-        <div class="stat-chip"><div class="stat-label">Wave</div><div class="stat-val">${state.wave}</div></div>
-        <div class="stat-chip hi"><div class="stat-label">Best</div><div class="stat-val">${state.best}</div></div>
-      </div>
-      <button class="big-btn" id="restart-btn">PLAY AGAIN</button>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-wave').textContent = i18n.num(state.wave);
+    shell.showCard('end');
   }
   document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
 
   // =====================================================================
   // RENDERING
@@ -1253,61 +1261,62 @@
   // =====================================================================
   // TWEAKS
   // =====================================================================
-  function setupTweaks() {
-    // Palette
-    const paletteRow = document.getElementById('palette-row');
-    paletteRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.palette);
-      opt.addEventListener('click', () => {
-        TWEAKS.palette = opt.dataset.value;
-        paletteRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === TWEAKS.palette));
-        // Update city colors live
-        const p = P();
-        for (let i = 0; i < state.cities.length; i++) state.cities[i].color = p.cityColors[i];
-        updateHUD();
-        persistTweaks();
-      });
+  const SKIES = ['twilight', 'dawn', 'storm'];
+  const SLIDERS = [
+    ['enemy-speed', 'enemySpeed', 'mc.set.speed', true],
+    ['spawn-rate', 'spawnRate', 'mc.set.rate', true],
+    ['ammo-count', 'ammoCount', 'mc.set.ammo', false],
+    ['blast-radius', 'blastRadius', 'mc.set.burst', true],
+  ];
+  function timesText(value) {
+    const n = Number(value).toFixed(1);
+    return (i18n.lang === 'en' ? n : n.replace('.', ',')) + '\u00a0×';
+  }
+  function renderSettings() {
+    document.querySelector('#set-sky .face').textContent = tx('mc.set.sky', { v: tx('mc.theme.' + TWEAKS.palette) });
+    for (const [id, key, label, times] of SLIDERS) {
+      document.getElementById(id).value = TWEAKS[key];
+      document.getElementById(id + '-label').textContent = tx(label, { v: times ? timesText(TWEAKS[key]) : i18n.num(TWEAKS[key]) });
+    }
+  }
+  function setupSettings() {
+    if (!SKIES.includes(TWEAKS.palette)) TWEAKS.palette = 'twilight';
+    document.getElementById('set-sky').addEventListener('click', () => {
+      TWEAKS.palette = SKIES[(SKIES.indexOf(TWEAKS.palette) + 1) % SKIES.length];
+      // the cities take the colours of the new sky at once
+      const p = P();
+      for (let i = 0; i < state.cities.length; i++) state.cities[i].color = p.cityColors[i];
+      updateHUD(); renderSettings(); persistTweaks();
+      try { draw(); } catch (e) {}
     });
-    const slider = (id, key, valId, fmt) => {
+    for (const [id, key] of SLIDERS) {
       const el = document.getElementById(id);
-      const val = document.getElementById(valId);
-      el.value = TWEAKS[key];
-      val.textContent = fmt(TWEAKS[key]);
-      el.addEventListener('input', () => {
-        TWEAKS[key] = parseFloat(el.value);
-        val.textContent = fmt(TWEAKS[key]);
-        persistTweaks();
-      });
-    };
-    slider('enemy-speed', 'enemySpeed', 'enemy-val', v => `${v.toFixed(1)}×`);
-    slider('spawn-rate', 'spawnRate', 'spawn-val', v => `${v.toFixed(1)}×`);
-    slider('ammo-count', 'ammoCount', 'ammo-val', v => `${v}`);
-    slider('blast-radius', 'blastRadius', 'blast-val', v => `${v.toFixed(1)}×`);
-
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
-      try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {}
+      el.addEventListener('input', () => { TWEAKS[key] = parseFloat(el.value); renderSettings(); persistTweaks(); });
+    }
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
-    document.getElementById('gear-btn').addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {} }
-      else showTweaks();
-    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
-    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch(e) {}
+    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
   }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
-  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch(e) {}
+  setupSettings();
+  document.title = tx('name.missilecommand');
+  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   // ---------- Kick off ----------
   setupBase();

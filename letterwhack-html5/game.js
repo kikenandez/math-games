@@ -1,11 +1,12 @@
 // =====================================================================
-// LETTER WHACK — Retro Arcade Dyslexia Screener (Phase 1)
+// TAPE-LETTRE (Letter Tap; the folder and the storage keys keep the first name, Letter Whack)
+// Retro Arcade Dyslexia Screener (Phase 1)
 // Circus whack-a-mole shell: harlequin CLOWNS pop from striped barrels;
 // tap ONLY the target letter. (Internally the popping actors are still
 // called "moles" — a harmless leftover token; visually they are clowns.)
 // Trains + measures: rapid letter recognition (RAN) and b/d/p/q reversal
 // confusions. All metrics stay local on the player's machine (no network).
-// Companion to PARATROOPERS. UI fully localized EN / FR / ES in-game.
+// Companion to PARATROOPERS. Text in French, English and Spanish.
 // =====================================================================
 
 (() => {
@@ -25,88 +26,20 @@
   window.addEventListener('resize', resize);
   resize();
 
-  // ===== Localization (self-contained; canvas text is never DOM-translated) =====
-  const supported = ['en', 'fr', 'es'];
-  const stored = localStorage.getItem('mathArcadeLang');
-  const param = new URLSearchParams(location.search).get('lang');
-  const LANG = supported.includes(param) ? param : (supported.includes(stored) ? stored : 'en');
-  const speechLang = { en: 'en-US', fr: 'fr-FR', es: 'es-ES' }[LANG];
-
-  const STR = {
-    en: {
-      titleAcc: 'LETTER', titleRest: ' WHACK',
-      sub: 'whack only the target letter — leave the rest alone',
-      intro: "Letters pop up from the holes. <b>Tap only the letter shown at the top</b> — the target. Watch out for look-alike letters like <b>b d p q</b> that face the wrong way. Tapping a wrong letter costs a <b style='color:#ff5c7c'>miss</b>, and letting a target duck back is a miss too. Three misses and it's over.",
-      start: 'START', playAgain: 'PLAY AGAIN', note: 'Practice game — not a diagnosis.',
-      findLetter: 'Find this letter',
-      score: 'Score', level: 'Level', time: 'Time', misses: 'Misses', best: 'Best',
-      levelStart: 'LEVEL', find: 'FIND', wrong: 'WRONG!', escaped: 'ESCAPED!',
-      clear: 'CLEAR', gameAcc: 'GAME', gameRest: ' OVER',
-      tooManyMisses: 'too many misses!', tooManyEscapes: 'too many escapes!',
-      tweaks: 'Tweaks', difficulty: 'Difficulty', easy: 'EASY', normal: 'NORMAL', hard: 'HARD',
-      speed: 'Spawn speed', age: 'Child age',
-      bigTop: 'Big top', day: 'DAY', night: 'NIGHT',
-      ht1: 'THE TARGET', hd1: 'Shown up top — and spoken.',
-      ht2: 'WHACK IT', hd2: 'Tap clowns holding that letter.',
-      ht3: 'DODGE', hd3: 'Leave the look-alikes alone.',
-      warn: "A wrong tap or a target that ducks away is a <b style='color:var(--hot)'>miss</b>. Three misses ends the show.",
-    },
-    fr: {
-      titleAcc: 'TAPE', titleRest: '-LETTRE',
-      sub: 'tapez seulement la lettre cible — laissez les autres tranquilles',
-      intro: "Des lettres sortent des trous. <b>Tapez seulement la lettre affichée en haut</b> — la cible. Attention aux lettres qui se ressemblent comme <b>b d p q</b> et qui sont à l'envers. Taper une mauvaise lettre coûte une <b style='color:#ff5c7c'>erreur</b>, et laisser filer une cible aussi. Trois erreurs et c'est fini.",
-      start: 'JOUER', playAgain: 'REJOUER', note: "Jeu d'entraînement — pas un diagnostic.",
-      findLetter: 'Trouve cette lettre',
-      score: 'Score', level: 'Niveau', time: 'Temps', misses: 'Erreurs', best: 'Record',
-      levelStart: 'NIVEAU', find: 'CIBLE', wrong: 'FAUX !', escaped: 'RATÉ !',
-      clear: 'RÉUSSI', gameAcc: 'FIN', gameRest: ' DE PARTIE',
-      tooManyMisses: "trop d'erreurs !", tooManyEscapes: 'trop de ratés !',
-      tweaks: 'Réglages', difficulty: 'Difficulté', easy: 'FACILE', normal: 'NORMAL', hard: 'DIFFICILE',
-      speed: 'Vitesse', age: "Âge de l'enfant",
-      bigTop: 'Chapiteau', day: 'JOUR', night: 'NUIT',
-      ht1: 'LA CIBLE', hd1: 'Affichée en haut — et dite.',
-      ht2: 'TAPE-LA', hd2: 'Tape les clowns avec cette lettre.',
-      ht3: 'ÉVITE', hd3: 'Laisse les sosies tranquilles.',
-      warn: "Une mauvaise tape ou une cible qui s’échappe, c’est une <b style='color:var(--hot)'>erreur</b>. Trois erreurs et le spectacle est fini.",
-    },
-    es: {
-      titleAcc: 'GOLPEA', titleRest: '-LETRAS',
-      sub: 'golpea solo la letra objetivo — deja las demás en paz',
-      intro: "Salen letras de los agujeros. <b>Golpea solo la letra que se muestra arriba</b> — el objetivo. Cuidado con letras parecidas como <b>b d p q</b> que están al revés. Golpear una letra incorrecta cuesta un <b style='color:#ff5c7c'>fallo</b>, y dejar escapar un objetivo también. Tres fallos y se acabó.",
-      start: 'JUGAR', playAgain: 'JUGAR OTRA VEZ', note: 'Juego de práctica — no es un diagnóstico.',
-      findLetter: 'Encuentra esta letra',
-      score: 'Puntos', level: 'Nivel', time: 'Tiempo', misses: 'Fallos', best: 'Récord',
-      levelStart: 'NIVEL', find: 'BUSCA', wrong: '¡MAL!', escaped: '¡ESCAPÓ!',
-      clear: 'COMPLETADO', gameAcc: 'FIN', gameRest: ' DEL JUEGO',
-      tooManyMisses: '¡demasiados fallos!', tooManyEscapes: '¡demasiados escapes!',
-      tweaks: 'Ajustes', difficulty: 'Dificultad', easy: 'FÁCIL', normal: 'NORMAL', hard: 'DIFÍCIL',
-      speed: 'Velocidad', age: 'Edad del niño',
-      bigTop: 'Carpa', day: 'DÍA', night: 'NOCHE',
-      ht1: 'EL OBJETIVO', hd1: 'Arriba — y se dice en voz alta.',
-      ht2: 'GOLPÉALA', hd2: 'Toca payasos con esa letra.',
-      ht3: 'ESQUIVA', hd3: 'Deja en paz a las parecidas.',
-      warn: "Una mala tocada o un objetivo que escapa es un <b style='color:var(--hot)'>fallo</b>. Tres fallos y se acabó el espectáculo.",
-    },
+  // ===== Localization =====
+  // The card, the HUD and the settings take their text from the keyed tables (../strings.js and this
+  // folder's strings.js), read each time it is shown, so the language changes without a reload. The words
+  // drawn on the playfield keep a small table of their own until the in-play text is rewritten.
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
+  const SPEECH = { en: 'en-US', fr: 'fr-FR', es: 'es-ES' };
+  const CANVAS = {
+    en: { levelStart: 'LEVEL', find: 'FIND', wrong: 'OTHER LETTER', escaped: 'GONE!', clear: 'CLEAR' },
+    fr: { levelStart: 'NIVEAU', find: 'TROUVE', wrong: 'AUTRE LETTRE', escaped: 'REPARTIE\u202f!', clear: 'RÉUSSI' },
+    es: { levelStart: 'NIVEL', find: 'ENCUENTRA', wrong: 'OTRA LETRA', escaped: '¡SE FUE!', clear: 'COMPLETADO' },
   };
-  const T = STR[LANG];
-  function applyStaticText() {
-    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    document.getElementById('title-h1').innerHTML = `<span class="acc">${T.titleAcc}</span>${T.titleRest}`;
-    set('title-sub', T.sub);
-    set('start-btn', T.start);
-    set('title-note', T.note);
-    set('target-label', T.findLetter);
-    set('lbl-score', T.score); set('lbl-level', T.level);
-    set('lbl-time', T.time); set('lbl-misses', T.misses);
-    set('tw-title', T.tweaks); set('tw-diff', T.difficulty);
-    set('tw-easy', T.easy); set('tw-normal', T.normal); set('tw-hard', T.hard);
-    set('tw-speed', T.speed); set('tw-age', T.age);
-    set('tw-bigtop', T.bigTop); set('tw-day', T.day); set('tw-night', T.night);
-    set('how1-t', T.ht1); set('how1-d', T.hd1);
-    set('how2-t', T.ht2); set('how2-d', T.hd2);
-    set('how3-t', T.ht3); set('how3-d', T.hd3);
-    const tp = document.getElementById('title-p'); if (tp) tp.innerHTML = T.warn;
-  }
+  const drawn = (key) => (CANVAS[i18n.lang] || CANVAS.fr)[key];
 
   // ===== Layout =====
   const COLS = 4, ROWS = 3;
@@ -201,7 +134,7 @@
   function saveMetrics() {
     const summary = {
       date: new Date().toISOString(),
-      lang: LANG,
+      lang: i18n.lang,
       age: TWEAKS.age || null,
       level: state.level,
       score: state.score,
@@ -235,7 +168,7 @@
       if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(state.target);
-      u.lang = speechLang;
+      u.lang = SPEECH[i18n.lang] || SPEECH.fr;
       u.rate = 0.85;
       window.speechSynthesis.speak(u);
     } catch (e) { /* speech unavailable — visual target is primary */ }
@@ -249,7 +182,7 @@
     state.misses = 0;
     Object.assign(metrics, newMetrics());
     startLevel();
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
   }
   function startLevel() {
     const cfg = getLevelConfig(state.level);
@@ -264,7 +197,7 @@
     state.floaters = []; state.particles = [];
     updateHUD();
     updateTargetHUD();
-    showFloaterCenter(`${T.levelStart} ${state.level} · ${T.find} ${state.target}`, '#ffd24d');
+    showFloaterCenter(`${drawn('levelStart')} ${state.level}, ${drawn('find')} ${state.target}`, '#ffd24d');
     speakTarget();
   }
 
@@ -344,22 +277,37 @@
       else metrics.otherErrors++;
       state.misses++;
       mole.state = 'dropping'; mole.t = 0; mole.dur = 0.3;
-      showFloater(mole.col, mole.row, T.wrong, '#ff5c7c');
+      showFloater(mole.col, mole.row, drawn('wrong'), '#ff5c7c');
       burst(mole.col, mole.row, '#ff5c7c');
       state.shake = Math.min(0.5, state.shake + 0.3);
-      if (state.misses >= state.maxMisses) gameOver(T.tooManyMisses);
+      if (state.misses >= state.maxMisses) gameOver('tap');
     }
     updateHUD();
   }
+  // A pause is a card over the playfield: "Pause", or the settings. The run waits behind it.
+  function pause(card) {
+    if (state.phase !== 'playing' && state.phase !== 'level_clear') return;
+    state.paused = true;
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
   function togglePause() {
-    if (state.phase !== 'playing') return;
-    state.paused = !state.paused;
+    if (state.paused) resume(); else pause();
   }
   window.addEventListener('keydown', (e) => {
-    if (state.phase === 'title' || state.phase === 'game_over') {
+    // A key pressed on a link, a button or the slider belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if ((state.phase === 'title' || state.phase === 'game_over') && !control) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
     }
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); }
+    if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey && !(control && control.tagName === 'INPUT')) {
+      e.preventDefault(); togglePause();
+    }
   });
   document.getElementById('speak-btn').addEventListener('click', speakTarget);
 
@@ -370,10 +318,11 @@
     lastTime = now;
     if (dt > 0.1) dt = 0.1;
     try {
-      if (state.phase === 'playing' && !state.paused) update(dt);
+      if (state.paused) { /* the run waits behind a card */ }
+      else if (state.phase === 'playing') update(dt);
       else updateIdle(dt);
       draw();
-    } catch (err) { console.error('Letter Whack loop error:', err); }
+    } catch (err) { console.error('Tape-lettre loop error:', err); }
     requestAnimationFrame(loop);
   }
   function updateIdle(dt) { state.elapsed += dt * 0.5; }
@@ -386,7 +335,7 @@
       state.timeLeft = 0;
       const bonus = 100 + state.level * 50;
       state.score += bonus;
-      showFloaterCenter(`${T.levelStart} ${state.level} ${T.clear}  +${bonus}`, '#ffd24d');
+      showFloaterCenter(`${drawn('levelStart')} ${state.level} ${drawn('clear')}  +${bonus}`, '#ffd24d');
       state.level++;
       state.phase = 'level_clear';
       for (const mole of state.moles) {
@@ -417,10 +366,10 @@
           if (m.letter === state.target) {
             metrics.escapes++;
             state.misses++;
-            showFloater(m.col, m.row, T.escaped, '#ff5c7c');
+            showFloater(m.col, m.row, drawn('escaped'), '#ff5c7c');
             state.shake = Math.min(0.3, state.shake + 0.15);
             updateHUD();
-            if (state.misses >= state.maxMisses) gameOver(T.tooManyEscapes);
+            if (state.misses >= state.maxMisses) gameOver('left');
           }
           m.state = 'dropping'; m.t = 0; m.dur = 0.3;
         }
@@ -446,41 +395,33 @@
     } else { state.shakeX = state.shakeY = 0; }
   }
 
-  function gameOver(reason) {
+  // The end card says which of the two events took the last life: a tap on another letter ('tap'),
+  // or a letter asked for that left ('left'). The figures of the run are on the practice log.
+  function gameOver(kind) {
     state.phase = 'game_over';
+    state.paused = false;
+    state.lastEnd = kind === 'left' ? 'left' : 'tap';
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('letterwhack_best', String(state.best));
     }
-    const summary = saveMetrics();
+    saveMetrics();
     state.shake = Math.min(0.6, state.shake + 0.4);
-    showFloaterCenter(reason, '#ff5c7c');
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    const revPct = summary.trials ? Math.round(summary.reversalErrorRate * 100) : 0;
-    const rt = summary.medianRtMs != null ? `${summary.medianRtMs}ms` : '—';
-    card.innerHTML = `
-      <h1><span class="acc">${T.gameAcc}</span>${T.gameRest}</h1>
-      <div class="sub">${reason}</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">${T.score}</div><div class="stat-val">${state.score}</div></div>
-        <div class="stat-chip hi"><div class="stat-label">${T.best}</div><div class="stat-val">${state.best}</div></div>
-        <div class="stat-chip"><div class="stat-label">RT</div><div class="stat-val">${rt}</div></div>
-      </div>
-      <div class="insight">
-        <div class="ih"><span class="t">Look-alike mix-ups</span><span class="pct">${revPct}%</span></div>
-        <div class="bar"><i style="width:${revPct}%"></i></div>
-        <div class="cap">Wrong taps that were a mirror letter — b&#8596;d, p&#8596;q. RT is the median time to spot the target (reading speed). Fewer mix-ups is sharper.</div>
-      </div>
-      <button class="big-btn" id="restart-btn">${T.playAgain}</button>
-      <div class="note">${T.note}</div>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
+    updateHUD();
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    renderEndCard();
+    shell.showCard('end');
   }
+  function renderEndCard() {
+    const what = document.getElementById('end-what');
+    what.setAttribute('data-k', 'lw.end.' + state.lastEnd);
+    what.textContent = tx('lw.end.' + state.lastEnd);
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-level').textContent = i18n.num(state.level);
+  }
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
   document.getElementById('start-btn').addEventListener('click', startGame);
 
   function burst(col, row, color) {
@@ -509,14 +450,23 @@
     state.floaters.push({ x: W / 2, y: H * 0.42, text, color, t: 0, dur: 1.4, big: true });
   }
 
+  // Written only when a value changes: the shared feedback layer watches these nodes.
+  function setText(id, value) {
+    const el = document.getElementById(id);
+    const text = String(value);
+    if (el && el.textContent !== text) el.textContent = text;
+  }
   function updateHUD() {
-    document.getElementById('score').textContent = state.score;
-    document.getElementById('level').textContent = state.level;
-    document.getElementById('time').textContent = Math.ceil(state.timeLeft);
+    setText('score', i18n.num(state.score));
+    setText('level', i18n.num(state.level));
+    setText('time', Math.ceil(state.timeLeft));
     const tChip = document.getElementById('timer-chip');
     if (tChip) tChip.classList.toggle('low', state.phase === 'playing' && state.timeLeft <= 5);
     const pips = document.querySelectorAll('#lives .miss-pip');
     pips.forEach((pip, i) => pip.classList.toggle('spent', i < state.misses));
+    const left = tx('lw.lives', { n: Math.max(0, state.maxMisses - state.misses) });
+    const lives = document.getElementById('lives');
+    if (lives.getAttribute('aria-label') !== left) lives.setAttribute('aria-label', left);
   }
   function updateTargetHUD() {
     document.getElementById('rule-text').textContent = state.target;
@@ -532,7 +482,6 @@
     drawHammer();
     drawParticles();
     drawFloaters();
-    if (state.paused) drawPaused();
     ctx.restore();
   }
   function drawBg() {
@@ -826,81 +775,71 @@
       ctx.restore();
     }
   }
-  function drawPaused() {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
-    ctx.font = 'bold 80px "Lilita One", sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6; ctx.strokeStyle = '#2a1a10';
-    ctx.strokeText('II', W / 2, H / 2);
-    ctx.fillStyle = '#fff7e0'; ctx.fillText('II', W / 2, H / 2);
+  // ===== Settings =====
+  // A card like the others. Each setting is a plain button that says its value; a press moves to the next
+  // value. The speed keeps its slider. A run that was going waits while the card is up.
+  const DIFFICULTIES = ['easy', 'normal', 'hard'];
+  const AGES = ['', '6', '7', '8', '9'];
+  const THEMES = ['day', 'night'];
+  const next = (list, value) => list[(list.indexOf(value) + 1) % list.length];
+  function speedText() {
+    const n = TWEAKS.speed.toFixed(1);
+    return (i18n.lang === 'en' ? n : n.replace('.', ',')) + '\u00a0×';
   }
-
-  // ===== Tweaks =====
-  function setupTweaks() {
-    const diffRow = document.getElementById('diff-row');
-    diffRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.difficulty);
-      opt.addEventListener('click', () => {
-        TWEAKS.difficulty = opt.dataset.value;
-        diffRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === TWEAKS.difficulty));
-        persistTweaks();
-      });
-    });
-    const ageRow = document.getElementById('age-row');
-    ageRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.age);
-      opt.addEventListener('click', () => {
-        TWEAKS.age = TWEAKS.age === opt.dataset.value ? '' : opt.dataset.value;
-        ageRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === TWEAKS.age));
-        persistTweaks();
-      });
-    });
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    face('set-diff', tx('set.diff', { v: tx('diff.' + TWEAKS.difficulty) }));
+    face('set-age', tx('lw.set.age', { v: TWEAKS.age ? tx('lw.age.n', { n: TWEAKS.age }) : tx('lw.age.none') }));
+    face('set-theme', tx('lw.set.theme', { v: tx('lw.theme.' + TWEAKS.theme) }));
+    document.getElementById('speed-label').textContent = tx('lw.set.speed', { v: speedText() });
+  }
+  function setupSettings() {
+    if (!DIFFICULTIES.includes(TWEAKS.difficulty)) TWEAKS.difficulty = 'normal';
+    if (!AGES.includes(TWEAKS.age)) TWEAKS.age = '';
+    if (!THEMES.includes(TWEAKS.theme)) TWEAKS.theme = 'day';
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); });
+    change('set-diff', () => { TWEAKS.difficulty = next(DIFFICULTIES, TWEAKS.difficulty); });
+    change('set-age', () => { TWEAKS.age = next(AGES, TWEAKS.age); });
+    change('set-theme', () => { TWEAKS.theme = next(THEMES, TWEAKS.theme); });
     const sp = document.getElementById('speed');
-    const spVal = document.getElementById('speed-val');
     sp.value = TWEAKS.speed;
-    spVal.textContent = `${TWEAKS.speed.toFixed(1)}×`;
     sp.addEventListener('input', () => {
       TWEAKS.speed = parseFloat(sp.value);
-      spVal.textContent = `${TWEAKS.speed.toFixed(1)}×`;
+      renderSettings();
       persistTweaks();
     });
-    const themeRow = document.getElementById('theme-row');
-    if (themeRow) {
-      themeRow.querySelectorAll('.opt').forEach(opt => {
-        opt.classList.toggle('active', opt.dataset.value === TWEAKS.theme);
-        opt.addEventListener('click', () => {
-          TWEAKS.theme = opt.dataset.value;
-          themeRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === TWEAKS.theme));
-          persistTweaks();
-        });
-      });
-    }
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
       try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
-    document.getElementById('gear-btn').addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {} }
-      else showTweaks();
-    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
     try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
   }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
 
   // ===== Boot =====
-  applyStaticText();
-  setupTweaks();
+  setupSettings();
+  document.title = tx('name.letterwhack');
+  // The language can change while a card is up: what this script wrote is written again.
+  document.addEventListener('mathArcadeLang', () => {
+    document.title = tx('name.letterwhack');
+    renderSettings();
+    if (state.phase === 'game_over') renderEndCard();
+    updateHUD();
+  });
   try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   // Decorative title-screen clowns

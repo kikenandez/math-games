@@ -1,310 +1,259 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr" data-system="2">
 <head>
 <meta charset="utf-8">
-<title>Math Frogger</title>
+<title>La grenouille</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#16210f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Fredoka:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Andika:wght@400;700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Andika:wght@400;700&amp;display=swap"></noscript>
+<link rel="stylesheet" href="../arcade-system.css">
 <style>
+  /* The playfield's own pieces. The HUD keeps the game's dark ground, outline and place; the design system
+     sets only its text: labels in the text face at 14 px, numbers in the display face at 22 px or more, and
+     no other text under 14 px. The game measures the time box and the rule box and fits its grid between them. */
   :root {
-    --ink: #16210f;
-    --ink-soft: rgba(244, 240, 216, 0.58);
-    --paper: #f4f0d8;
-    --gold: #ffd24d;
-    --good: #5cd97a;
-    --hot: #ff5c7c;
-    --cool: #5cd9ff;
-    --panel: rgba(20, 32, 16, 0.93);
-    --panel-solid: #1a2614;
-    --shadow: rgba(4, 12, 2, 0.55);
+    --ink: #16210f; --paper: #f4f0d8; --gold: #ffd24d; --good: #5cd97a; --hot: #ff5c7c; --cool: #5cd9ff;
+    --panel: rgba(20, 32, 16, 0.93); --shadow: rgba(4, 12, 2, 0.55);
   }
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-    background: #16210f; font-family: 'Fredoka', sans-serif; color: var(--paper);
-    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
-  }
-  #game-wrap { position: fixed; inset: 0; overflow: hidden; }
-  canvas#game { display: block; width: 100%; height: 100%; }
-
-  /* ============================ HUD ============================ */
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #16210f; }
   #hud {
-    position: absolute; top: 14px; left: 14px; right: 66px;
+    position: absolute; top: 14px; left: 14px; right: 14px; z-index: 5;
     display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-    pointer-events: none; z-index: 5;
+    pointer-events: none; color: var(--paper);
   }
-  .hud-group { display: flex; gap: 9px; }
-  .badge {
-    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 13px;
-    padding: 6px 13px 7px; box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    display: flex; flex-direction: column; align-items: flex-start; line-height: 1; min-width: 50px;
-  }
-  .badge .label { font-size: 9px; color: var(--ink-soft); letter-spacing: 0.16em; font-weight: 600; text-transform: uppercase; margin-bottom: 4px; white-space: nowrap; }
-  .badge .val { font-family: 'Lilita One', sans-serif; font-size: 22px; color: var(--paper); }
-  .badge.score .val { color: var(--gold); }
-  .badge.round .val { color: var(--good); }
-  .lives-row { display: flex; gap: 5px; align-items: center; height: 22px; }
-  .pip {
-    width: 18px; height: 18px; border-radius: 6px; flex: 0 0 auto;
-    background: var(--hot); border: 2.5px solid var(--paper);
-    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.25);
-    transition: opacity .2s, transform .2s, background .2s;
-  }
-  .pip.spent { background: rgba(255,255,255,0.12); opacity: 0.5; transform: scale(0.82); box-shadow: none; }
-
-  .icon-btn {
-    position: absolute; top: 14px; right: 14px; pointer-events: auto; width: 40px; height: 40px;
+  .hud-group { display: flex; gap: 8px; align-items: flex-start; }
+  .hbadge {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 48px;
+    padding: 6px 10px 6px; line-height: 1;
     background: var(--panel); border: 2.5px solid var(--paper); border-radius: 12px;
     box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
-    font-size: 19px; color: var(--paper); padding: 0; transition: transform 0.1s; z-index: 25;
   }
-  .icon-btn:hover { transform: translateY(-1px); }
-  .icon-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--shadow); }
-
-  /* Countdown timer banner */
-  #target {
-    position: absolute; top: 66px; left: 50%; transform: translateX(-50%);
-    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 13px;
-    padding: 7px 22px 8px; box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    z-index: 5; pointer-events: none; text-align: center; font-family: 'Lilita One', sans-serif;
+  .hbadge .label { font: 700 .875rem/1.2 var(--text); color: var(--papier); white-space: nowrap; }
+  .hbadge .val { font-family: var(--display); font-weight: 700; font-size: 1.375rem; line-height: 1.1; }
+  .hbadge.score .val { color: var(--gold); }
+  .hbadge.round .val { color: var(--good); }
+  .lives-row { display: flex; gap: 5px; align-items: center; height: 24px; }
+  .pip {
+    flex: none; width: 18px; height: 18px; border-radius: 6px;
+    background: var(--hot); border: 2.5px solid var(--paper); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.25);
   }
-  #target .small { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 9px; letter-spacing: 0.22em; color: var(--ink-soft); text-transform: uppercase; margin-bottom: 3px; }
-  #target .eq { font-size: 28px; color: var(--paper); letter-spacing: 0.04em; }
-  #target.warn .eq { color: var(--hot); animation: pulseWarn 0.5s infinite alternate; }
-  @keyframes pulseWarn { to { transform: scale(1.06); } }
-
-  /* Bottom rule banner */
-  #bottom-eq {
-    position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%);
-    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 14px;
-    padding: 8px 26px 10px; box-shadow: 0 5px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    z-index: 5; pointer-events: none; text-align: center; font-family: 'Lilita One', sans-serif; min-width: 244px;
-  }
-  #bottom-eq .small { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 10px; letter-spacing: 0.2em; color: var(--ink-soft); text-transform: uppercase; margin-bottom: 3px; }
-  #bottom-eq .eq { font-size: 26px; color: var(--paper); letter-spacing: 0.04em; white-space: nowrap; }
-  #bottom-eq .eq .op { color: var(--good); }
-  #bottom-eq.cleared .eq { color: var(--good); font-size: 21px; }
-  #bottom-eq.rule-pulse { animation: ruleSwap 0.9s ease-out; }
-  #bottom-eq.rule-warn { animation: ruleWarn 0.5s ease-in-out infinite alternate; }
-  @keyframes ruleWarn {
-    from { transform: translateX(-50%) scale(1); border-color: var(--paper); box-shadow: 0 5px 0 var(--shadow); }
-    to { transform: translateX(-50%) scale(1.04); border-color: var(--hot); box-shadow: 0 5px 0 var(--shadow), 0 0 0 5px rgba(255, 92, 124, 0.5); }
-  }
-  #bottom-eq.rule-warn .small { color: var(--hot); }
-  #bottom-eq.rule-warn .small::after { content: " · RULE CHANGING"; color: var(--hot); font-weight: 700; letter-spacing: 0.16em; }
-  @keyframes ruleSwap {
-    0%   { transform: translateX(-50%) scale(1);   box-shadow: 0 5px 0 var(--shadow); border-color: var(--paper); }
-    25%  { transform: translateX(-50%) scale(1.12); box-shadow: 0 6px 0 var(--shadow), 0 0 0 6px rgba(255, 210, 77, 0.45); border-color: var(--gold); }
-    100% { transform: translateX(-50%) scale(1);   box-shadow: 0 5px 0 var(--shadow); border-color: var(--paper); }
-  }
-
-  /* Mobile controls */
-  #mobile-controls {
-    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
-    display: none; grid-template-columns: 60px 60px 60px; grid-template-rows: 60px 60px; gap: 6px; z-index: 6;
-  }
-  #mobile-controls.show { display: grid; }
-  .mc-btn {
-    border: 2.5px solid var(--paper); background: var(--panel); color: var(--paper); border-radius: 13px;
-    font-family: 'Lilita One', sans-serif; font-size: 22px; cursor: pointer;
+  .pip.spent { background: rgba(255,255,255,0.12); border-color: rgba(244,240,216,0.45); transform: scale(0.82); box-shadow: none; }
+  .icon-btn {
+    pointer-events: auto; flex: none; display: flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px; padding: 0; cursor: pointer; color: var(--paper);
+    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 12px;
     box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
   }
+
+  /* The time left, above the grid. Under ten seconds the number turns red; it does not pulse. */
+  #target {
+    position: absolute; top: 80px; left: 50%; transform: translateX(-50%); z-index: 5;
+    padding: 6px 20px 7px; pointer-events: none; text-align: center; color: var(--paper);
+    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 13px;
+    box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
+  }
+  #target .small, #bottom-eq .small { font: 700 .875rem/1.3 var(--text); color: var(--papier); }
+  #bottom-eq .small, #bottom-eq .eq { text-wrap: balance; }
+  #target .eq { font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1.1; white-space: nowrap; }
+  #target .unit { margin-left: 4px; font: 700 1rem/1 var(--text); }
+  #target.warn .eq { color: var(--hot); }
+
+  /* The rule to follow, under the grid. */
+  #bottom-eq {
+    position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); z-index: 5;
+    min-width: 244px; padding: 7px 24px 9px; pointer-events: none; text-align: center; color: var(--paper);
+    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 14px;
+    box-shadow: 0 5px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
+  }
+  #bottom-eq .eq { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.15; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+  #bottom-eq .eq b { font-weight: inherit; color: var(--good); }
+  #bottom-eq.cleared .eq { color: var(--good); font-size: 21px; }
+  #bottom-eq.rule-pulse { animation: ruleSwap 0.9s ease-out; }
+  #bottom-eq.rule-warn { animation: ruleWarn 0.5s ease-in-out infinite alternate; border-color: var(--hot); }
+  @keyframes ruleWarn {
+    from { box-shadow: 0 5px 0 var(--shadow); }
+    to { box-shadow: 0 5px 0 var(--shadow), 0 0 0 5px rgba(255, 92, 124, 0.5); }
+  }
+  @keyframes ruleSwap {
+    0%   { box-shadow: 0 5px 0 var(--shadow); border-color: var(--paper); }
+    25%  { box-shadow: 0 6px 0 var(--shadow), 0 0 0 6px rgba(255, 210, 77, 0.45); border-color: var(--gold); }
+    100% { box-shadow: 0 5px 0 var(--shadow); border-color: var(--paper); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #bottom-eq.rule-pulse, #bottom-eq.rule-warn { animation: none; }
+    #bottom-eq.rule-warn { box-shadow: 0 5px 0 var(--shadow), 0 0 0 5px rgba(255, 92, 124, 0.5); }
+  }
+
+  /* The four direction buttons of a touch screen. */
+  #mobile-controls {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 6;
+    display: none; grid-template-columns: 60px 60px 60px; grid-template-rows: 60px 60px; gap: 6px;
+  }
+  #mobile-controls.show { display: grid; }
+  /* with the four buttons on screen, the rule box sits above them */
+  .touch #bottom-eq { bottom: 150px; }
+  .mc-btn {
+    display: grid; place-items: center; padding: 0; cursor: pointer; color: var(--paper); touch-action: manipulation;
+    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 13px;
+    box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
+  }
+  .mc-btn .ico { width: 28px; height: 28px; stroke-width: 2.5; }
   .mc-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--shadow); }
   #mc-up { grid-column: 2; grid-row: 1; } #mc-left { grid-column: 1; grid-row: 2; }
   #mc-down { grid-column: 2; grid-row: 2; } #mc-right { grid-column: 3; grid-row: 2; }
 
-  /* ============================ SETTINGS ============================ */
-  #tweaks {
-    position: absolute; top: 62px; right: 14px; width: 250px; pointer-events: auto;
-    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 16px;
-    box-shadow: 0 8px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    padding: 13px 15px 15px; z-index: 30; display: none; color: var(--paper);
-  }
-  #tweaks.open { display: block; }
-  #tweaks h3 { font-family: 'Lilita One', sans-serif; font-size: 16px; margin: 0 0 12px; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: space-between; }
-  #tweaks .close { background: none; border: none; cursor: pointer; color: var(--ink-soft); font-size: 21px; font-family: 'Lilita One', sans-serif; line-height: 1; }
-  .tweak-row { margin: 0 0 11px; }
-  .tweak-row:last-child { margin-bottom: 0; }
-  .tweak-row .lbl { display: flex; justify-content: space-between; font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-soft); margin-bottom: 5px; }
-  .tweak-row input[type=range] { width: 100%; accent-color: var(--good); }
-  .tweak-row .opts { display: flex; gap: 5px; }
-  .tweak-row .opt {
-    flex: 1; text-align: center; padding: 6px 4px; border: 2px solid rgba(244,240,216,0.5); border-radius: 9px;
-    background: rgba(0,0,0,0.3); color: var(--paper); font-family: 'Lilita One', sans-serif; font-size: 11px;
-    cursor: pointer; transition: all 0.12s;
-  }
-  .tweak-row .opt.active { background: var(--good); color: var(--ink); border-color: var(--good); box-shadow: 0 2px 0 var(--shadow); }
-
-  /* ============================ OVERLAY ============================ */
-  .overlay {
-    position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 18px;
-    background: radial-gradient(ellipse at 50% 40%, rgba(20,32,16,0.55), rgba(2,8,1,0.9));
-  }
-  .overlay.hidden { display: none !important; }
-  .card {
-    position: relative; background: var(--panel-solid); border: 3px solid var(--paper); border-radius: 24px;
-    box-shadow: 0 14px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.12);
-    padding: 30px 36px 32px; text-align: center; width: min(600px, calc(100vw - 28px));
-    max-height: calc(100vh - 32px); overflow-y: auto;
-  }
-  .card::-webkit-scrollbar { width: 0; }
-  .card h1 { font-family: 'Lilita One', sans-serif; font-size: clamp(34px, 5.2vw, 48px); line-height: 1.06; margin: 0; color: var(--paper); letter-spacing: 0.01em; text-shadow: 0 3px 0 var(--shadow); white-space: nowrap; }
-  .card h1 .acc { color: var(--good); }
-  .card .sub { font-family: 'Fredoka', sans-serif; font-weight: 600; color: var(--ink-soft); font-size: 14px; margin: 11px 0 0; }
-  .card p { font-family: 'Fredoka', sans-serif; font-size: 13px; line-height: 1.55; color: rgba(244,240,216,0.82); margin: 18px 0 0; }
-  .card p b { color: var(--paper); }
-
-  /* How-to strip */
-  .how { display: flex; gap: 9px; justify-content: center; margin: 24px 0 2px; }
-  .how .step { flex: 1; background: rgba(0,0,0,0.26); border: 2px solid rgba(244,240,216,0.3); border-radius: 16px; padding: 14px 10px 13px; }
-  .how .step.s1 { border-color: rgba(255,210,77,0.5); } .how .step.s2 { border-color: rgba(92,217,255,0.5); } .how .step.s3 { border-color: rgba(92,217,122,0.55); }
-  .how .step .demo { display: flex; gap: 4px; justify-content: center; align-items: center; margin-bottom: 11px; height: 36px; }
-  .how .step .t { font-family: 'Lilita One', sans-serif; font-size: 13px; letter-spacing: 0.04em; }
-  .how .step.s1 .t { color: var(--gold); } .how .step.s2 .t { color: var(--cool); } .how .step.s3 .t { color: var(--good); }
-  .how .step .d { font-size: 11px; line-height: 1.35; color: var(--ink-soft); margin-top: 5px; }
-
-  .rule-pill { font-family: 'Lilita One', sans-serif; font-size: 12px; letter-spacing: 0.04em; padding: 6px 11px; border-radius: 9px; background: var(--good); color: var(--ink); border: 2.5px solid var(--ink); white-space: nowrap; }
-  .keycap { font-family: 'Lilita One', sans-serif; font-size: 14px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: rgba(0,0,0,0.4); border: 2px solid rgba(244,240,216,0.5); color: var(--paper); }
-  .lily-demo { display: flex; gap: 5px; align-items: center; }
-  .belly { font-family: 'Lilita One', sans-serif; font-size: 14px; color: var(--good); }
-  .pad { width: 26px; height: 26px; border-radius: 50%; background: #3aa45a; border: 2.5px solid var(--ink); }
-
-  .keys-note { font-size: 11px; color: var(--ink-soft); margin-top: 14px; }
-  .keys-note kbd { font-family: 'Lilita One', sans-serif; background: rgba(0,0,0,0.4); border: 1.5px solid rgba(244,240,216,0.4); border-radius: 5px; padding: 1px 6px; font-size: 11px; color: var(--paper); }
-
-  .big-btn {
-    font-family: 'Lilita One', sans-serif; font-size: 25px; letter-spacing: 0.05em;
-    background: linear-gradient(180deg, #7be59a, var(--good)); color: var(--ink);
-    border: 3px solid var(--paper); border-radius: 14px; padding: 12px 44px; margin-top: 24px;
-    box-shadow: 0 6px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.4); cursor: pointer; white-space: nowrap;
-    transition: transform 0.1s, box-shadow 0.1s;
-  }
-  .big-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.4); }
-  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.4); }
-
-  .stats-row { display: flex; gap: 9px; justify-content: center; margin: 22px 0 0; flex-wrap: wrap; }
-  .stat-chip { flex: 1; min-width: 84px; background: rgba(0,0,0,0.28); border: 2px solid rgba(244,240,216,0.4); border-radius: 14px; padding: 12px 8px; }
-  .stat-chip .stat-label { font-size: 9px; color: var(--ink-soft); letter-spacing: 0.13em; font-weight: 600; text-transform: uppercase; }
-  .stat-chip .stat-val { font-family: 'Lilita One', sans-serif; font-size: 26px; color: var(--paper); margin-top: 4px; }
-  .stat-chip.hi { background: rgba(255,210,77,0.15); border-color: var(--gold); }
-  .stat-chip.hi .stat-val { color: var(--gold); }
-
   @media (max-width: 640px) {
-    .card { padding: 22px 18px 24px; }
-    .how .step .d { display: none; }
-    #target { top: 60px; padding: 6px 16px 7px; }
+    #target { top: 80px; padding: 5px 16px 6px; }
     #target .eq { font-size: 22px; }
-    /* Smaller touch pad, and lift the rule card clear of it. */
+    /* Smaller touch pad, and lift the rule box clear of it. */
     #mobile-controls { grid-template-columns: 52px 52px 52px; grid-template-rows: 52px 52px; gap: 5px; bottom: 6px; }
-    .mc-btn { font-size: 20px; }
-    #bottom-eq { bottom: 124px; min-width: 0; padding: 6px 16px 7px; max-width: calc(100vw - 28px); }
+    /* its width is its words' (a box centred with left: 50% would otherwise wrap at half the screen) */
+    #bottom-eq, .touch #bottom-eq { bottom: 124px; min-width: 0; width: max-content; padding: 6px 16px 7px; max-width: calc(100vw - 28px); }
     #bottom-eq .eq { font-size: 20px; white-space: normal; }
   }
+
+  /* The three small pictures of the steps. */
+  .demo .bub { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--encre); border-radius: 50%; background: var(--papier); font: 700 14px/1 var(--text); }
+  .demo .bub.t { background: var(--jeton); }
+  .demo .ico { width: 18px; height: 18px; }
+  .demo .lily { width: 36px; height: 36px; border: 2px solid var(--encre); border-radius: 50%; background: conic-gradient(from 20deg, var(--papier) 45deg, #5cd97a 0); }
 </style>
-<link rel="stylesheet" href="../arcade-polish.css">
+<script src="../i18n.js"></script>
+<script src="../strings.js"></script>
+<script src="strings.js"></script>
 </head>
 <body>
-<div id="game-wrap">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol><symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M16 12H8M11.5 8.5L8 12l3.5 3.5"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12h8M12.5 8.5L16 12l-3.5 3.5"/></symbol><symbol id="mark" viewBox="0 0 48 48"><rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#ffd24d" stroke="#0a0e1e" stroke-width="3"/><g fill="none" stroke="#0a0e1e" stroke-width="3.2"><g id="mark-b"><circle cx="17.4" cy="17.6" r="3.9"/><path d="M11.9 6.4v16.7"/></g><use href="#mark-b" transform="translate(48 0) scale(-1 1)"/><use href="#mark-b" transform="translate(0 48) scale(1 -1)"/><use href="#mark-b" transform="translate(48 48) scale(-1 -1)"/></g></symbol></defs></svg>
+<div id="game-wrap" class="stage" style="--fond:#16210f">
   <canvas id="game"></canvas>
 
-  <!-- HUD -->
-  <div id="hud">
+  <div id="hud" data-play>
     <div class="hud-group">
-      <div class="badge score"><span class="label">Score</span><span class="val" id="score">0</span></div>
-      <div class="badge round"><span class="label">Round</span><span class="val" id="round">1</span></div>
+      <div class="hbadge score"><span class="label" data-k="hud.score">Score</span><span class="val" id="score">0</span></div>
+      <div class="hbadge round"><span class="label" data-k="hud.round">Manche</span><span class="val" id="round">1</span></div>
     </div>
     <div class="hud-group">
-      <div class="badge lives">
-        <span class="label">Lives</span>
-        <span class="lives-row" id="lives"><span class="pip"></span><span class="pip"></span><span class="pip"></span></span>
-      </div>
+      <div class="hbadge lives"><span class="label" data-k="hud.lives">Vies</span><span class="lives-row" id="lives" role="img" aria-label="Vies restantes&nbsp;: 3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></span></div>
+      <button type="button" class="icon-btn" id="gear-btn" data-k-attr="aria-label:settings;title:settings" aria-label="Réglages" title="Réglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg></button>
     </div>
   </div>
 
-  <button class="icon-btn" id="gear-btn" title="Settings">⚙</button>
-
-  <div id="target">
-    <div class="small" id="hud-sub">Time Left</div>
-    <div class="eq" id="countdown-eq">60s</div>
+  <div id="target" data-play>
+    <div class="small" data-k="hud.time">Temps</div>
+    <div class="eq"><span id="countdown-eq">60</span><span class="unit">s</span></div>
   </div>
 
-  <div id="bottom-eq">
-    <div class="small">Eat the rule · fill the belly</div>
-    <div class="eq" id="bottom-eq-text">—</div>
+  <div id="bottom-eq" data-play>
+    <div class="small" id="bottom-sub">Mangés&nbsp;: 0 sur 10, série de 0</div>
+    <div class="eq" id="bottom-eq-text">Mange les <b>nombres pairs</b></div>
   </div>
 
-  <div id="mobile-controls">
-    <button class="mc-btn" id="mc-up">↑</button>
-    <button class="mc-btn" id="mc-left">←</button>
-    <button class="mc-btn" id="mc-down">↓</button>
-    <button class="mc-btn" id="mc-right">→</button>
+  <div id="mobile-controls" data-play>
+    <button type="button" class="mc-btn" id="mc-up" data-k-attr="aria-label:dir.up" aria-label="Haut"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    <button type="button" class="mc-btn" id="mc-left" data-k-attr="aria-label:dir.left" aria-label="Gauche"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <button type="button" class="mc-btn" id="mc-down" data-k-attr="aria-label:dir.down" aria-label="Bas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+    <button type="button" class="mc-btn" id="mc-right" data-k-attr="aria-label:dir.right" aria-label="Droite"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </div>
 
-  <!-- Settings -->
-  <div id="tweaks">
-    <h3><span>Settings</span> <button class="close" id="tweaks-close">×</button></h3>
-    <div class="tweak-row">
-      <div class="lbl"><span>Difficulty</span></div>
-      <div class="opts" id="diff-row">
-        <div class="opt" data-value="easy">EASY</div>
-        <div class="opt active" data-value="normal">NORMAL</div>
-        <div class="opt" data-value="hard">HARD</div>
-      </div>
-    </div>
-    <div class="tweak-row">
-      <div class="lbl"><span>Time of day</span></div>
-      <div class="opts" id="theme-row">
-        <div class="opt active" data-value="day">DAY</div>
-        <div class="opt" data-value="dusk">DUSK</div>
-        <div class="opt" data-value="night">NIGHT</div>
-      </div>
-    </div>
-    <div class="tweak-row">
-      <div class="lbl"><span>Traffic speed</span><span id="traffic-val">1.0×</span></div>
-      <input type="range" min="0.5" max="2.5" step="0.1" value="1" id="traffic">
-    </div>
-    <div class="tweak-row">
-      <div class="lbl"><span>River speed</span><span id="river-val">1.0×</span></div>
-      <input type="range" min="0.5" max="2.5" step="0.1" value="1" id="river">
-    </div>
-  </div>
-
-  <!-- Title -->
   <div class="overlay" id="overlay">
-    <div class="card" id="title-card">
-      <h1><span class="acc">MATH</span> FROGGER</h1>
-      <div class="sub">snack the numbers that fit the rule — beat the clock</div>
-
-      <div class="how">
-        <div class="step s1">
-          <div class="demo"><span class="rule-pill">EAT EVEN</span></div>
-          <div class="t">1 · READ</div>
-          <div class="d">Each round sets a rule: even, odd, multiples, primes.</div>
-        </div>
-        <div class="step s2">
-          <div class="demo"><span class="keycap">←</span><span class="keycap">↑</span><span class="keycap">→</span></div>
-          <div class="t">2 · HOP</div>
-          <div class="d">Cross road &amp; river to eat matches. Wrong = −2s.</div>
-        </div>
-        <div class="step s3">
-          <div class="demo"><span class="lily-demo"><span class="belly">10/10</span><span class="pad"></span></span></div>
-          <div class="t">3 · LEAP</div>
-          <div class="d">Fill the belly, then jump to the lily pad to win.</div>
-        </div>
+    <main class="card" id="card">
+      <div class="chrome">
+        <a class="link back" href="../index.html" data-k-attr="aria-label:back.aria" aria-label="Retour à tous les jeux"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg><span data-k="back">Jeux</span></a>
+        <button type="button" class="snd l2" data-sound aria-pressed="true" aria-label="Son activé" title="Son activé"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound-on"/></svg></span></button>
+        <div class="lang l2" role="radiogroup" data-k-attr="aria-label:langgroup" aria-label="Langue"><span class="face"><button type="button" role="radio" aria-checked="true" tabindex="0" data-lang="fr" lang="fr" aria-label="Français">FR</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-lang="es" lang="es" aria-label="Español">ES</button></span></div>
       </div>
+      <div class="lockup"><span class="emblem pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="#a8e0f5"/>
+<rect y="0" width="200" height="22" fill="#3a7a3a"/>
+<g>
+<circle cx="30" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="30" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">8</text>
+<circle cx="70" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="70" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">12</text>
+<circle cx="110" cy="11" r="9" fill="#7ae89a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="110" y="14" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#1c2a18">15</text>
+<circle cx="150" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="150" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">7</text>
+<circle cx="180" cy="11" r="8" fill="#3aa45a" stroke="#1c5a2a" stroke-width="1.5"/>
+<text x="180" y="14" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1c2a18">3</text>
+</g>
+<rect y="24" width="200" height="30" fill="#4a8acf"/>
+<rect x="40" y="30" width="60" height="10" rx="5" fill="#8b5a2b" stroke="#3a2418" stroke-width="1.5"/>
+<rect x="130" y="44" width="50" height="8" rx="4" fill="#8b5a2b" stroke="#3a2418" stroke-width="1.5"/>
+<rect y="54" width="200" height="12" fill="#6cc26b"/>
+<rect y="66" width="200" height="36" fill="#3a3a3e"/>
+<line x1="0" y1="78" x2="200" y2="78" stroke="#ffd24d" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="0" y1="90" x2="200" y2="90" stroke="#ffd24d" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="30" y="68" width="36" height="10" rx="2" fill="#e85a5a" stroke="#1c2a18" stroke-width="1.5"/>
+<rect x="40" y="68" width="18" height="5" fill="#1c2a18"/>
+<rect x="120" y="80" width="36" height="10" rx="2" fill="#5aa8e8" stroke="#1c2a18" stroke-width="1.5"/>
+<rect x="130" y="80" width="18" height="5" fill="#1c2a18"/>
+<rect y="102" width="200" height="18" fill="#6cc26b"/>
+<g transform="translate(100, 110)">
+<ellipse cx="-5" cy="-1" rx="5" ry="3" fill="#3a7a3a" stroke="#1c2a18" stroke-width="1.2"/>
+<ellipse cx="5" cy="-1" rx="5" ry="3" fill="#3a7a3a" stroke="#1c2a18" stroke-width="1.2"/>
+<ellipse cx="0" cy="-3" rx="7" ry="6" fill="#6cc26b" stroke="#1c2a18" stroke-width="1.5"/>
+<circle cx="-3" cy="-7" r="3" fill="#6cc26b" stroke="#1c2a18" stroke-width="1"/>
+<circle cx="3" cy="-7" r="3" fill="#6cc26b" stroke="#1c2a18" stroke-width="1"/>
+<circle cx="-3" cy="-7" r="1.8" fill="#fff"/>
+<circle cx="3" cy="-7" r="1.8" fill="#fff"/>
+<circle cx="-3" cy="-7" r="1" fill="#1c2a18"/>
+<circle cx="3" cy="-7" r="1" fill="#1c2a18"/>
+</g>
+<rect x="4" y="4" width="50" height="14" rx="3" fill="#1c2a18" stroke="#f4f0d8" stroke-width="1.5"/>
+<text x="29" y="14" text-anchor="middle" font-family="Lilita One" font-size="8" fill="#f4f0d8">7+8=?</text>
+</svg></span><h1 class="cname disp" data-card-heading>La grenouille</h1></div>
 
-      <p>Grab glowing gold <b>clocks</b> for bonus seconds, and stay sharp — the rule <b>swaps mid-round</b>. Cars squash, water drowns. Tune pace &amp; difficulty in <b>⚙ Settings</b>.</p>
-      <div class="keys-note">Keys — <kbd>↑↓←→</kbd> or <kbd>WASD</kbd> hop · <kbd>P</kbd> pause</div>
+      <section data-card="title" data-heading="name.mathfrogger">
+        <p class="cline" data-k="fg.line">Mange les nombres que la règle demande, puis saute sur le nénuphar.</p>
+        <ol class="steps">
+        <li class="step"><span class="demo" aria-hidden="true"><span class="bub t">4</span><span class="bub">7</span></span><span class="stitle"><span class="badge" role="img" aria-label="Étape 1 sur 3">1</span><span data-k="fg.st1">Lis</span></span><p data-k="fg.st1s">Chaque manche a une règle&nbsp;: pairs, impairs, multiples ou nombres premiers. Elle est écrite sous le jeu.</p></li>
+        <li class="step"><span class="demo" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#i-left"/></svg><svg class="ico" viewBox="0 0 24 24"><use href="#i-up"/></svg><svg class="ico" viewBox="0 0 24 24"><use href="#i-right"/></svg></span><span class="stitle"><span class="badge" role="img" aria-label="Étape 2 sur 3">2</span><span data-k="fg.st2">Saute</span></span><p data-k="fg.st2s">Traverse la route et la rivière pour manger les nombres qui suivent la règle. Un autre nombre coûte 2 secondes.</p></li>
+        <li class="step"><span class="demo" aria-hidden="true"><span class="lily"></span></span><span class="stitle"><span class="badge" role="img" aria-label="Étape 3 sur 3">3</span><span data-k="fg.st3">Arrive</span></span><p data-k="fg.st3s">Après dix bons nombres, le ventre est plein&nbsp;: saute sur le nénuphar pour finir la manche.</p></li>
+        </ol>
+        <p class="rule" data-k="fg.rule">Tu as trois vies et un chrono. Une voiture, l’eau ou le chrono à zéro coûtent une vie. Les horloges dorées donnent des secondes. La règle change en cours de manche&nbsp;: le cadre sous le jeu clignote juste avant.</p>
+        <p class="keys" data-k="fg.keys" data-k-html>Au clavier&nbsp;: flèches ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> pour sauter, <kbd>P</kbd> pour la pause.</p>
+        <div class="cta"><button type="button" class="btn l2 primary" id="start-btn" data-primary><span class="face" data-k="play">Jouer</span></button></div>
+      </section>
 
-      <button class="big-btn" id="start-btn">START</button>
-    </div>
+      <section data-card="end" data-heading="over" hidden>
+        <p class="what" id="end-what" data-k="fg.end.car">Une voiture a touché la grenouille&nbsp;: c’était ta dernière vie.</p>
+        <div class="chips">
+          <div class="chip"><span class="lab" data-k="hud.score">Score</span><span class="val disp num" id="end-score">0</span></div>
+          <div class="chip"><span class="lab" data-k="hud.best">Record</span><span class="val disp num" id="end-best">0</span></div>
+          <div class="chip"><span class="lab" data-k="hud.round">Manche</span><span class="val disp num" id="end-round">1</span></div>
+        </div>
+        <p class="tagline" data-best-tag hidden><span class="tag" data-k="newbest">Nouveau record&#8239;!</span></p>
+        <div class="cta"><button type="button" class="btn l2 primary" id="restart-btn" data-primary><span class="face" data-k="again">Rejouer</span></button></div>
+      </section>
+
+      <section data-card="pause" data-heading="pause" data-escape hidden>
+        <div class="cta"><button type="button" class="btn l2 primary" id="resume-btn" data-primary><span class="face" data-k="resume">Reprendre</span></button><button type="button" class="btn plain l2" id="pause-settings"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span data-k="settings">Réglages</span></span></button></div>
+      </section>
+
+      <section data-card="settings" data-heading="settings" data-escape hidden>
+        <div class="opts">
+          <button type="button" class="btn plain l2" id="set-diff"><span class="face">Difficulté&nbsp;: normale</span></button>
+          <button type="button" class="btn plain l2" id="set-theme"><span class="face">Décor&nbsp;: de jour</span></button>
+          <label class="range"><span id="traffic-label">Vitesse des voitures&nbsp;: 1,0&nbsp;×</span><input type="range" min="0.5" max="2.5" step="0.1" value="1" id="traffic"></label>
+          <label class="range"><span id="river-label">Vitesse de la rivière&nbsp;: 1,0&nbsp;×</span><input type="range" min="0.5" max="2.5" step="0.1" value="1" id="river"></label>
+        </div>
+        <p class="hint" data-k="fg.set.hint">La difficulté change le temps de chaque manche. Elle compte à partir de la prochaine manche.</p>
+        <div class="cta"><button type="button" class="btn l2 primary" id="settings-done" data-primary><span class="face" data-k="resume">Reprendre</span></button></div>
+      </section>
+    </main>
   </div>
 </div>
+<script>window.MathArcadeI18n && MathArcadeI18n.apply(document);</script>
 
-<script src="../i18n.js"></script>
+<!-- The words drawn on the playfield still come from the older dictionary, which reads the language once:
+     this page reloads to change language, and its card is marked so that the dictionary leaves it alone. -->
+<script src="../i18n-legacy.js"></script>
 <script src="../storage.js"></script>
 <script src="../game-shell.js"></script>
 <script src="../arcade-juice.js"></script>

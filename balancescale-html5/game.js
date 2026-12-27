@@ -1,9 +1,13 @@
 // =====================================================================
-// BALANCE SCALE — HTML5 cartoon redesign
+// LA BALANCE (Balance Scale)
 // Levels adapted from kikenandez/retroGames balancescale.py
 // =====================================================================
 
 (() => {
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
+
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -22,14 +26,16 @@
 
   // ---------- Symbols (cute-fruit theme — keys kept for level-data compatibility) ----------
   const SYMBOLS = {
-    circle:   { display: 'Apple',      fruit: 'apple',      color: '#e84545', dark: '#8a2c2c' },
-    square:   { display: 'Orange',     fruit: 'orange',     color: '#ff9933', dark: '#a8540f' },
-    triangle: { display: 'Watermelon', fruit: 'watermelon', color: '#ee6f88', dark: '#7d2638' },
-    diamond:  { display: 'Banana',     fruit: 'banana',     color: '#f4c93b', dark: '#a8841c' },
-    star:     { display: 'Grapes',     fruit: 'grapes',     color: '#9156c4', dark: '#5a3275' },
+    circle:   { fruit: 'apple',      color: '#e84545', dark: '#8a2c2c' },
+    square:   { fruit: 'orange',     color: '#ff9933', dark: '#a8540f' },
+    triangle: { fruit: 'watermelon', color: '#ee6f88', dark: '#7d2638' },
+    diamond:  { fruit: 'banana',     color: '#f4c93b', dark: '#a8841c' },
+    star:     { fruit: 'grapes',     color: '#9156c4', dark: '#5a3275' },
   };
   const SYMBOL_ORDER = ['circle', 'square', 'triangle', 'diamond', 'star'];
-  const displayName = (sym) => (SYMBOLS[sym] && SYMBOLS[sym].display) || sym;
+  // The fruit's name is in strings.js: bare ("pomme") for a list of values, with its article ("la pomme") in a sentence.
+  const displayName = (sym) => tx('bs.fruit.' + SYMBOLS[sym].fruit);
+  const theName = (sym) => tx('bs.the.' + SYMBOLS[sym].fruit);
 
   // ---------- Levels (from balancescale.py) ----------
   const LEVELS = [
@@ -37,31 +43,16 @@
       symbols: ['circle'],
       values: { circle: 4 },
       clues: [[[['circle', 2]], 8]],
-      hints: [
-        'Only one symbol appears here.',
-        'Two circles add to 8, so each circle is half of 8.',
-        'Answer: circle = 4.',
-      ],
     },
     {
       symbols: ['circle', 'square'],
       values: { circle: 4, square: 7 },
       clues: [[[['circle', 2]], 8], [[['circle', 1], ['square', 1]], 11]],
-      hints: [
-        'Solve the single-symbol clue first.',
-        'Once you know circle, plug it into the second clue.',
-        'circle = 4, so square = 11 − 4.',
-      ],
     },
     {
       symbols: ['triangle', 'square'],
       values: { triangle: 5, square: 8 },
       clues: [[[['triangle', 2]], 10], [[['triangle', 1], ['square', 1]], 13]],
-      hints: [
-        'Two triangles equal 10.',
-        'Use triangle\'s value in the second clue.',
-        'triangle = 5, square = 8.',
-      ],
     },
     {
       symbols: ['circle', 'square', 'triangle'],
@@ -70,11 +61,6 @@
         [[['circle', 2], ['square', 1]], 11],
         [[['square', 1], ['triangle', 1]], 12],
         [[['circle', 1], ['triangle', 1]], 10],
-      ],
-      hints: [
-        'Add all three clues together to learn 2·(c+s+t).',
-        'Then subtract individual clues to isolate symbols.',
-        'circle = 3, square = 5, triangle = 7.',
       ],
     },
     {
@@ -85,11 +71,6 @@
         [[['circle', 1], ['square', 1]], 8],
         [[['square', 1], ['triangle', 1]], 15],
       ],
-      hints: [
-        'Start with the clue that uses one symbol only.',
-        'Substitute upward through the chain of clues.',
-        'circle = 2, then square = 6, then triangle = 9.',
-      ],
     },
     {
       symbols: ['circle', 'square', 'diamond'],
@@ -98,11 +79,6 @@
         [[['circle', 1], ['square', 1]], 11],
         [[['square', 1], ['diamond', 1]], 17],
         [[['circle', 2], ['diamond', 1]], 18],
-      ],
-      hints: [
-        'Try subtracting one clue from another.',
-        'Clue 3 minus 2·clue 1 isolates a single symbol.',
-        'circle = 4, square = 7, diamond = 10.',
       ],
     },
     {
@@ -113,11 +89,6 @@
         [[['square', 2]], 10],
         [[['triangle', 1], ['diamond', 1]], 14],
       ],
-      hints: [
-        'Solve the all-square clue first.',
-        'Then plug square into the first clue.',
-        'triangle = 3, square = 5, diamond = 11.',
-      ],
     },
     {
       symbols: ['circle', 'square', 'triangle', 'diamond'],
@@ -127,11 +98,6 @@
         [[['circle', 2], ['square', 1]], 8],
         [[['triangle', 1], ['diamond', 1]], 15],
         [[['square', 1], ['diamond', 1]], 13],
-      ],
-      hints: [
-        'Clue 2 has only two symbols and constrains circle and square.',
-        'Use clue 4 to relate square and diamond.',
-        'circle = 2, square = 4, triangle = 6, diamond = 9.',
       ],
     },
     // ----- New levels (9–15) — added in v1.1 -----
@@ -144,11 +110,6 @@
         [[['circle', 1], ['triangle', 1], ['star', 1]], 20],
         [[['square', 1], ['triangle', 1]], 12],
       ],
-      hints: [
-        'Clue 4 only uses square and triangle.',
-        'Use clue 1 to solve circle once square is known.',
-        'circle = 3, square = 7, triangle = 5, star = 12.',
-      ],
     },
     {
       symbols: ['triangle', 'diamond', 'star'],
@@ -159,11 +120,6 @@
         [[['triangle', 1], ['diamond', 2]], 16],
         [[['star', 1], ['triangle', 1]], 13],
       ],
-      hints: [
-        'Solve triangle from the single-symbol clue.',
-        'Plug triangle into clue 3 to find diamond.',
-        'triangle = 4, diamond = 6, star = 9.',
-      ],
     },
     {
       symbols: ['circle', 'square', 'triangle', 'star'],
@@ -173,11 +129,6 @@
         [[['square', 1], ['circle', 1]], 7],
         [[['triangle', 1], ['square', 1]], 13],
         [[['star', 1], ['circle', 1]], 13],
-      ],
-      hints: [
-        'Three circles equal 6 — that pins circle immediately.',
-        'Then chain through square, triangle, and star.',
-        'circle = 2, square = 5, triangle = 8, star = 11.',
       ],
     },
     {
@@ -190,11 +141,6 @@
         [[['diamond', 1], ['circle', 1]], 10],
         [[['star', 1], ['triangle', 1]], 16],
       ],
-      hints: [
-        'Each new symbol unlocks once you know the previous one.',
-        'Start with square, then circle, triangle, diamond, star.',
-        'circle = 2, square = 4, triangle = 6, diamond = 8, star = 10.',
-      ],
     },
     {
       symbols: ['circle', 'square', 'triangle', 'star'],
@@ -204,11 +150,6 @@
         [[['triangle', 1], ['square', 1]], 11],
         [[['circle', 1], ['star', 1]], 12],
         [[['triangle', 2], ['square', 1]], 15],
-      ],
-      hints: [
-        'No single-symbol clue — subtract clue 1 from clue 4 to isolate a piece.',
-        'Clue 4 minus clue 2 gives one triangle directly.',
-        'circle = 3, square = 7, triangle = 4, star = 9.',
       ],
     },
     {
@@ -221,11 +162,6 @@
         [[['diamond', 1], ['star', 1]], 16],
         [[['circle', 1], ['triangle', 1], ['star', 1]], 15],
       ],
-      hints: [
-        'An odd-number sequence — circle = 1, then +2 each.',
-        'Use clue 1 with clue 2 to lock circle and square.',
-        'circle = 1, square = 3, triangle = 5, diamond = 7, star = 9.',
-      ],
     },
     {
       symbols: ['circle', 'square', 'triangle', 'diamond', 'star'],
@@ -237,11 +173,6 @@
         [[['square', 1], ['diamond', 1]], 15],
         [[['circle', 1], ['triangle', 1], ['diamond', 1]], 19],
         [[['square', 1], ['star', 1]], 12],
-      ],
-      hints: [
-        'Six clues, five unknowns — pick the pair that isolates one symbol.',
-        'Clue 5 minus clue 4 isolates circle + triangle − square.',
-        'circle = 6, square = 4, triangle = 2, diamond = 11, star = 8.',
       ],
     },
   ];
@@ -257,7 +188,9 @@
 
   // ---------- State ----------
   const state = {
-    phase: 'title',
+    phase: 'title', // title | playing | won
+    paused: false,  // a card (pause or settings) is over the puzzle
+    advanceIn: 0,   // seconds before the next level comes, after a level solved
     levelIdx: 0,
     runtimeLevel: null,
     solvedCount: parseInt(localStorage.getItem('balancescale_solved') || '0', 10) || 0,
@@ -329,15 +262,13 @@
     return items.map(([sym, n]) => `${sym}:${n}`).join('|');
   }
 
+  // The three hints of a puzzle: where to start, what to do next, and the values themselves.
   function buildHints(base, values) {
     const single = base.clues.find(([items]) => items.length === 1);
-    const first = single ? displayName(single[0][0][0]) : displayName(base.symbols[0]);
     return [
-      single
-        ? `Start with the clue that uses only ${first}. Divide the total by the number of ${first} pieces.`
-        : 'Compare clues that share a fruit. Subtract one clue from another to remove repeated pieces.',
-      'Once one fruit is known, substitute its value into every clue that contains it.',
-      `This puzzle's values are: ${base.symbols.map(s => `${displayName(s)} = ${values[s]}`).join(', ')}.`,
+      single ? tx('bs.hint.one', { f: theName(single[0][0][0]) }) : tx('bs.hint.swap'),
+      tx('bs.hint.two'),
+      tx('bs.hint.values', { l: base.symbols.map((sym) => displayName(sym) + ' = ' + i18n.num(values[sym])).join(', ') }),
     ];
   }
 
@@ -352,6 +283,7 @@
 
   function setupLevel(idx, options = {}) {
     state.levelIdx = Math.max(0, idx);
+    state.advanceIn = 0;
     state.runtimeLevel = options.keepPuzzle && state.runtimeLevel
       ? state.runtimeLevel
       : makeLevelVariant(templateFor(state.levelIdx), state.levelIdx);
@@ -395,31 +327,33 @@
 
   // ---------- HUD / answer dock ----------
   function updateHUD() {
-    document.getElementById('level').textContent = state.levelIdx + 1;
-    document.getElementById('level-max').textContent = isBonusLevel(state.levelIdx) ? '∞' : LEVELS.length;
-    document.getElementById('solved').textContent = state.solvedCount;
+    document.getElementById('level').textContent = i18n.num(state.levelIdx + 1);
+    document.getElementById('level-max').textContent = isBonusLevel(state.levelIdx) ? '∞' : i18n.num(LEVELS.length);
+    document.getElementById('solved').textContent = i18n.num(state.solvedCount);
   }
 
   function renderAnswerDock() {
-    const dock = document.getElementById('answer-dock');
+    const dock = document.getElementById('slots');
     dock.innerHTML = '';
     const L = currentLevel();
     for (const sym of L.symbols) {
-      const slot = document.createElement('div');
+      const slot = document.createElement('button');
+      slot.type = 'button';
       slot.className = 'answer-slot';
       slot.dataset.symbol = sym;
       if (sym === state.activeSymbol) slot.classList.add('active');
-      const icon = document.createElement('div');
+      const icon = document.createElement('span');
       icon.className = 'slot-icon';
       icon.innerHTML = symbolSVG(sym, 28);
       slot.appendChild(icon);
-      const val = document.createElement('div');
+      const val = document.createElement('span');
       val.className = 'slot-val';
       const g = state.guesses[sym];
+      let said = '?';
       if (g != null) {
-        val.textContent = g;
+        val.textContent = g; said = String(g);
       } else if (sym === state.activeSymbol && state.inputBuffer !== '') {
-        val.textContent = state.inputBuffer;
+        val.textContent = state.inputBuffer; said = state.inputBuffer;
       } else if (sym === state.activeSymbol) {
         val.classList.add('empty');
         val.innerHTML = '<span class="cursor">|</span>';
@@ -427,6 +361,8 @@
         val.classList.add('empty');
       }
       slot.appendChild(val);
+      slot.setAttribute('aria-label', displayName(sym) + ' = ' + said);
+      slot.setAttribute('aria-pressed', sym === state.activeSymbol ? 'true' : 'false');
       slot.addEventListener('click', () => {
         state.activeSymbol = sym;
         state.inputBuffer = '';
@@ -444,15 +380,17 @@
     }
   }
 
-  function showMsg(text, type = '') {
-    window.MathArcadeAudio?.event(type === 'success' ? 'LEVEL CLEAR' : text);
+  // cue: the English word the sound table knows, where this message has a sound.
+  function showMsg(text, type = '', cue = '') {
+    if (cue) window.MathArcadeAudio?.event(cue);
     const el = document.getElementById('msg');
     el.textContent = text;
     el.className = '';
     if (type) el.classList.add(type);
     el.classList.add('show');
     clearTimeout(el._timer);
-    el._timer = setTimeout(() => el.classList.remove('show'), 2800);
+    // a longer message stays longer
+    el._timer = setTimeout(() => el.classList.remove('show'), Math.max(2800, 1500 + text.length * 70));
   }
 
   // ---------- Dock icons (rasterized via offscreen canvas so they match the in-game fruit art exactly) ----------
@@ -468,17 +406,26 @@
     oc.scale(scale, scale);
     // Inset a touch so stems/leaves don't get clipped.
     drawFruit(oc, sym, size / 2, size / 2 + 1, size - 4);
-    const html = `<img src="${off.toDataURL()}" width="${size}" height="${size}" style="display:block" alt="${displayName(sym)}">`;
+    const html = `<img src="${off.toDataURL()}" width="${size}" height="${size}" style="display:block" alt="">`;
     _iconCache[key] = html;
     return html;
   }
 
   // ---------- Input ----------
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link, a button or a slider of a card belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'won') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        if (state.phase === 'won') goOn(); else startGame({ resume: true });
+      }
+      return;
     }
     if (state.phase !== 'playing') return;
+    if ((e.key === 'p' || e.key === 'P') && !(control && control.tagName === 'INPUT')) { e.preventDefault(); togglePause(); return; }
+    if (state.paused) return;
     if (e.key === 'h' || e.key === 'H') { e.preventDefault(); showHint(); return; }
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); resetLevelInputs(); return; }
     if (e.key === 'n' || e.key === 'N') { e.preventDefault(); setupLevel(state.levelIdx); return; }
@@ -519,6 +466,7 @@
   }
 
   function commitAndCheck() {
+    if (state.advanceIn > 0) return; // solved: the next level is on its way
     // First commit buffer
     if (state.inputBuffer !== '' && state.activeSymbol) {
       state.guesses[state.activeSymbol] = parseInt(state.inputBuffer, 10);
@@ -529,14 +477,14 @@
     const L = currentLevel();
     const filled = L.symbols.every(s => state.guesses[s] != null);
     if (!filled) {
-      showMsg('Fill in all answer boxes first.', 'error');
+      showMsg(tx('bs.msg.fill'), 'error');
       return;
     }
     if (isLevelSolved()) {
       state.solvedCount = Math.max(state.solvedCount, Math.min(state.levelIdx + 1, LEVELS.length));
       localStorage.setItem('balancescale_solved', String(state.solvedCount));
       updateHUD();
-      showMsg(`Level ${state.levelIdx + 1} solved! 🎉`, 'success');
+      showMsg(tx('bs.msg.solved', { n: i18n.num(state.levelIdx + 1) }), 'success', 'LEVEL CLEAR');
       // Confetti
       for (let i = 0; i < 90; i++) {
         state.particles.push({
@@ -555,33 +503,30 @@
       }
       // Flash all slots
       for (const s of L.symbols) flashSlot(s, 'correct');
-      // Auto-advance
-      if (TWEAKS.autoAdvance) {
-        setTimeout(() => {
-          if (state.levelIdx === LEVELS.length - 1) {
-            wonAll();
-          } else {
-            setupLevel(state.levelIdx + 1);
-            updateHUD();
-            showMsg(`Level ${state.levelIdx + 1}`, '');
-          }
-        }, 1400);
-      }
+      // The next level comes by itself, after a moment (counted in the loop, so that it waits behind a card)
+      if (TWEAKS.autoAdvance) state.advanceIn = 1.4;
     } else {
       // Find which symbols are wrong
       const wrongs = L.symbols.filter(s => state.guesses[s] !== L.values[s]);
-      showMsg(`Not quite — check ${wrongs.map(displayName).join(', ')}.`, 'error');
+      showMsg(tx('bs.msg.again', { l: wrongs.map(theName).join(', ') }), 'error');
       for (const w of wrongs) flashSlot(w, 'incorrect');
     }
+  }
+
+  function advance() {
+    if (state.levelIdx === LEVELS.length - 1) { wonAll(); return; }
+    setupLevel(state.levelIdx + 1);
+    updateHUD();
+    showMsg(tx('bs.msg.level', { n: i18n.num(state.levelIdx + 1) }), '', 'LEVEL');
   }
 
   function showHint() {
     const L = currentLevel();
     if (state.hintsShown >= L.hints.length) {
-      showMsg('No more hints! Try checking your math.', 'hint');
+      showMsg(tx('bs.msg.nohint'), 'hint', 'HINT');
       return;
     }
-    showMsg('💡 ' + L.hints[state.hintsShown], 'hint');
+    showMsg(L.hints[state.hintsShown], 'hint');
     state.hintsShown++;
   }
 
@@ -593,52 +538,60 @@
   }
   function startGame(options = {}) {
     state.phase = 'playing';
+    state.paused = false;
     if (options.resume) state.levelIdx = resumeLevelIdx();
     setupLevel(state.levelIdx);
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
     updateHUD();
   }
+
+  // A pause is a card over the puzzle: "Pause", or the settings. Nothing moves behind it.
+  function pause(card) {
+    if (state.phase !== 'playing') return;
+    state.paused = true;
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
+  function togglePause() {
+    if (state.paused) resume(); else pause();
+  }
+
+  // After the fifteenth level: the card that takes the place of an end card. The game has no end of run.
   function wonAll() {
     state.phase = 'won';
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <h1><span class="acc">ALL</span> SOLVED!</h1>
-      <div class="sub">all ${LEVELS.length} levels balanced</div>
-      <p>You deduced every shape's value across all puzzles. Keep going for endless bonus puzzles with fresh numbers, or replay from the start to chase a faster solve.</p>
-      <button class="big-btn" id="bonus-btn">KEEP GOING</button>
-      <div><button class="link-btn" id="restart-btn">Start over from level 1</button></div>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('bonus-btn').addEventListener('click', () => {
-      state.levelIdx = LEVELS.length;
-      startGame();
-    });
-    document.getElementById('restart-btn').addEventListener('click', () => {
-      state.levelIdx = 0;
-      startGame();
-    });
+    state.paused = false;
+    state.advanceIn = 0;
+    document.querySelector('[data-best-tag]').hidden = true;
+    document.getElementById('end-solved').textContent = i18n.num(state.solvedCount);
+    shell.showCard('end');
   }
-  function setupTitleCard() {
-    const startBtn = document.getElementById('start-btn');
-    const over = document.getElementById('start-over-btn');
-    const resumeIdx = resumeLevelIdx();
-    if (state.solvedCount > 0) {
-      startBtn.textContent = 'CONTINUE';
-      startBtn.title = isBonusLevel(resumeIdx) ? 'Bonus puzzles' : `Level ${resumeIdx + 1}`;
-      if (over) over.style.display = '';
-    } else if (over) {
-      over.style.display = 'none';
-    }
+  // the endless puzzles that follow the fifteen levels
+  function goOn() {
+    state.levelIdx = LEVELS.length;
+    startGame();
   }
-  document.getElementById('start-btn').addEventListener('click', () => startGame({ resume: true }));
-  document.getElementById('start-over-btn')?.addEventListener('click', () => {
+  function startOver() {
     state.levelIdx = 0;
     startGame();
-  });
+  }
+  // The title card says where the game picks up, once a level is solved.
+  function setupTitleCard() {
+    const line = document.getElementById('resume-line');
+    const resumeIdx = resumeLevelIdx();
+    line.hidden = state.solvedCount === 0;
+    document.getElementById('start-over-btn').hidden = state.solvedCount === 0;
+    if (state.solvedCount > 0) line.textContent = isBonusLevel(resumeIdx) ? tx('bs.resume.bonus') : tx('bs.resume', { n: i18n.num(resumeIdx + 1) });
+  }
+  document.getElementById('start-btn').addEventListener('click', () => startGame({ resume: true }));
+  document.getElementById('start-over-btn').addEventListener('click', startOver);
+  document.getElementById('restart-btn').addEventListener('click', goOn);
+  document.getElementById('end-over-btn').addEventListener('click', startOver);
+  document.getElementById('resume-btn').addEventListener('click', resume);
   setupTitleCard();
   document.getElementById('check-btn').addEventListener('click', commitAndCheck);
   document.getElementById('reset-btn').addEventListener('click', resetLevelInputs);
@@ -666,7 +619,12 @@
     lastTime = now;
     if (dt > 0.1) dt = 0.1;
     if (dt < 0) dt = 0;
+    if (state.paused) { try { draw(); } catch (err) { console.error('Balance Scale loop error:', err); } scheduleFrame(); return; }
     state.elapsed += dt;
+    if (state.advanceIn > 0 && state.phase === 'playing') {
+      state.advanceIn -= dt;
+      if (state.advanceIn <= 0) { state.advanceIn = 0; advance(); }
+    }
     // Smooth per-clue tilt animation
     const L = currentLevel();
     if (L && state.perClueAnim.length === L.clues.length) {
@@ -809,7 +767,7 @@
       ctx.font = 'bold 14px "Lilita One", sans-serif';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      ctx.fillText(balanced ? '✓ BALANCED' : (sum < rightVal ? '↑ TOO LIGHT' : '↓ TOO HEAVY'), W - 20, beamY);
+      ctx.fillText(balanced ? 'BALANCED' : (sum < rightVal ? '↑ TOO LIGHT' : '↓ TOO HEAVY'), W - 20, beamY);
     }
   }
 
@@ -1286,68 +1244,56 @@
   }
 
   // ---------- Tweaks panel ----------
-  function setupTweaks() {
-    // Theme segmented control
-    const themeRow = document.getElementById('theme-row');
-    if (themeRow) {
-      themeRow.querySelectorAll('.opt').forEach(opt => {
-        opt.classList.toggle('active', opt.dataset.value === TWEAKS.theme);
-        opt.addEventListener('click', () => {
-          TWEAKS.theme = opt.dataset.value;
-          themeRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o === opt));
-          persistTweaks();
-        });
-      });
-    }
-    // Level select
-    const sel = document.getElementById('level-select');
-    sel.innerHTML = '';
-    for (let i = 0; i < LEVELS.length; i++) {
-      const o = document.createElement('option');
-      o.value = i;
-      o.textContent = `Level ${i + 1}${i < state.solvedCount ? ' ✓' : ''}`;
-      sel.appendChild(o);
-    }
-    sel.value = state.levelIdx;
-    sel.addEventListener('change', () => {
-      state.levelIdx = parseInt(sel.value, 10);
-      if (state.phase === 'playing') setupLevel(state.levelIdx);
+  const THEMES = ['day', 'dusk', 'night'];
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    const yesNo = (on) => tx(on ? 'bs.yes' : 'bs.no');
+    face('set-theme', tx('bs.set.theme', { v: tx('bs.theme.' + TWEAKS.theme) }));
+    face('set-help', tx('bs.set.help', { v: yesNo(TWEAKS.showClueTotals) }));
+    face('set-auto', tx('bs.set.auto', { v: yesNo(TWEAKS.autoAdvance) }));
+    const level = Math.min(state.levelIdx, LEVELS.length - 1) + 1;
+    document.getElementById('set-level').value = level;
+    document.getElementById('set-level-label').textContent = tx('bs.set.level', { n: i18n.num(level) });
+  }
+  function setupSettings() {
+    if (!THEMES.includes(TWEAKS.theme)) TWEAKS.theme = 'day';
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); try { draw(); } catch (e) {} });
+    change('set-theme', () => { TWEAKS.theme = THEMES[(THEMES.indexOf(TWEAKS.theme) + 1) % THEMES.length]; });
+    change('set-help', () => { TWEAKS.showClueTotals = !TWEAKS.showClueTotals; });
+    change('set-auto', () => { TWEAKS.autoAdvance = !TWEAKS.autoAdvance; });
+    // any level can be chosen, solved or not: the puzzle behind the card changes at once
+    const level = document.getElementById('set-level');
+    level.max = LEVELS.length;
+    level.addEventListener('input', () => {
+      setupLevel(parseInt(level.value, 10) - 1);
+      renderSettings();
+      try { draw(); } catch (e) {}
     });
-    document.getElementById('show-clue-totals').checked = !!TWEAKS.showClueTotals;
-    document.getElementById('show-clue-totals').addEventListener('change', (e) => {
-      TWEAKS.showClueTotals = e.target.checked; persistTweaks();
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
-    document.getElementById('auto-advance').checked = !!TWEAKS.autoAdvance;
-    document.getElementById('auto-advance').addEventListener('change', (e) => {
-      TWEAKS.autoAdvance = e.target.checked; persistTweaks();
-    });
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
-      try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {}
-    });
-    document.getElementById('gear-btn').addEventListener('click', () => {
-      // Refresh level options before showing
-      setupTweaks();
-      const t = document.getElementById('tweaks');
-      const open = t.classList.contains('open');
-      if (open) { hideTweaks(); try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {} }
-      else showTweaks();
-    });
+    renderSettings();
+  }
+  function openSettings() {
+    renderSettings();
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
-    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch(e) {}
+    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
   }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
-  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch(e) {}
+  setupSettings();
+  document.title = tx('name.balancescale');
+  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   // Kick off
   setupLevel(state.levelIdx);

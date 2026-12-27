@@ -6,6 +6,13 @@
 // =====================================================================
 
 (() => {
+  // The card, the HUD and the settings take their text from the keyed tables (../strings.js and this
+  // folder's strings.js). The words drawn on the playfield are still written in English here and
+  // translated by the older dictionary (../i18n-legacy.js), which reads the language once: this page
+  // reloads to change language.
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -407,43 +414,51 @@
     updateCountdownBanner();
   }
 
+  const setText = (id, text) => { const el = document.getElementById(id); if (el && el.textContent !== String(text)) el.textContent = text; };
   function updateHUD() {
-    document.getElementById('score').textContent = state.score;
+    setText('score', i18n.num(state.score));
     const pips = document.querySelectorAll('#lives .pip');
     pips.forEach((p, i) => p.classList.toggle('spent', i >= state.lives));
-    document.getElementById('round').textContent = state.round;
+    const lives = tx('lives.left', { n: Math.max(0, state.lives) });
+    const row = document.getElementById('lives');
+    if (row.getAttribute('aria-label') !== lives) row.setAttribute('aria-label', lives);
+    setText('round', state.round);
   }
   function updateCountdownBanner() {
     const eq = document.getElementById('countdown-eq');
     const wrap = document.getElementById('target');
     if (!eq || !wrap) return;
     const s = Math.max(0, Math.ceil(state.countdown));
-    eq.textContent = `${s}s`;
+    if (eq.textContent !== String(s)) eq.textContent = s;
     if (s <= 10) wrap.classList.add('warn');
     else wrap.classList.remove('warn');
+  }
+  // The rule box: what to eat as a sentence of the table, and under it the count, or a warning one right
+  // number before the rule changes.
+  function ruleText(rule) {
+    if (!rule) return '';
+    if (rule.type.startsWith('mult')) return tx('fg.eat.mult', { n: rule.type.slice(4) });
+    return tx('fg.eat.' + rule.type);
   }
   function updateBottomEq() {
     const wrap = document.getElementById('bottom-eq');
     const txt = document.getElementById('bottom-eq-text');
-    const sub = wrap ? wrap.querySelector('.small') : null;
-    if (!wrap || !txt) return;
+    const sub = document.getElementById('bottom-sub');
+    if (!wrap || !txt || !sub) return;
+    const write = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };
     if (state.solvedCount >= state.solvesNeeded) {
       wrap.classList.add('cleared');
       wrap.classList.remove('rule-warn');
-      txt.innerHTML = 'FULL BELLY — HOP TO THE LILY PAD';
-      if (sub) sub.textContent = `combo ×${state.combo}  ·  best ×${state.bestCombo}`;
+      write(txt, tx('fg.full'));
+      setText('bottom-sub', tx('fg.count.full', { c: state.combo, d: state.bestCombo }));
       return;
     }
     wrap.classList.remove('cleared');
-    const rule = state.activeRule;
-    if (rule) {
-      txt.innerHTML = `EAT <span class="op">${rule.label}</span>`;
-    }
-    if (sub) sub.textContent = `food ${state.solvedCount}/${state.solvesNeeded}  ·  combo ×${state.combo}`;
-    // Blink warning when the next correct hit will swap the rule.
-    const hitsLeftBeforeSwitch = state.nextRuleSwitch - state.solvedCount;
-    if (hitsLeftBeforeSwitch === 1) wrap.classList.add('rule-warn');
-    else wrap.classList.remove('rule-warn');
+    if (state.activeRule) write(txt, ruleText(state.activeRule));
+    // Warning when the next right number will swap the rule.
+    const warn = state.nextRuleSwitch - state.solvedCount === 1;
+    wrap.classList.toggle('rule-warn', warn);
+    setText('bottom-sub', warn ? tx('fg.warn') : tx('fg.count', { a: state.solvedCount, b: state.solvesNeeded, c: state.combo }));
   }
 
   function tryHop(dCol, dRow) {
@@ -465,11 +480,15 @@
     else state.frog.facing = 2;
   }
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link, a button or a slider belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'game_over') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
+      return;
     }
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
-    if (state.phase !== 'playing') return;
+    if ((e.key === 'p' || e.key === 'P') && !(control && control.tagName === 'INPUT')) { e.preventDefault(); togglePause(); return; }
+    if (state.phase !== 'playing' || state.paused) return;
     if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); tryHop(0, -1); return; }
     if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); tryHop(0, 1); return; }
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); tryHop(-1, 0); return; }
@@ -478,11 +497,17 @@
   const mc = (id, dc, dr) => {
     const btn = document.getElementById(id);
     if (!btn) return;
-    btn.addEventListener('click', () => tryHop(dc, dr));
-    btn.addEventListener('touchstart', (e) => { e.preventDefault(); tryHop(dc, dr); }, { passive: false });
+    // a touch hops at once; the click that follows a touch is not a second hop, and a click alone (mouse,
+    // keyboard on the button) hops too
+    let touched = 0;
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); touched = performance.now(); tryHop(dc, dr); }, { passive: false });
+    btn.addEventListener('click', () => { if (performance.now() - touched > 500) tryHop(dc, dr); });
   };
   mc('mc-up', 0, -1); mc('mc-down', 0, 1); mc('mc-left', -1, 0); mc('mc-right', 1, 0);
-  if ('ontouchstart' in window) document.getElementById('mobile-controls').classList.add('show');
+  if ('ontouchstart' in window) {
+    document.getElementById('mobile-controls').classList.add('show');
+    document.getElementById('game-wrap').classList.add('touch'); // the style sheet lifts the rule box above the buttons
+  }
 
   let lastTime = performance.now();
   // Only one animation frame is ever pending: the stall fallback and the
@@ -505,7 +530,7 @@
       if (state.phase === 'playing' && !state.paused) update(dt);
       else updateIdle(dt);
       draw();
-    } catch (err) { console.error('Math Frogger loop error:', err); }
+    } catch (err) { console.error('La grenouille loop error:', err); }
     scheduleFrame();
   }
   function updateIdle(dt) {
@@ -542,7 +567,7 @@
     updateCountdownBanner();
     if (state.countdown <= 0) {
       state.countdown = state.maxCountdown;
-      killFrog("TIME'S UP!");
+      killFrog('TIME’S UP!');
     }
     // Time-bubble spawner
     state.timeBubbleSpawnT -= dt;
@@ -683,7 +708,7 @@
       const comboBonus = state.bestCombo * 25;
       const total = 300 + state.round * 80 + timeBonus + comboBonus;
       state.score += total;
-      showFloaterCenter(`LEVEL CLEAR  +${total}`, '#ffd24d');
+      showFloaterCenter(`ROUND CLEAR  +${total}`, '#ffd24d');
       for (let i = 0; i < 50; i++) {
         state.particles.push({
           x: state.frog.x, y: state.frog.y,
@@ -848,41 +873,51 @@
 
   function startGame() {
     state.phase = 'playing';
+    state.paused = false;
     state.score = 0; state.lives = 3; state.round = 1;
     state.bestCombo = 0;
     state.floaters = []; state.particles = []; state.deathT = 0;
     startRound();
-    document.getElementById('overlay').classList.add('hidden');
+    updateBottomEq();
+    shell.hideCard();
+  }
+  // A pause is a card over the playfield: "Pause", or the settings. The run waits behind it.
+  function pause(card) {
+    if (state.phase !== 'playing') return;
+    state.paused = true;
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
   }
   function togglePause() {
-    if (state.phase !== 'playing') return;
-    state.paused = !state.paused;
+    if (state.paused) resume(); else pause();
   }
-  function gameOver() {
+  // The end card says which accident took the last life.
+  const ENDS = { 'TIME’S UP!': 'time', 'squashed!': 'car', 'SPLASH!': 'water', 'swept off!': 'swept' };
+  function gameOver(reason) {
     state.phase = 'game_over';
+    state.paused = false;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('mathfrogger_best', String(state.best));
     }
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <h1><span class="acc">CROAK!</span></h1>
-      <div class="sub">game over</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">Score</div><div class="stat-val">${state.score}</div></div>
-        <div class="stat-chip"><div class="stat-label">Round</div><div class="stat-val">${state.round}</div></div>
-        <div class="stat-chip"><div class="stat-label">Best Combo</div><div class="stat-val">×${state.bestCombo}</div></div>
-        <div class="stat-chip hi"><div class="stat-label">Best</div><div class="stat-val">${state.best}</div></div>
-      </div>
-      <button class="big-btn" id="restart-btn">PLAY AGAIN</button>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
+    updateHUD();
+    const key = 'fg.end.' + (ENDS[reason || state.deathReason] || 'car');
+    const what = document.getElementById('end-what');
+    what.setAttribute('data-k', key);
+    what.textContent = tx(key);
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-round').textContent = i18n.num(state.round);
+    shell.showCard('end');
   }
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
   document.getElementById('start-btn').addEventListener('click', startGame);
 
   function draw() {
@@ -895,7 +930,6 @@
     drawFrog();
     drawParticles();
     drawFloaters();
-    if (state.paused) drawPaused();
     ctx.restore();
   }
   function themeColors() {
@@ -1320,14 +1354,6 @@
       ctx.restore();
     }
   }
-  function drawPaused() {
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, H);
-    ctx.font = 'bold 80px "Lilita One", sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6; ctx.strokeStyle = '#1c2a18';
-    ctx.strokeText('PAUSED', W/2, H/2);
-    ctx.fillStyle = '#f4f0d8'; ctx.fillText('PAUSED', W/2, H/2);
-  }
   function roundRect(x, y, w, h, r) {
     const rr = Math.min(r, w/2, h/2);
     ctx.beginPath();
@@ -1343,64 +1369,62 @@
     ctx.closePath();
   }
 
-  function setupTweaks() {
-    const diffRow = document.getElementById('diff-row');
-    diffRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.difficulty);
-      opt.addEventListener('click', () => {
-        TWEAKS.difficulty = opt.dataset.value;
-        diffRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === TWEAKS.difficulty));
-        if (TWEAKS.difficulty === 'easy') TWEAKS.startTime = 80;
-        else if (TWEAKS.difficulty === 'normal') TWEAKS.startTime = 60;
-        else TWEAKS.startTime = 45;
-        persistTweaks();
-      });
-    });
-    const themeRow = document.getElementById('theme-row');
-    if (themeRow) themeRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.theme);
-      opt.addEventListener('click', () => {
-        TWEAKS.theme = opt.dataset.value;
-        themeRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o === opt));
-        persistTweaks();
-      });
-    });
-    const slider = (id, key, valId, fmt) => {
+  // ===== Settings =====
+  // A card like the others. A setting with a few values is a plain button that says its value; a press moves
+  // to the next value. The two speeds keep their sliders. A run that was going waits while the card is up.
+  const DIFFICULTIES = ['easy', 'normal', 'hard'];
+  const START_TIME = { easy: 80, normal: 60, hard: 45 };
+  const THEMES = ['day', 'dusk', 'night'];
+  const next = (list, value) => list[(list.indexOf(value) + 1) % list.length];
+  function speedText(value) {
+    const n = Number(value).toFixed(1);
+    return (i18n.lang === 'en' ? n : n.replace('.', ',')) + '\u00a0×';
+  }
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    face('set-diff', tx('set.diff', { v: tx('diff.' + TWEAKS.difficulty) }));
+    face('set-theme', tx('fg.set.theme', { v: tx('fg.theme.' + TWEAKS.theme) }));
+    document.getElementById('traffic-label').textContent = tx('fg.set.cars', { v: speedText(TWEAKS.trafficSpeed) });
+    document.getElementById('river-label').textContent = tx('fg.set.river', { v: speedText(TWEAKS.riverSpeed) });
+  }
+  function setupSettings() {
+    if (!DIFFICULTIES.includes(TWEAKS.difficulty)) TWEAKS.difficulty = 'normal';
+    if (!THEMES.includes(TWEAKS.theme)) TWEAKS.theme = 'day';
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); draw(); });
+    change('set-diff', () => { TWEAKS.difficulty = next(DIFFICULTIES, TWEAKS.difficulty); TWEAKS.startTime = START_TIME[TWEAKS.difficulty]; });
+    change('set-theme', () => { TWEAKS.theme = next(THEMES, TWEAKS.theme); });
+    const slider = (id, key) => {
       const el = document.getElementById(id);
-      const val = document.getElementById(valId);
       el.value = TWEAKS[key];
-      val.textContent = fmt(TWEAKS[key]);
-      el.addEventListener('input', () => {
-        TWEAKS[key] = parseFloat(el.value);
-        val.textContent = fmt(TWEAKS[key]);
-        persistTweaks();
-      });
+      el.addEventListener('input', () => { TWEAKS[key] = parseFloat(el.value); renderSettings(); persistTweaks(); });
     };
-    slider('traffic', 'trafficSpeed', 'traffic-val', v => `${v.toFixed(1)}×`);
-    slider('river', 'riverSpeed', 'river-val', v => `${v.toFixed(1)}×`);
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
-      try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {}
+    slider('traffic', 'trafficSpeed');
+    slider('river', 'riverSpeed');
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
-    document.getElementById('gear-btn').addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {} }
-      else showTweaks();
-    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
-    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch(e) {}
+    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
   }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
+
+  // ===== Boot =====
+  setupSettings();
+  document.title = tx('name.mathfrogger');
   try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch(e) {}
 
   state.lanes = buildLanes(1);

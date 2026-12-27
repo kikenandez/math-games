@@ -1,281 +1,268 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr" data-system="2">
 <head>
 <meta charset="utf-8">
-<title>Math Tower Defense</title>
+<title>Les tours</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#14280f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Fredoka:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Andika:wght@400;700&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Andika:wght@400;700&amp;display=swap"></noscript>
+<link rel="stylesheet" href="../arcade-system.css">
 <style>
+  /* The playfield's own pieces. The HUD keeps the game's dark ground, outline and place; the design system
+     sets only its text: labels in the text face at 14 px, numbers in the display face at 22 px, and no
+     other text under 14 px. Every part that can be pressed is 48 px high or more. */
   :root {
-    --ink: #16210f;
-    --ink-soft: rgba(255, 244, 220, 0.6);
-    --paper: #fff4dc;
-    --gold: #ffd24d;
-    --hot: #ff5c7c;
-    --good: #5cd97a;
-    --cool: #5cd9ff;
-    --panel: rgba(20, 28, 14, 0.93);
-    --panel-solid: #1b2613;
-    --shadow: rgba(4, 10, 2, 0.55);
+    --ink: #16210f; --paper: #fff4dc; --gold: #ffd24d; --hot: #ff5c7c; --good: #5cd97a; --cool: #5cd9ff;
+    --panel: rgba(20, 28, 14, 0.93); --shadow: rgba(4, 10, 2, 0.55);
   }
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #14280f; font-family: 'Fredoka', sans-serif; color: var(--paper); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  #game-wrap { position: fixed; inset: 0; overflow: hidden; }
-  canvas#game { display: block; width: 100%; height: 100%; cursor: pointer; }
-
-  /* ============================ HUD ============================ */
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #14280f; }
+  canvas#game { cursor: pointer; }
   #hud {
-    position: absolute; top: 14px; left: 14px; right: 14px;
+    position: absolute; top: 14px; left: 14px; right: 14px; z-index: 5;
     display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-    pointer-events: none; z-index: 5;
+    pointer-events: none; color: var(--paper);
   }
   .hud-group { display: flex; gap: 8px; flex-wrap: wrap; }
-  .badge {
-    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 12px;
-    padding: 6px 12px 7px; box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    display: flex; flex-direction: column; align-items: flex-start; line-height: 1; min-width: 48px;
-  }
-  .badge .label { font-size: 9px; color: var(--ink-soft); letter-spacing: 0.14em; font-weight: 600; text-transform: uppercase; margin-bottom: 3px; white-space: nowrap; }
-  .badge .val { font-family: 'Lilita One', sans-serif; font-size: 21px; }
-  .badge.hp .val { color: var(--hot); }
-  .badge.gold .val { color: var(--gold); }
-  .badge.level .val { color: var(--good); }
-  .badge.wave .val { color: var(--cool); }
-  .badge.rule .val { color: var(--gold); font-size: 17px; white-space: nowrap; }
-
-  .icon-btn {
-    pointer-events: auto; width: 40px; height: 40px; flex: 0 0 auto;
+  .hbadge {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 48px;
+    padding: 6px 10px 6px; line-height: 1;
     background: var(--panel); border: 2.5px solid var(--paper); border-radius: 12px;
     box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
-    font-size: 18px; color: var(--paper); padding: 0; transition: transform 0.1s; z-index: 25;
   }
-  .icon-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--shadow); }
+  .hbadge .label { font: 700 .875rem/1.2 var(--text); color: var(--paper); white-space: nowrap; }
+  .hbadge .val { font-family: var(--display); font-weight: 700; font-size: 1.375rem; line-height: 1.1; white-space: nowrap; }
+  .hbadge.hp .val { color: var(--hot); }
+  .hbadge.gold .val, .hbadge.bonus .val { color: var(--gold); }
+  .hbadge.level .val { color: var(--good); }
+  .hbadge.wave .val { color: var(--cool); }
+  .icon-btn {
+    pointer-events: auto; flex: none; display: flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px; padding: 0; cursor: pointer; color: var(--paper);
+    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 12px;
+    box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
+  }
 
-  /* Wave + Turbo buttons (right side, below HUD) */
-  #wave-btn {
-    position: absolute; top: 66px; right: 14px; z-index: 7;
-    background: linear-gradient(180deg, #79e58f, var(--good)); color: var(--ink);
-    border: 2.5px solid var(--paper); border-radius: 12px; padding: 9px 18px;
-    font-family: 'Lilita One', sans-serif; font-size: 16px; letter-spacing: 0.03em; cursor: pointer;
-    box-shadow: 0 5px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.35); transition: transform 0.1s, box-shadow 0.1s;
+  /* The two buttons of a wave, at the right, 8 px under the row of badges. A wave that is running, and the
+     turbo between two waves, keep their words at full strength: the dashed outline says "not now". */
+  #wave-row {
+    position: absolute; top: 80px; right: 14px; z-index: 7; pointer-events: none;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
   }
-  #wave-btn:hover { transform: translateY(-1px); }
-  /* Next-wave preview: the values about to spawn, so towers can be planned. */
+  #wave-btn, #speed-btn {
+    pointer-events: auto; min-height: 48px; padding: 0 16px; cursor: pointer; white-space: nowrap;
+    font: 700 1rem/1.2 var(--text); color: var(--ink);
+    border: 2.5px solid var(--paper); border-radius: 12px;
+    box-shadow: 0 5px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.35);
+  }
+  #wave-btn { background: linear-gradient(180deg, #79e58f, var(--good)); }
+  #speed-btn { background: linear-gradient(180deg, #ffb04d, #ff9e3b); touch-action: none; }
+  #wave-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--shadow); }
+  #speed-btn:active, #speed-btn.active { transform: translateY(3px); box-shadow: 0 2px 0 var(--shadow); background: #ff8a2b; }
+  #wave-btn[disabled], #speed-btn[disabled] {
+    background: var(--panel); color: var(--paper); border-style: dashed; cursor: default;
+    box-shadow: 0 3px 0 var(--shadow); transform: none;
+  }
+  #speed-btn[disabled] { pointer-events: none; }
+
+  /* The numbers of the next wave, shown between two waves so that the towers can be planned. */
   #next-wave {
-    position: absolute; top: 166px; right: 14px; z-index: 7; width: 168px;
-    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 12px; padding: 8px 10px 9px;
+    position: absolute; top: 192px; right: 14px; z-index: 7; width: 168px; color: var(--paper);
+    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 12px; padding: 6px 10px 9px;
     box-shadow: 0 4px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
   }
   #next-wave.hidden { display: none; }
-  #next-wave .lbl { display: block; font-size: 9px; color: var(--ink-soft); letter-spacing: 0.16em; font-weight: 600; text-transform: uppercase; margin-bottom: 6px; }
+  #next-wave .lbl { display: block; font: 700 .875rem/1.3 var(--text); margin-bottom: 4px; }
   #next-wave-vals { display: flex; flex-wrap: wrap; gap: 4px; }
   .nw-chip {
-    font-family: 'Lilita One', sans-serif; font-size: 12px; color: var(--paper);
-    background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,244,220,0.4); border-radius: 6px; padding: 2px 5px; line-height: 1.1;
+    font-family: var(--display); font-weight: 700; font-size: .875rem; line-height: 1.1; color: var(--paper);
+    background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,244,220,0.4); border-radius: 6px; padding: 2px 5px;
   }
-  #wave-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--shadow); }
-  #wave-btn[disabled] { background: rgba(255,255,255,0.16); color: rgba(255,255,255,0.45); cursor: default; box-shadow: 0 3px 0 var(--shadow); }
 
-  #speed-btn {
-    position: absolute; top: 116px; right: 14px; z-index: 7;
-    background: linear-gradient(180deg, #ff9e3b, #ff4b72); color: #fff;
-    border: 2.5px solid var(--paper); border-radius: 12px; padding: 9px 16px;
-    font-family: 'Lilita One', sans-serif; font-size: 16px; letter-spacing: 0.03em; cursor: pointer;
-    box-shadow: 0 5px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.3); text-shadow: 1px 1px 0 rgba(0,0,0,0.4);
-    transition: transform 0.08s, box-shadow 0.08s;
-  }
-  #speed-btn:hover { transform: scale(1.04); }
-  #speed-btn:active, #speed-btn.active { transform: translateY(3px) scale(0.98); box-shadow: 0 2px 0 var(--shadow); background: linear-gradient(180deg, #ff8a2b, #ff2e56); }
-  #speed-btn[disabled] { background: rgba(255,255,255,0.14); color: rgba(255,255,255,0.4); border-color: rgba(255,255,255,0.3); cursor: default; box-shadow: 0 3px 0 var(--shadow); text-shadow: none; pointer-events: none; transform: none; }
-
-  /* Tower picker (bottom) */
+  /* The towers to choose from, at the foot of the screen. */
   #picker {
     position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 9px; z-index: 6;
     background: var(--panel); border: 2.5px solid var(--paper); border-radius: 16px; padding: 10px 12px;
     box-shadow: 0 6px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
   }
   .tower-btn {
-    background: rgba(0,0,0,0.32); border: 2px solid rgba(255,244,220,0.55); border-radius: 11px; padding: 7px 12px;
-    color: var(--paper); font-family: 'Lilita One', sans-serif; cursor: pointer; min-width: 76px; text-align: center;
-    box-shadow: 0 3px 0 var(--shadow); transition: transform 0.08s;
+    min-width: 76px; min-height: 48px; padding: 7px 12px; text-align: center; cursor: pointer; color: var(--paper);
+    background: rgba(0,0,0,0.32); border: 2px solid rgba(255,244,220,0.55); border-radius: 11px;
+    box-shadow: 0 3px 0 var(--shadow);
   }
-  .tower-btn:hover { transform: translateY(-1px); border-color: var(--paper); }
   .tower-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--shadow); }
   .tower-btn.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
-  .tower-btn .op { font-size: 23px; display: block; line-height: 1; }
-  .tower-btn .cost { font-size: 11px; color: var(--ink-soft); margin-top: 3px; font-family: 'Fredoka', sans-serif; font-weight: 600; letter-spacing: 0.06em; }
-  .tower-btn.active .cost { color: rgba(22,33,15,0.75); }
+  .tower-btn .op { display: block; font-family: var(--display); font-weight: 700; font-size: 23px; line-height: 1; }
+  .tower-btn .cost { display: block; margin-top: 3px; font: 700 .875rem/1.2 var(--text); color: var(--paper); }
+  .tower-btn.active .cost { color: var(--ink); }
 
-  /* ============================ SETTINGS ============================ */
-  #tweaks {
-    position: absolute; top: 62px; right: 14px; width: 240px; pointer-events: auto;
-    background: var(--panel); border: 2.5px solid var(--paper); border-radius: 16px;
-    box-shadow: 0 8px 0 var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.1);
-    padding: 13px 15px 15px; z-index: 30; display: none;
+  /* Under 1024 px the field comes up to the right edge of the screen. The two buttons share one row at
+     the right (the first gate's switch is at the left of the field and stays in sight), and the next
+     wave's numbers become one strip above the towers, under the field, where they cover no place for a
+     tower. Under 600 px the five badges take two rows, so the buttons' row starts lower. */
+  @media (max-width: 1023px) {
+    #wave-row { flex-direction: row-reverse; align-items: flex-start; }
+    #next-wave {
+      top: auto; bottom: 102px; right: auto; left: 50%; transform: translateX(-50%);
+      width: max-content; max-width: calc(100% - 28px); padding: 6px 10px 7px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+    }
+    #next-wave.hidden { display: none; }
+    #next-wave .lbl { margin: 0 4px 0 0; }
+    #next-wave-vals { display: contents; }
   }
-  #tweaks.open { display: block; }
-  #tweaks h3 { font-family: 'Lilita One', sans-serif; font-size: 16px; margin: 0 0 11px; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: space-between; }
-  #tweaks .close { background: none; border: none; cursor: pointer; color: var(--ink-soft); font-size: 21px; font-family: 'Lilita One', sans-serif; line-height: 1; }
-  .tweak-row { margin: 0 0 11px; }
-  .tweak-row:last-child { margin-bottom: 0; }
-  .tweak-row .lbl { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.13em; color: var(--ink-soft); margin-bottom: 5px; }
-  .tweak-row .opts { display: flex; gap: 5px; }
-  .tweak-row .opt {
-    flex: 1; text-align: center; padding: 6px 4px; border: 2px solid rgba(255,244,220,0.5); border-radius: 9px;
-    background: rgba(0,0,0,0.3); color: var(--paper); font-family: 'Lilita One', sans-serif; font-size: 11px;
-    cursor: pointer; transition: all 0.12s; min-width: 30px;
+  @media (max-width: 599px) {
+    #wave-row { top: 144px; }
   }
-  .tweak-row .opt.active { background: var(--gold); color: var(--ink); border-color: var(--gold); box-shadow: 0 2px 0 var(--shadow); }
-  .tweak-row .hint { font-size: 10px; color: rgba(255,244,220,0.42); margin-top: 5px; font-family: 'Fredoka', sans-serif; }
-
-  /* ============================ OVERLAYS ============================ */
-  .overlay {
-    position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 18px;
-    background: radial-gradient(ellipse at 50% 40%, rgba(20,28,14,0.55), rgba(4,10,2,0.9));
+  @media (max-width: 380px) {
+    #picker { gap: 6px; padding: 8px 8px; }
+    .tower-btn { min-width: 72px; padding: 7px 8px; }
   }
-  .overlay.hidden { display: none !important; }
-  .card {
-    position: relative; background: var(--panel-solid); border: 3px solid var(--paper); border-radius: 24px;
-    box-shadow: 0 14px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.12);
-    padding: 30px 36px 32px; text-align: center; width: min(620px, calc(100vw - 28px));
-    max-height: calc(100vh - 32px); overflow-y: auto;
-  }
-  .card::-webkit-scrollbar { width: 0; }
-  .card h1 { font-family: 'Lilita One', sans-serif; font-size: clamp(26px, 4.6vw, 40px); line-height: 1.08; margin: 0; color: var(--paper); letter-spacing: 0.01em; text-shadow: 0 3px 0 var(--shadow); }
-  .card h1 .acc { color: var(--good); }
-  .card .sub { font-family: 'Fredoka', sans-serif; font-weight: 600; color: var(--ink-soft); font-size: 14px; margin: 12px 0 0; }
-  .card p { font-family: 'Fredoka', sans-serif; font-size: 13px; line-height: 1.5; color: rgba(255,244,220,0.82); margin: 16px 0 0; }
-  .card p b { color: var(--paper); }
 
-  /* How-to strip */
-  .how { display: flex; gap: 9px; justify-content: center; margin: 24px 0 2px; }
-  .how .step { flex: 1; background: rgba(0,0,0,0.26); border: 2px solid rgba(255,244,220,0.3); border-radius: 16px; padding: 14px 10px; }
-  .how .step.route { border-color: rgba(255,210,77,0.5); }
-  .how .step.reduce { border-color: rgba(92,217,255,0.5); }
-  .how .step.zero { border-color: rgba(92,217,122,0.55); }
-  .how .step .demo { display: flex; gap: 4px; justify-content: center; align-items: center; margin-bottom: 10px; height: 30px; }
-  .how .step .t { font-family: 'Lilita One', sans-serif; font-size: 13px; letter-spacing: 0.05em; }
-  .how .step.route .t { color: var(--gold); }
-  .how .step.reduce .t { color: var(--cool); }
-  .how .step.zero .t { color: var(--good); }
-  .how .step .d { font-size: 11px; line-height: 1.35; color: var(--ink-soft); margin-top: 5px; }
-  .gate-pill { display: inline-flex; flex-direction: column; gap: 2px; }
-  .gate-pill span { font-family: 'Lilita One', sans-serif; font-size: 7px; line-height: 1; padding: 2px 4px; border-radius: 3px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,244,220,0.4); letter-spacing: 0.04em; }
-  .gate-pill span.on { background: var(--good); color: var(--ink); border-color: var(--good); }
-  .op-tile { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-family: 'Lilita One', sans-serif; font-size: 16px; color: var(--ink); border: 2px solid var(--ink); }
-  .op-tile.c1 { background: var(--cool); } .op-tile.c2 { background: var(--gold); }
-  .zero-bub { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-family: 'Lilita One', sans-serif; font-size: 18px; color: #fff; background: radial-gradient(circle at 35% 30%, #8fe6a3, var(--good)); border: 2.5px solid var(--ink); }
-
-  .keys-note { font-size: 11px; color: var(--ink-soft); margin-top: 14px; }
-  .keys-note kbd { font-family: 'Lilita One', sans-serif; background: rgba(0,0,0,0.4); border: 1.5px solid rgba(255,244,220,0.4); border-radius: 5px; padding: 1px 6px; font-size: 11px; color: var(--paper); }
-
-  .big-btn {
-    font-family: 'Lilita One', sans-serif; font-size: 25px; letter-spacing: 0.05em;
-    background: linear-gradient(180deg, #79e58f, var(--good)); color: var(--ink);
-    border: 3px solid var(--paper); border-radius: 14px; padding: 12px 44px; margin-top: 24px;
-    box-shadow: 0 6px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.4); cursor: pointer; white-space: nowrap;
-    transition: transform 0.1s, box-shadow 0.1s;
-  }
-  .big-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.4); }
-  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.4); }
-
-  .stats-row { display: flex; gap: 9px; justify-content: center; margin: 22px 0 0; flex-wrap: wrap; }
-  .stat-chip { flex: 1; min-width: 84px; background: rgba(0,0,0,0.28); border: 2px solid rgba(255,244,220,0.4); border-radius: 14px; padding: 12px 8px; }
-  .stat-chip .stat-label { font-size: 9px; color: var(--ink-soft); letter-spacing: 0.13em; font-weight: 600; text-transform: uppercase; }
-  .stat-chip .stat-val { font-family: 'Lilita One', sans-serif; font-size: 26px; color: var(--paper); margin-top: 4px; }
-  .stat-chip.hi { background: rgba(255,210,77,0.15); border-color: var(--gold); }
-  .stat-chip.hi .stat-val { color: var(--gold); }
-
-  @media (max-width: 600px) {
-    .card { padding: 22px 18px 24px; }
-    .how { gap: 6px; }
-    .how .step .d { display: none; }
-    #wave-btn, #speed-btn { font-size: 14px; padding: 8px 12px; }
-  }
+  /* The three small pictures of the steps, drawn with the card's own ink and paper. */
+  .demo .gate { display: flex; flex-direction: column; gap: 3px; }
+  .demo .gate i { display: block; width: 30px; height: 11px; border: 2px solid var(--encre); border-radius: 3px; background: var(--papier); }
+  .demo .gate i.on { background: var(--jeton); }
+  .demo .op { display: grid; place-items: center; width: 26px; height: 30px; border: 2px solid var(--encre); border-radius: 4px; background: var(--papier); font: 700 14px/1 var(--text); }
+  .demo .op + .op { background: var(--jeton); }
+  .demo .zero { display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid var(--encre); border-radius: 50%; background: var(--jeton); font: 700 18px/1 var(--text); }
 </style>
-<link rel="stylesheet" href="../arcade-polish.css">
+<script src="../i18n.js"></script>
+<script src="../strings.js"></script>
+<script src="strings.js"></script>
 </head>
 <body>
-<div id="game-wrap">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol><symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol><symbol id="mark" viewBox="0 0 48 48"><rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#ffd24d" stroke="#0a0e1e" stroke-width="3"/><g fill="none" stroke="#0a0e1e" stroke-width="3.2"><g id="mark-b"><circle cx="17.4" cy="17.6" r="3.9"/><path d="M11.9 6.4v16.7"/></g><use href="#mark-b" transform="translate(48 0) scale(-1 1)"/><use href="#mark-b" transform="translate(0 48) scale(1 -1)"/><use href="#mark-b" transform="translate(48 48) scale(-1 -1)"/></g></symbol></defs></svg>
+<div id="game-wrap" class="stage" style="--fond:#14280f">
   <canvas id="game"></canvas>
 
-  <!-- HUD -->
-  <div id="hud">
+  <div id="hud" data-play>
     <div class="hud-group">
-      <div class="badge hp"><span class="label">Base HP</span><span class="val" id="hp">20</span></div>
-      <div class="badge gold"><span class="label">Gold</span><span class="val" id="gold">100</span></div>
-      <div class="badge level"><span class="label">Level</span><span class="val" id="level">1</span></div>
-      <div class="badge wave"><span class="label">Wave</span><span class="val" id="wave">1/5</span></div>
-      <div class="badge rule"><span class="label">Bonus bubble</span><span class="val" id="rule">= 0</span></div>
+      <div class="hbadge hp"><span class="label" data-k="hud.lives">Vies</span><span class="val" id="hp">20</span></div>
+      <div class="hbadge gold"><span class="label" data-k="td.gold">Or</span><span class="val" id="gold">100</span></div>
+      <div class="hbadge level"><span class="label" data-k="hud.level">Niveau</span><span class="val" id="level">1</span></div>
+      <div class="hbadge wave"><span class="label" data-k="td.wave">Vague</span><span class="val" id="wave">1/5</span></div>
+      <div class="hbadge bonus"><span class="label" data-k="td.bonus">Nombre bonus</span><span class="val" id="rule">= 1</span></div>
     </div>
-    <button class="icon-btn" id="gear-btn" title="Settings">⚙</button>
+    <button type="button" class="icon-btn" id="gear-btn" data-k-attr="aria-label:settings;title:settings" aria-label="Réglages" title="Réglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg></button>
   </div>
 
-  <button id="wave-btn">START WAVE</button>
-  <button id="speed-btn" disabled="">⚡ TURBO</button>
-  <div id="next-wave" class="hidden"><span class="lbl">Next wave</span><div id="next-wave-vals"></div></div>
-
-  <div id="picker"></div>
-
-  <!-- Settings -->
-  <div id="tweaks">
-    <h3><span>Settings</span> <button class="close" id="tweaks-close">×</button></h3>
-    <div class="tweak-row">
-      <div class="lbl">Difficulty</div>
-      <div class="opts" id="diff-row">
-        <div class="opt" data-value="easy">EASY</div>
-        <div class="opt active" data-value="normal">NORMAL</div>
-        <div class="opt" data-value="hard">HARD</div>
-      </div>
-      <div class="hint">sets starting gold &amp; base HP</div>
-    </div>
-    <div class="tweak-row">
-      <div class="lbl">Meadow</div>
-      <div class="opts" id="theme-row">
-        <div class="opt active" data-value="day">DAY</div>
-        <div class="opt" data-value="dusk">DUSK</div>
-      </div>
-    </div>
+  <div id="wave-row" data-play>
+    <button type="button" id="wave-btn">Lancer la vague 1</button>
+    <button type="button" id="speed-btn" disabled><span data-k="td.turbo">Turbo</span></button>
   </div>
+  <div id="next-wave" class="hidden" data-play><span class="lbl" data-k="td.next">Vague suivante</span><div id="next-wave-vals"></div></div>
 
-  <!-- Title -->
+  <div id="picker" data-play></div>
+
   <div class="overlay" id="overlay">
-    <div class="card" id="title-card">
-      <h1><span class="acc">MATH</span> TOWER DEFENSE</h1>
-      <div class="sub">drain every bubble to zero before it reaches your base</div>
-
-      <div class="how">
-        <div class="step route">
-          <div class="demo">
-            <span class="gate-pill"><span>TOP</span><span class="on">MID</span><span>BOT</span></span>
-          </div>
-          <div class="t">1 · ROUTE</div>
-          <div class="d">Steer bubbles through 3 gates. Detours pass more towers.</div>
-        </div>
-        <div class="step reduce">
-          <div class="demo"><span class="op-tile c1">−1</span><span class="op-tile c2">÷2</span></div>
-          <div class="t">2 · REDUCE</div>
-          <div class="d">Place operator towers. Each path cell they cover = a hit.</div>
-        </div>
-        <div class="step zero">
-          <div class="demo"><span class="zero-bub">0</span></div>
-          <div class="t">3 · ZERO</div>
-          <div class="d">Hit exactly 0 and the bubble pops. Anything left at the base costs 1 HP.</div>
-        </div>
+    <main class="card" id="card">
+      <div class="chrome">
+        <a class="link back" href="../index.html" data-k-attr="aria-label:back.aria" aria-label="Retour à tous les jeux"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#mark"/></svg><span data-k="back">Jeux</span></a>
+        <button type="button" class="snd l2" data-sound aria-pressed="true" aria-label="Son activé" title="Son activé"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound-on"/></svg></span></button>
+        <div class="lang l2" role="radiogroup" data-k-attr="aria-label:langgroup" aria-label="Langue"><span class="face"><button type="button" role="radio" aria-checked="true" tabindex="0" data-lang="fr" lang="fr" aria-label="Français">FR</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-lang="es" lang="es" aria-label="Español">ES</button></span></div>
       </div>
+      <div class="lockup"><span class="emblem pic" style="--fond:transparent"><svg viewBox="0 0 200 120" aria-hidden="true">
+<rect width="200" height="120" fill="#5cb85c"/>
+<g>
+<path d="M0 60 L60 60 L60 30 L120 30 L120 90 L200 90" stroke="#a87a3a" stroke-width="18" fill="none"/>
+<path d="M0 60 L60 60 L60 30 L120 30 L120 90 L200 90" stroke="rgba(255,244,220,0.4)" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
+</g>
+<g>
+<g transform="translate(35, 35)">
+<rect x="-10" y="-10" width="20" height="20" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
+<circle r="8" fill="#5cd9ff" stroke="#1a1a14" stroke-width="1.5"/>
+<text y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#1a1a14" stroke-width="0.6" paint-order="stroke fill">−1</text>
+</g>
+<g transform="translate(90, 55)">
+<rect x="-10" y="-10" width="20" height="20" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
+<circle r="8" fill="#5cd97a" stroke="#1a1a14" stroke-width="1.5"/>
+<text y="3" text-anchor="middle" font-family="Lilita One" font-size="10" fill="#fff" stroke="#1a1a14" stroke-width="0.6" paint-order="stroke fill">−3</text>
+</g>
+<g transform="translate(150, 65)">
+<rect x="-10" y="-10" width="20" height="20" fill="#3a3a4a" stroke="#1a1a14" stroke-width="1.5"/>
+<circle r="8" fill="#ffd24d" stroke="#1a1a14" stroke-width="1.5"/>
+<text y="3" text-anchor="middle" font-family="Lilita One" font-size="9" fill="#fff" stroke="#1a1a14" stroke-width="0.6" paint-order="stroke fill">÷2</text>
+</g>
+</g>
+<g>
+<g transform="translate(72, 30)">
+<ellipse cy="7" rx="7" ry="2" fill="rgba(0,0,0,0.3)"/>
+<circle r="8" fill="#e2434b" stroke="#1a1a14" stroke-width="1.5"/>
+<circle cx="-2" cy="-2" r="1.5" fill="#fff"/>
+<circle cx="2" cy="-2" r="1.5" fill="#fff"/>
+<circle cx="-2" cy="-2" r="0.7" fill="#1a1a14"/>
+<circle cx="2" cy="-2" r="0.7" fill="#1a1a14"/>
+<rect x="-7" y="9" width="14" height="7" rx="2" fill="#fff" stroke="#1a1a14" stroke-width="1"/>
+<text y="15" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1a1a14">8</text>
+</g>
+<g transform="translate(120, 60)">
+<ellipse cy="7" rx="7" ry="2" fill="rgba(0,0,0,0.3)"/>
+<circle r="8" fill="#f0a040" stroke="#1a1a14" stroke-width="1.5"/>
+<circle cx="-2" cy="-2" r="1.5" fill="#fff"/>
+<circle cx="2" cy="-2" r="1.5" fill="#fff"/>
+<circle cx="-2" cy="-2" r="0.7" fill="#1a1a14"/>
+<circle cx="2" cy="-2" r="0.7" fill="#1a1a14"/>
+<rect x="-7" y="9" width="14" height="7" rx="2" fill="#fff" stroke="#1a1a14" stroke-width="1"/>
+<text y="15" text-anchor="middle" font-family="Lilita One" font-size="7" fill="#1a1a14">3</text>
+</g>
+</g>
+<g transform="translate(192, 90)">
+<rect x="-10" y="-12" width="20" height="20" fill="#cfa867" stroke="#1a1a14" stroke-width="1.5"/>
+<rect x="-10" y="-16" width="4" height="4" fill="#cfa867" stroke="#1a1a14" stroke-width="1"/>
+<rect x="-2" y="-16" width="4" height="4" fill="#cfa867" stroke="#1a1a14" stroke-width="1"/>
+<rect x="6" y="-16" width="4" height="4" fill="#cfa867" stroke="#1a1a14" stroke-width="1"/>
+<rect x="-2" y="-5" width="4" height="8" fill="#5a3a18"/>
+</g>
+</svg></span><h1 class="cname disp" data-card-heading>Les tours</h1></div>
 
-      <p>Every bubble shows where it will land on the current route — switch gates to steer it onto <b>0</b>. Hit the <b>bonus target</b> (shown up top) for gold and a healed heart. Build and sell towers <b>between waves</b>, with the next wave's numbers shown. Survive <b>5 waves</b> to level up.</p>
-      <div class="keys-note">Keys — gates: <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> / <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd> · <kbd>Space</kbd> start wave · <kbd>F</kbd> turbo</div>
+      <section data-card="title" data-heading="name.mathtd">
+        <p class="cline" data-k="td.line">Ramène chaque bulle à 0 avant qu’elle arrive à ta base.</p>
+        <ol class="steps">
+        <li class="step"><span class="demo" aria-hidden="true"><span class="gate"><i></i><i class="on"></i><i></i></span></span><span class="stitle"><span class="badge" role="img" aria-label="Étape 1 sur 3">1</span><span data-k="td.st1">Guide</span></span><p data-k="td.st1s">Choisis le chemin des bulles aux trois portes. Un détour passe devant plus de tours.</p></li>
+        <li class="step"><span class="demo" aria-hidden="true"><span class="op">−1</span><span class="op">÷2</span></span><span class="stitle"><span class="badge" role="img" aria-label="Étape 2 sur 3">2</span><span data-k="td.st2">Pose</span></span><p data-k="td.st2s">Pose des tours qui soustraient ou divisent. Une tour agit sur chaque case du chemin qu’elle touche.</p></li>
+        <li class="step"><span class="demo" aria-hidden="true"><span class="zero">0</span></span><span class="stitle"><span class="badge" role="img" aria-label="Étape 3 sur 3">3</span><span data-k="td.st3">Vise 0</span></span><p data-k="td.st3s">À 0 exactement, la bulle éclate. Une bulle qui arrive à ta base avec un autre nombre coûte une vie.</p></li>
+        </ol>
+        <p class="rule" data-k="td.rule">Chaque bulle montre le nombre qu’elle aura à l’arrivée. Une bulle qui arrive avec le nombre bonus, affiché en haut, rapporte de l’or et rend une vie. Entre deux vagues, tu vois les nombres de la vague suivante et tu peux poser ou vendre des tours. Après cinq vagues, tu passes au niveau suivant.</p>
+        <p class="keys" data-k="td.keys" data-k-html>Au clavier&nbsp;: <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd>, <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> et <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> pour les portes, <kbd>Espace</kbd> pour lancer la vague, <kbd>F</kbd> pour le turbo, <kbd>P</kbd> pour la pause.</p>
+        <div class="cta"><button type="button" class="btn l2 primary" id="start-btn" data-primary><span class="face" data-k="play">Jouer</span></button></div>
+      </section>
 
-      <button class="big-btn" id="start-btn">DEFEND</button>
-    </div>
+      <section data-card="end" data-heading="over" hidden>
+        <p class="what" id="end-what" data-k="td.end">Une bulle est arrivée à ta base&nbsp;: c’était ta dernière vie.</p>
+        <div class="chips">
+          <div class="chip"><span class="lab" data-k="hud.score">Score</span><span class="val disp num" id="end-score">0</span></div>
+          <div class="chip"><span class="lab" data-k="hud.best">Record</span><span class="val disp num" id="end-best">0</span></div>
+          <div class="chip"><span class="lab" data-k="hud.level">Niveau</span><span class="val disp num" id="end-level">1</span></div>
+        </div>
+        <p class="tagline" data-best-tag hidden><span class="tag" data-k="newbest">Nouveau record&#8239;!</span></p>
+        <div class="cta"><button type="button" class="btn l2 primary" id="restart-btn" data-primary><span class="face" data-k="again">Rejouer</span></button></div>
+      </section>
+
+      <section data-card="pause" data-heading="pause" data-escape hidden>
+        <div class="cta"><button type="button" class="btn l2 primary" id="resume-btn" data-primary><span class="face" data-k="resume">Reprendre</span></button><button type="button" class="btn plain l2" id="pause-settings"><span class="face"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span data-k="settings">Réglages</span></span></button></div>
+      </section>
+
+      <section data-card="settings" data-heading="settings" data-escape hidden>
+        <div class="opts">
+          <button type="button" class="btn plain l2" id="set-diff"><span class="face">Difficulté&nbsp;: normale</span></button>
+          <button type="button" class="btn plain l2" id="set-theme"><span class="face">Prairie&nbsp;: de jour</span></button>
+        </div>
+        <p class="hint" data-k="td.set.hint">La difficulté change l’or et les vies du départ. Elle compte à partir de la prochaine partie.</p>
+        <div class="cta"><button type="button" class="btn l2 primary" id="settings-done" data-primary><span class="face" data-k="resume">Reprendre</span></button></div>
+      </section>
+    </main>
   </div>
 </div>
+<script>window.MathArcadeI18n && MathArcadeI18n.apply(document);</script>
 
-<script src="../i18n.js"></script>
+<!-- The words drawn on the playfield still come from the older dictionary, which reads the language once:
+     this page reloads to change language, and its card is marked so that the dictionary leaves it alone. -->
+<script src="../i18n-legacy.js"></script>
 <script src="../storage.js"></script>
 <script src="../game-shell.js"></script>
 <script src="../arcade-juice.js"></script>

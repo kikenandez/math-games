@@ -1,0 +1,32 @@
+// La grenouille: the game's own strings, added to the shared table (strings.js). French is the source.
+// Copied from the copy deck by a script: \u00a0 is a no-break space, \u202f a narrow one.
+Object.assign(window.MathArcadeStrings = window.MathArcadeStrings || {}, {
+  'fg.line': { fr: 'Mange les nombres que la règle demande, puis saute sur le nénuphar.', en: 'Eat the numbers the rule asks for, then hop to the lily pad.', es: 'Come los números que pide la regla y salta al nenúfar.' },
+  'fg.rule': { fr: 'Tu as trois vies et un chrono. Une voiture, l’eau ou le chrono à zéro coûtent une vie. Les horloges dorées donnent des secondes. La règle change en cours de manche\u00a0: le cadre sous le jeu clignote juste avant.', en: 'You have three lives and a timer. A car, the water or the timer at zero costs a life. Gold clocks give seconds. The rule changes during a round: the box under the game blinks just before.', es: 'Tienes tres vidas y un reloj. Un coche, el agua o el reloj a cero cuestan una vida. Los relojes dorados dan segundos. La regla cambia durante la ronda: el cuadro bajo el juego parpadea justo antes.' },
+  'fg.keys': { fr: 'Au clavier\u00a0: flèches ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> pour sauter, <kbd>P</kbd> pour la pause.', en: 'On a keyboard: arrow keys or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to hop, <kbd>P</kbd> to pause.', es: 'Con teclado: flechas o <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> para saltar, <kbd>P</kbd> para la pausa.' },
+  'fg.st1': { fr: 'Lis', en: 'Read', es: 'Lee' },
+  'fg.st1s': { fr: 'Chaque manche a une règle\u00a0: pairs, impairs, multiples ou nombres premiers. Elle est écrite sous le jeu.', en: 'Each round has a rule: even, odd, multiples or primes. It is written under the game.', es: 'Cada ronda tiene una regla: pares, impares, múltiplos o primos. Está escrita debajo del juego.' },
+  'fg.st2': { fr: 'Saute', en: 'Hop', es: 'Salta' },
+  'fg.st2s': { fr: 'Traverse la route et la rivière pour manger les nombres qui suivent la règle. Un autre nombre coûte 2 secondes.', en: 'Cross the road and the river to eat the numbers that fit the rule. Any other number costs 2 seconds.', es: 'Cruza la carretera y el río para comer los números que cumplen la regla. Otro número cuesta 2 segundos.' },
+  'fg.st3': { fr: 'Arrive', en: 'Finish', es: 'Llega' },
+  'fg.st3s': { fr: 'Après dix bons nombres, le ventre est plein\u00a0: saute sur le nénuphar pour finir la manche.', en: 'After ten right numbers the belly is full: hop to the lily pad to finish the round.', es: 'Tras diez números buenos, la barriga está llena: salta al nenúfar para acabar la ronda.' },
+  'fg.end.time': { fr: 'Le temps est écoulé\u00a0: c’était ta dernière vie.', en: 'Time ran out: that was your last life.', es: 'Se acabó el tiempo: era tu última vida.' },
+  'fg.end.car': { fr: 'Une voiture a touché la grenouille\u00a0: c’était ta dernière vie.', en: 'A car hit the frog: that was your last life.', es: 'Un coche ha tocado a la rana: era tu última vida.' },
+  'fg.end.water': { fr: 'La grenouille est tombée à l’eau\u00a0: c’était ta dernière vie.', en: 'The frog fell into the water: that was your last life.', es: 'La rana ha caído al agua: era tu última vida.' },
+  'fg.end.swept': { fr: 'Le courant a emporté la grenouille\u00a0: c’était ta dernière vie.', en: 'The river carried the frog away: that was your last life.', es: 'La corriente se ha llevado a la rana: era tu última vida.' },
+  'fg.eat.even': { fr: 'Mange les <b>nombres pairs</b>', en: 'Eat the <b>even numbers</b>', es: 'Come los <b>números pares</b>' },
+  'fg.eat.odd': { fr: 'Mange les <b>nombres impairs</b>', en: 'Eat the <b>odd numbers</b>', es: 'Come los <b>números impares</b>' },
+  'fg.eat.mult': { fr: 'Mange les <b>multiples de {n}</b>', en: 'Eat the <b>multiples of {n}</b>', es: 'Come los <b>múltiplos de {n}</b>' },
+  'fg.eat.prime': { fr: 'Mange les <b>nombres premiers</b>', en: 'Eat the <b>prime numbers</b>', es: 'Come los <b>números primos</b>' },
+  'fg.full': { fr: 'Ventre plein\u00a0: saute sur le nénuphar', en: 'Full belly: hop to the lily pad', es: 'Barriga llena: salta al nenúfar' },
+  'fg.count': { fr: 'Mangés\u00a0: {a} sur {b}, série de {c}', en: 'Eaten: {a} of {b}, streak of {c}', es: 'Comidos: {a} de {b}, racha de {c}' },
+  'fg.count.full': { fr: 'Série de {c}, meilleure série\u00a0: {d}', en: 'Streak of {c}, best streak: {d}', es: 'Racha de {c}, mejor racha: {d}' },
+  'fg.warn': { fr: 'La règle va changer', en: 'The rule is about to change', es: 'La regla va a cambiar' },
+  'fg.set.theme': { fr: 'Décor\u00a0: {v}', en: 'Scenery: {v}', es: 'Decorado: {v}' },
+  'fg.set.cars': { fr: 'Vitesse des voitures\u00a0: {v}', en: 'Speed of the cars: {v}', es: 'Velocidad de los coches: {v}' },
+  'fg.set.river': { fr: 'Vitesse de la rivière\u00a0: {v}', en: 'Speed of the river: {v}', es: 'Velocidad del río: {v}' },
+  'fg.set.hint': { fr: 'La difficulté change le temps de chaque manche. Elle compte à partir de la prochaine manche.', en: 'Difficulty changes the time of each round. It applies from the next round.', es: 'La dificultad cambia el tiempo de cada ronda. Se aplica desde la próxima ronda.' },
+  'fg.theme.day': { fr: 'de jour', en: 'by day', es: 'de día' },
+  'fg.theme.dusk': { fr: 'au crépuscule', en: 'at dusk', es: 'al atardecer' },
+  'fg.theme.night': { fr: 'de nuit', en: 'by night', es: 'de noche' }
+});

@@ -20,7 +20,7 @@
     },
     {
       id: 'mathris',
-      title: 'Mathris',
+      title: 'Box Factory',
       url: 'mathris-html5/index.html',
       bestKey: 'mathris_best',
       lastPlayedKey: 'mathArcade.lastPlayed.mathris',
@@ -39,7 +39,7 @@
     },
     {
       id: 'mathfrogger',
-      title: 'Math Frogger',
+      title: 'Frog Hop',
       url: 'mathfrogger-html5/index.html',
       bestKey: 'mathfrogger_best',
       lastPlayedKey: 'mathArcade.lastPlayed.mathfrogger',
@@ -48,7 +48,7 @@
     },
     {
       id: 'mathbert',
-      title: 'Math*bert',
+      title: 'Pyramid Hop',
       url: 'mathbert-html5/index.html',
       bestKey: 'mathbert_best',
       lastPlayedKey: 'mathArcade.lastPlayed.mathbert',
@@ -57,7 +57,7 @@
     },
     {
       id: 'missilecommand',
-      title: 'Missile Command',
+      title: 'Meteor Watch',
       url: 'missilecommand-html5/index.html',
       bestKey: 'missilecommand_best',
       lastPlayedKey: 'mathArcade.lastPlayed.missilecommand',
@@ -66,7 +66,7 @@
     },
     {
       id: 'mathasteroids',
-      title: 'Math Asteroids',
+      title: 'Space Rocks',
       url: 'mathasteroids-html5/index.html',
       bestKey: 'mathasteroids_best',
       lastPlayedKey: 'mathArcade.lastPlayed.mathasteroids',
@@ -84,7 +84,7 @@
     },
     {
       id: 'mathwhackamole',
-      title: 'Math Whack-a-Mole',
+      title: 'Mole Tap',
       url: 'mathwhackamole-html5/index.html',
       bestKey: 'mathwhack_best',
       lastPlayedKey: 'mathArcade.lastPlayed.mathwhackamole',
@@ -120,7 +120,7 @@
     },
     {
       id: 'letterwhack',
-      title: 'Letter Whack',
+      title: 'Letter Tap',
       url: 'letterwhack-html5/index.html',
       bestKey: 'letterwhack_best',
       historyKey: 'dyslexiaScreening.letterwhack',

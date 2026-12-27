@@ -1,10 +1,15 @@
 // =====================================================================
-// MATH WHACK-A-MOLE
+// LES TAUPES (Mole Tap; the folder and the storage keys keep the first name, Math Whack-a-Mole)
 // Moles pop up with numbers. Whack only those that match the active rule.
-// Wrong whacks = miss. Letting correct moles escape = miss. 3 misses lose.
+// A mole outside the rule that is tapped costs a life. So does a mole of the rule that goes back down.
+// The run ends with the third life. The cards and the HUD call them lives; the code keeps `misses`.
 // =====================================================================
 
 (() => {
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
+
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -50,12 +55,13 @@
     for (let i = 3; i * i <= n; i += 2) if (n % i === 0) return false;
     return true;
   }
+  // id names the sentence in the rule box (mw.rule.<id>); label is still drawn in the level banner on the field.
   const RULES = [
-    { label: 'EVEN NUMBERS',    test: (n) => n > 0 && n % 2 === 0,    gen: () => randInt(1, 12) * 2 },
-    { label: 'ODD NUMBERS',     test: (n) => n % 2 === 1,             gen: () => randInt(0, 12) * 2 + 1 },
-    { label: 'MULTIPLES of 3',  test: (n) => n > 0 && n % 3 === 0,    gen: () => randInt(1, 10) * 3 },
-    { label: 'MULTIPLES of 5',  test: (n) => n > 0 && n % 5 === 0,    gen: () => randInt(1, 8) * 5 },
-    { label: 'PRIMES',          test: (n) => isPrime(n),              gen: () => choice([2, 3, 5, 7, 11, 13, 17, 19, 23, 29]) },
+    { id: 'even',  label: 'EVEN NUMBERS',    test: (n) => n > 0 && n % 2 === 0,    gen: () => randInt(1, 12) * 2 },
+    { id: 'odd',   label: 'ODD NUMBERS',     test: (n) => n % 2 === 1,             gen: () => randInt(0, 12) * 2 + 1 },
+    { id: 'm3',    label: 'MULTIPLES of 3',  test: (n) => n > 0 && n % 3 === 0,    gen: () => randInt(1, 10) * 3 },
+    { id: 'm5',    label: 'MULTIPLES of 5',  test: (n) => n > 0 && n % 5 === 0,    gen: () => randInt(1, 8) * 5 },
+    { id: 'prime', label: 'PRIMES',          test: (n) => isPrime(n),              gen: () => choice([2, 3, 5, 7, 11, 13, 17, 19, 23, 29]) },
   ];
   function getRule(level) { return RULES[(level - 1) % RULES.length]; }
 
@@ -74,6 +80,7 @@
     spawnTimer: 0,
     spawnInterval: 1.0,
     paused: false,
+    levelClearT: 0,           // seconds before the next level starts
     floaters: [],
     particles: [],
     shake: 0, shakeX: 0, shakeY: 0,
@@ -87,19 +94,25 @@
 
   function startGame() {
     state.phase = 'playing';
+    state.paused = false;
     state.score = 0;
     state.level = 1;
     state.misses = 0;
     startLevel();
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
+  }
+  // Seconds between two moles: the level, the difficulty and the speed setting.
+  function spawnEvery() {
+    let every = Math.max(0.35, 1.0 - state.level * 0.07) / TWEAKS.speed;
+    if (TWEAKS.difficulty === 'easy') every *= 1.3;
+    if (TWEAKS.difficulty === 'hard') every *= 0.75;
+    return every;
   }
   function startLevel() {
     state.rule = getRule(state.level);
     state.timeLeft = state.levelDuration = Math.max(20, 35 - state.level * 2);
     state.spawnTimer = 0.5;
-    state.spawnInterval = Math.max(0.35, 1.0 - state.level * 0.07) / TWEAKS.speed;
-    if (TWEAKS.difficulty === 'easy') state.spawnInterval *= 1.3;
-    if (TWEAKS.difficulty === 'hard') state.spawnInterval *= 0.75;
+    state.spawnInterval = spawnEvery();
     state.moles = [];
     state.floaters = []; state.particles = [];
     updateHUD();
@@ -152,7 +165,7 @@
     handleClick({ clientX: t.clientX, clientY: t.clientY, preventDefault: () => e.preventDefault() });
   }, { passive: false });
   function handleClick(e) {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || state.paused) return;
     e.preventDefault();
     const x = e.clientX;
     const y = e.clientY;
@@ -183,22 +196,38 @@
       mole.state = 'dropping';
       mole.t = 0;
       mole.dur = 0.3;
-      showFloater(mole.col, mole.row, 'WRONG!', '#ff5c7c');
+      showFloater(mole.col, mole.row, '−1 LIFE', '#ff5c7c');
       burst(mole.col, mole.row, '#ff5c7c');
       state.shake = Math.min(0.5, state.shake + 0.3);
-      if (state.misses >= state.maxMisses) gameOver('too many misses!');
+      if (state.misses >= state.maxMisses) gameOver('tapped');
     }
     updateHUD();
   }
+  // A pause is a card over the playfield: "Pause", or the settings. The moles wait behind it.
+  const running = () => state.phase === 'playing' || state.phase === 'level_clear';
+  function pause(card) {
+    if (!running()) return;
+    state.paused = true;
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
   function togglePause() {
-    if (state.phase !== 'playing') return;
-    state.paused = !state.paused;
+    if (state.paused) resume(); else pause();
   }
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link, a button or a slider belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'game_over') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
+      return;
     }
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); }
+    if ((e.key === 'p' || e.key === 'P') && !(control && control.tagName === 'INPUT')) { e.preventDefault(); togglePause(); }
   });
 
   // ===== Loop =====
@@ -208,13 +237,21 @@
     lastTime = now;
     if (dt > 0.1) dt = 0.1;
     try {
-      if (state.phase === 'playing' && !state.paused) update(dt);
+      if (state.paused) { /* a card is up: the moles wait behind it */ }
+      else if (state.phase === 'playing') update(dt);
+      else if (state.phase === 'level_clear') updateClear(dt);
       else updateIdle(dt);
       draw();
-    } catch (err) { console.error('Math Whack-a-Mole loop error:', err); }
+    } catch (err) { console.error('Les taupes loop error:', err); }
     requestAnimationFrame(loop);
   }
   function updateIdle(dt) { state.elapsed += dt * 0.5; }
+  // Between two levels. Counted here, so that the next level waits behind a pause.
+  function updateClear(dt) {
+    state.elapsed += dt * 0.5;
+    state.levelClearT -= dt;
+    if (state.levelClearT <= 0) { state.phase = 'playing'; startLevel(); }
+  }
 
   function update(dt) {
     state.elapsed += dt;
@@ -236,12 +273,8 @@
           mole.dur = 0.3;
         }
       }
-      // Single timed transition — when it fires, start the new level AND flip phase back atomically.
-      setTimeout(() => {
-        if (state.phase !== 'level_clear') return;
-        state.phase = 'playing';
-        startLevel();
-      }, 1400);
+      // the next level starts 1.4 s later: see updateClear()
+      state.levelClearT = 1.4;
       return;
     }
     updateHUD();
@@ -265,7 +298,7 @@
             showFloater(m.col, m.row, 'ESCAPED!', '#ff5c7c');
             state.shake = Math.min(0.3, state.shake + 0.15);
             updateHUD();
-            if (state.misses >= state.maxMisses) gameOver('too many escapes!');
+            if (state.misses >= state.maxMisses) gameOver('away');
           }
           m.state = 'dropping';
           m.t = 0;
@@ -293,33 +326,32 @@
     } else { state.shakeX = state.shakeY = 0; }
   }
 
+  // What took the last life: a tapped mole outside the rule, or a mole of the rule that went back down.
+  const ENDS = { tapped: 'mw.end.tapped', away: 'mw.end.away' };
   function gameOver(reason) {
+    if (state.phase === 'game_over') return; // two moles can go back down in the same frame
     state.phase = 'game_over';
+    state.paused = false;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('mathwhack_best', String(state.best));
     }
     state.shake = Math.min(0.6, state.shake + 0.4);
-    showFloaterCenter(reason, '#ff5c7c');
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <h1><span class="acc">GAME</span> OVER</h1>
-      <div class="sub">${reason}</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">Score</div><div class="stat-val">${state.score}</div></div>
-        <div class="stat-chip"><div class="stat-label">Level</div><div class="stat-val">${state.level}</div></div>
-        <div class="stat-chip hi"><div class="stat-label">Best</div><div class="stat-val">${state.best}</div></div>
-      </div>
-      <button class="big-btn" id="restart-btn">PLAY AGAIN</button>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
+    showFloaterCenter('NO LIVES LEFT', '#ff5c7c');
+    const what = document.getElementById('end-what');
+    const key = ENDS[reason] || ENDS.tapped;
+    what.setAttribute('data-k', key);
+    what.textContent = tx(key);
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-level').textContent = i18n.num(state.level);
+    updateHUD();
+    shell.showCard('end');
   }
   document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
 
   function burst(col, row, color) {
     const m = getMetrics();
@@ -348,15 +380,20 @@
     state.floaters.push({ x: W / 2, y: H * 0.42, text, color, t: 0, dur: 1.4, big: true });
   }
 
+  let shownLives = -1;
   function updateHUD() {
-    document.getElementById('score').textContent = state.score;
-    document.getElementById('level').textContent = state.level;
-    document.getElementById('time').textContent = Math.ceil(state.timeLeft);
-    const pips = document.querySelectorAll('#misses .pip');
-    pips.forEach((p, i) => p.classList.toggle('spent', i < state.misses));
+    document.getElementById('score').textContent = i18n.num(state.score);
+    document.getElementById('level').textContent = i18n.num(state.level);
+    document.getElementById('time').textContent = i18n.num(Math.ceil(state.timeLeft));
+    const lives = Math.max(0, state.maxMisses - state.misses);
+    if (lives === shownLives) return;
+    shownLives = lives;
+    document.querySelectorAll('#lives .pip').forEach((p, i) => p.classList.toggle('spent', i >= lives));
+    document.getElementById('lives').setAttribute('aria-label', tx('lives.left', { n: i18n.num(lives) }));
   }
+  // The rule as a sentence: "Tape les nombres pairs".
   function updateRuleHUD() {
-    document.getElementById('rule-text').textContent = state.rule.label;
+    document.getElementById('rule-text').textContent = tx('mw.rule.' + state.rule.id);
   }
 
   // ===== Drawing =====
@@ -369,7 +406,6 @@
     drawHammer();
     drawParticles();
     drawFloaters();
-    if (state.paused) drawPaused();
     ctx.restore();
   }
   function drawBg() {
@@ -623,68 +659,53 @@
       ctx.restore();
     }
   }
-  function drawPaused() {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
-    ctx.font = 'bold 80px "Lilita One", sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6; ctx.strokeStyle = '#2a1a10';
-    ctx.strokeText('PAUSED', W / 2, H / 2);
-    ctx.fillStyle = '#fff7e0'; ctx.fillText('PAUSED', W / 2, H / 2);
+  // ===== Settings =====
+  const DIFFS = ['easy', 'normal', 'hard'];
+  const LIGHTS = ['day', 'dusk', 'night'];
+  function timesText(value) {
+    const n = Number(value).toFixed(1);
+    return (i18n.lang === 'en' ? n : n.replace('.', ',')) + '\u00a0×';
   }
-
-  // ===== Tweaks =====
-  function setupTweaks() {
-    const diffRow = document.getElementById('diff-row');
-    diffRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.difficulty);
-      opt.addEventListener('click', () => {
-        TWEAKS.difficulty = opt.dataset.value;
-        diffRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === TWEAKS.difficulty));
-        persistTweaks();
-      });
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    face('set-diff', tx('set.diff', { v: tx('diff.' + TWEAKS.difficulty) }));
+    face('set-light', tx('mw.set.light', { v: tx('mw.theme.' + TWEAKS.theme) }));
+    document.getElementById('speed').value = TWEAKS.speed;
+    document.getElementById('speed-label').textContent = tx('mw.set.speed', { v: timesText(TWEAKS.speed) });
+  }
+  function setupSettings() {
+    if (!DIFFS.includes(TWEAKS.difficulty)) TWEAKS.difficulty = 'normal';
+    if (!LIGHTS.includes(TWEAKS.theme)) TWEAKS.theme = 'day';
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); });
+    // the difficulty and the slider both set the pace at once
+    change('set-diff', () => { TWEAKS.difficulty = DIFFS[(DIFFS.indexOf(TWEAKS.difficulty) + 1) % DIFFS.length]; state.spawnInterval = spawnEvery(); });
+    change('set-light', () => { TWEAKS.theme = LIGHTS[(LIGHTS.indexOf(TWEAKS.theme) + 1) % LIGHTS.length]; });
+    const speed = document.getElementById('speed');
+    speed.addEventListener('input', () => { TWEAKS.speed = parseFloat(speed.value); state.spawnInterval = spawnEvery(); renderSettings(); persistTweaks(); });
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
-    const themeRow = document.getElementById('theme-row');
-    if (themeRow) themeRow.querySelectorAll('.opt').forEach(opt => {
-      opt.classList.toggle('active', opt.dataset.value === TWEAKS.theme);
-      opt.addEventListener('click', () => {
-        TWEAKS.theme = opt.dataset.value;
-        themeRow.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o === opt));
-        persistTweaks();
-      });
-    });
-    const sp = document.getElementById('speed');
-    const spVal = document.getElementById('speed-val');
-    sp.value = TWEAKS.speed;
-    spVal.textContent = `${TWEAKS.speed.toFixed(1)}×`;
-    sp.addEventListener('input', () => {
-      TWEAKS.speed = parseFloat(sp.value);
-      spVal.textContent = `${TWEAKS.speed.toFixed(1)}×`;
-      persistTweaks();
-    });
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
-      try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {}
-    });
-    document.getElementById('gear-btn').addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {} }
-      else showTweaks();
-    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
-    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch(e) {}
+    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
   }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
-  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch(e) {}
+  setupSettings();
+  document.title = tx('name.mathwhackamole');
+  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   // Title-screen idle: spawn a few decorative moles
   for (let i = 0; i < 3; i++) {

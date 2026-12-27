@@ -1,10 +1,14 @@
 // =====================================================================
-// MATH MATCH-3
+// LES TUILES (Math Match-3)
 // Swap adjacent tiles. Clear lines of 3+ in a row/column whose values
 // all satisfy the active rule. Cascades drop new tiles from above.
 // =====================================================================
 
 (() => {
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
+
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -50,14 +54,15 @@
     for (let i = 3; i * i <= n; i += 2) if (n % i === 0) return false;
     return true;
   }
-  // Rules: each has a label, test(value), and gen() biased toward valid values.
+  // Rules: each has an id (it names the sentence in the rule box, mm.rule.<id>), a label (still drawn in the
+  // level banner on the field), test(value), and gen() biased toward valid values.
   const RULES = [
-    { label: 'EVEN NUMBERS',    test: (n) => n % 2 === 0,                color: '#5cd97a', gen: () => randInt(1, 9) * 2 },
-    { label: 'ODD NUMBERS',     test: (n) => n % 2 === 1,                color: '#ff8a3d', gen: () => randInt(0, 8) * 2 + 1 },
-    { label: 'MULTIPLES of 3',  test: (n) => n > 0 && n % 3 === 0,       color: '#5cd9ff', gen: () => randInt(1, 8) * 3 },
-    { label: 'PRIMES',          test: (n) => isPrime(n),                  color: '#ffd24d', gen: () => choice([2, 3, 5, 7, 11, 13, 17, 19, 23]) },
-    { label: 'VALUES \u2265 7',  test: (n) => n >= 7,                      color: '#e36ce0', gen: () => randInt(7, 18) },
-    { label: 'MULTIPLES of 5',  test: (n) => n > 0 && n % 5 === 0,       color: '#ff5c7c', gen: () => randInt(1, 6) * 5 },
+    { id: 'even',  label: 'EVEN NUMBERS',    test: (n) => n % 2 === 0,                color: '#5cd97a', gen: () => randInt(1, 9) * 2 },
+    { id: 'odd',   label: 'ODD NUMBERS',     test: (n) => n % 2 === 1,                color: '#ff8a3d', gen: () => randInt(0, 8) * 2 + 1 },
+    { id: 'm3',    label: 'MULTIPLES of 3',  test: (n) => n > 0 && n % 3 === 0,       color: '#5cd9ff', gen: () => randInt(1, 8) * 3 },
+    { id: 'prime', label: 'PRIMES',          test: (n) => isPrime(n),                  color: '#ffd24d', gen: () => choice([2, 3, 5, 7, 11, 13, 17, 19, 23]) },
+    { id: 'ge7',   label: 'VALUES \u2265 7',  test: (n) => n >= 7,                      color: '#e36ce0', gen: () => randInt(7, 18) },
+    { id: 'm5',    label: 'MULTIPLES of 5',  test: (n) => n > 0 && n % 5 === 0,       color: '#ff5c7c', gen: () => randInt(1, 6) * 5 },
   ];
   function getRule(level) { return RULES[(level - 1) % RULES.length]; }
 
@@ -77,6 +82,7 @@
     busy: false,               // true during cascades/animations
     elapsed: 0,
     paused: false,
+    cascadeT: 0,                // seconds before the fallen tiles are looked at again
     floaters: [],
     particles: [],
     hint: null,                 // { a, b, t, dur }
@@ -432,10 +438,11 @@
     lastTime = now;
     if (dt > 0.1) dt = 0.1;
     try {
-      if (state.phase === 'playing' && !state.paused) update(dt);
+      if (state.paused) { /* a card is up: the board waits behind it */ }
+      else if (state.phase === 'playing') update(dt);
       else updateIdle(dt);
       draw();
-    } catch (err) { console.error('Math Match-3 loop error:', err); }
+    } catch (err) { console.error('Les tuiles loop error:', err); }
     requestAnimationFrame(loop);
   }
   function updateIdle(dt) { state.elapsed += dt * 0.5; }
@@ -495,22 +502,11 @@
     // After a removal pass, apply gravity + refill (delayed for animation)
     if (state.busy && state.grid.flat().some(t => t === null)) {
       applyGravityAndRefill();
-      // Re-check for cascades after a short beat
-      setTimeout(() => {
-        if (state.phase !== 'playing') return;
-        const next = findMatches(state.grid);
-        if (next.length) {
-          state.comboMul = Math.min(5, state.comboMul + 1);
-          processMatches(next);
-        } else {
-          state.busy = false;
-          // If the player has been stranded with no useful swap, reshuffle.
-          if (!hasPossibleMove(state.grid)) {
-            shuffleBoardForPlayability();
-          }
-          checkLevelProgress();
-        }
-      }, 280);
+      // the fallen tiles are looked at again after a short beat, counted here so that it waits behind a pause
+      state.cascadeT = 0.28;
+    } else if (state.cascadeT > 0) {
+      state.cascadeT -= dt;
+      if (state.cascadeT <= 0) { state.cascadeT = 0; settleCascade(); }
     }
 
     for (const f of state.floaters) { f.t += dt; f.y -= 40 * dt; }
@@ -539,6 +535,20 @@
       }
     }
     updateHUD();
+  }
+
+  // After tiles have fallen: another line may have formed (a cascade), or the board settles.
+  function settleCascade() {
+    const next = findMatches(state.grid);
+    if (next.length) {
+      state.comboMul = Math.min(5, state.comboMul + 1);
+      processMatches(next);
+    } else {
+      state.busy = false;
+      // If the player has been stranded with no useful swap, reshuffle.
+      if (!hasPossibleMove(state.grid)) shuffleBoardForPlayability();
+      checkLevelProgress();
+    }
   }
 
   function swapCells(a, b) {
@@ -631,6 +641,7 @@
     state.busy = false;
     state.hint = null;
     state.comboMul = 1;
+    state.cascadeT = 0;
     updateHUD();
     updateRuleHUD();
     showFloaterCenter(`LEVEL ${state.level}: ${state.rule.label}`, '#ffd24d');
@@ -638,45 +649,62 @@
 
   function startGame() {
     state.phase = 'playing';
+    state.paused = false;
     state.score = 0;
     state.level = 1;
     startLevel();
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
   }
+  // A run ends one way: no move is left and the level's points are not reached.
   function gameOver(reason) {
+    if (state.phase === 'game_over') return;
     state.phase = 'game_over';
+    state.paused = false;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('mathmatch3_best', String(state.best));
     }
     state.shake = Math.min(0.6, state.shake + 0.4);
     showFloaterCenter(reason, '#ff5c7c');
-    const overlay = document.getElementById('overlay');
-    overlay.querySelector('.card').remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <h1><span class="acc">GAME</span> OVER</h1>
-      <div class="sub">${reason}</div>
-      <div class="stats-row">
-        <div class="stat-chip"><div class="stat-label">Score</div><div class="stat-val">${state.score}</div></div>
-        <div class="stat-chip"><div class="stat-label">Level</div><div class="stat-val">${state.level}</div></div>
-        <div class="stat-chip hi"><div class="stat-label">Best</div><div class="stat-val">${state.best}</div></div>
-      </div>
-      <button class="big-btn" id="restart-btn">PLAY AGAIN</button>
-    `;
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
-    document.getElementById('restart-btn').addEventListener('click', startGame);
+    const what = document.getElementById('end-what');
+    what.setAttribute('data-k', 'mm.end');
+    what.textContent = tx('mm.end');
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-level').textContent = i18n.num(state.level);
+    shell.showCard('end');
   }
   document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
   document.getElementById('hint-btn').addEventListener('click', useHint);
 
+  // A pause is a card over the playfield: "Pause", or the settings. The board waits behind it.
+  function pause(card) {
+    if (state.phase !== 'playing') return;
+    pointerCancel();
+    state.paused = true;
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
+  function togglePause() {
+    if (state.paused) resume(); else pause();
+  }
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link, a button or a slider belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'game_over') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
+      return;
     }
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); state.paused = !state.paused; }
+    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
     if (e.key === 'h' || e.key === 'H') { e.preventDefault(); useHint(); }
   });
 
@@ -690,7 +718,7 @@
     state.moves = Math.max(0, state.moves - HINT_MOVE_COST);
     state.selected = null;
     state.hint = { ...move, t: 0, dur: 1.8 };
-    showFloaterCenter(`HINT  -${HINT_MOVE_COST} MOVE`, '#ffd24d');
+    showFloaterCenter(`HINT  −${HINT_MOVE_COST} MOVE`, '#ffd24d');
     updateHUD();
   }
 
@@ -723,15 +751,16 @@
 
   // ===== HUD =====
   function updateHUD() {
-    document.getElementById('score').textContent = state.score;
-    document.getElementById('level').textContent = state.level;
-    document.getElementById('moves').textContent = state.moves;
-    document.getElementById('progress-text').textContent =
-      `${state.levelProgress} / ${state.levelTarget}`;
+    document.getElementById('score').textContent = i18n.num(state.score);
+    document.getElementById('level').textContent = i18n.num(state.level);
+    document.getElementById('moves').textContent = i18n.num(state.moves);
+    document.getElementById('progress-text').textContent = i18n.num(state.levelProgress) + '/' + i18n.num(state.levelTarget);
   }
+  // The rule as a sentence, with the length of line chosen in the settings: "Aligne au moins 3 nombres pairs".
   function updateRuleHUD() {
-    document.getElementById('rule-text').textContent =
-      `${TWEAKS.minLine}+ ${state.rule.label}`;
+    const text = tx('mm.rule.' + state.rule.id, { n: i18n.num(TWEAKS.minLine) });
+    const el = document.getElementById('rule-text');
+    if (el.textContent !== text) el.textContent = text;
   }
 
   // ===== Drawing =====
@@ -745,7 +774,6 @@
     drawSelected();
     drawParticles();
     drawFloaters();
-    if (state.paused) drawPaused();
     ctx.restore();
   }
   function drawBg() {
@@ -963,14 +991,6 @@
       ctx.restore();
     }
   }
-  function drawPaused() {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
-    ctx.font = 'bold 80px "Lilita One", sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6; ctx.strokeStyle = '#0f0820';
-    ctx.strokeText('PAUSED', W / 2, H / 2);
-    ctx.fillStyle = '#f4ecff'; ctx.fillText('PAUSED', W / 2, H / 2);
-  }
   function roundRect(x, y, w, h, r) {
     const rr = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -986,47 +1006,48 @@
     ctx.closePath();
   }
 
-  // ===== Tweaks =====
-  function setupTweaks() {
-    const setRow = (id, key, onChange) => {
-      const row = document.getElementById(id);
-      row.querySelectorAll('.opt').forEach(opt => {
-        opt.classList.toggle('active', opt.dataset.value === String(TWEAKS[key]));
-        opt.addEventListener('click', () => {
-          TWEAKS[key] = isNaN(parseInt(opt.dataset.value)) ? opt.dataset.value : parseInt(opt.dataset.value);
-          row.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === String(TWEAKS[key])));
-          if (onChange) onChange();
-          persistTweaks();
-        });
-      });
-    };
-    setRow('diff-row', 'difficulty');
-    setRow('theme-row', 'theme');
-    setRow('min-row', 'minLine', () => updateRuleHUD());
-    document.getElementById('tweaks-close').addEventListener('click', () => {
-      hideTweaks();
-      try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {}
+  // ===== Settings =====
+  const DIFFS = ['easy', 'normal', 'hard'];
+  const GROUNDS = ['violet', 'ocean', 'ember'];
+  const MINS = [3, 4];
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    face('set-diff', tx('set.diff', { v: tx('diff.' + TWEAKS.difficulty) }));
+    face('set-min', tx('mm.set.min', { v: i18n.num(TWEAKS.minLine) }));
+    face('set-sky', tx('mm.set.sky', { v: tx('mm.theme.' + TWEAKS.theme) }));
+  }
+  function setupSettings() {
+    if (!DIFFS.includes(TWEAKS.difficulty)) TWEAKS.difficulty = 'normal';
+    if (!GROUNDS.includes(TWEAKS.theme)) TWEAKS.theme = 'violet';
+    TWEAKS.minLine = MINS.includes(Number(TWEAKS.minLine)) ? Number(TWEAKS.minLine) : 3;
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); });
+    change('set-diff', () => { TWEAKS.difficulty = DIFFS[(DIFFS.indexOf(TWEAKS.difficulty) + 1) % DIFFS.length]; });
+    change('set-min', () => { TWEAKS.minLine = MINS[(MINS.indexOf(TWEAKS.minLine) + 1) % MINS.length]; updateRuleHUD(); });
+    change('set-sky', () => { TWEAKS.theme = GROUNDS[(GROUNDS.indexOf(TWEAKS.theme) + 1) % GROUNDS.length]; });
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
     });
-    document.getElementById('gear-btn').addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); try { window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); } catch(e) {} }
-      else showTweaks();
-    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
   }
   function persistTweaks() {
     window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
-    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch(e) {}
+    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
   }
-  function showTweaks() { document.getElementById('tweaks').classList.add('open'); }
-  function hideTweaks() { document.getElementById('tweaks').classList.remove('open'); }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
-  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch(e) {}
+  setupSettings();
+  document.title = tx('name.mathmatch3');
+  try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   // ===== Boot (idle title-screen board) =====
   state.rule = RULES[0];

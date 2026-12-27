@@ -1,0 +1,33 @@
+// Le camion: the game's own strings, added to the shared table (strings.js). French is the source.
+// Copied from the copy deck by a script: \u00a0 is a no-break space, \u202f a narrow one.
+Object.assign(window.MathArcadeStrings = window.MathArcadeStrings || {}, {
+  'nf.line': { fr: 'Tape le résultat d’une caisse avant qu’elle touche le sol.', en: 'Type a crate’s answer before it lands.', es: 'Escribe el resultado de una caja antes de que toque el suelo.' },
+  'nf.rule': { fr: 'Tu as trois vies. Une caisse qui touche le sol coûte une vie. Une réponse rapide rapporte plus de points. Le camion lance plus vite à chaque niveau.', en: 'You have three lives. A crate that lands costs one. A quick answer scores more. The truck tosses faster at each level.', es: 'Tienes tres vidas. Una caja que toca el suelo cuesta una vida. Una respuesta rápida da más puntos. El camión lanza más rápido en cada nivel.' },
+  'nf.keys': { fr: 'Au clavier\u00a0: les chiffres pour écrire, <kbd>-</kbd> pour un nombre négatif, <kbd>Retour arrière</kbd> pour effacer, <kbd>Entrée</kbd> pour valider, <kbd>P</kbd> pour la pause.', en: 'On a keyboard: the number keys to write, <kbd>-</kbd> for a negative number, <kbd>Backspace</kbd> to delete, <kbd>Enter</kbd> to confirm, <kbd>P</kbd> to pause.', es: 'Con teclado: los números para escribir, <kbd>-</kbd> para un número negativo, <kbd>Retroceso</kbd> para borrar, <kbd>Intro</kbd> para confirmar, <kbd>P</kbd> para la pausa.' },
+  'nf.st1': { fr: 'Regarde', en: 'Watch', es: 'Mira' },
+  'nf.st1s': { fr: 'Le camion lance des caisses. Chacune porte un calcul.', en: 'The truck tosses crates. Each one carries a sum.', es: 'El camión lanza cajas. Cada una lleva una operación.' },
+  'nf.st2': { fr: 'Calcule', en: 'Solve', es: 'Calcula' },
+  'nf.st2s': { fr: 'Tape le résultat avec les chiffres du clavier. Il s’écrit en haut de l’écran.', en: 'Type the answer with the number keys. It is written at the top of the screen.', es: 'Escribe el resultado con las teclas de números. Aparece arriba en la pantalla.' },
+  'nf.st3': { fr: 'Valide', en: 'Enter', es: 'Confirma' },
+  'nf.st3s': { fr: 'Appuie sur Entrée\u00a0: toutes les caisses qui ont ce résultat éclatent.', en: 'Press Enter: every crate with that answer pops.', es: 'Pulsa Intro: estallan todas las cajas con ese resultado.' },
+  'nf.end': { fr: 'Une caisse a touché le sol\u00a0: c’était ta dernière vie.', en: 'A crate landed: that was your last life.', es: 'Una caja ha tocado el suelo: era tu última vida.' },
+  'nf.answer': { fr: 'Réponse', en: 'Answer', es: 'Respuesta' },
+  'nf.hint': { fr: 'Tape un nombre, puis <kbd>Entrée</kbd>', en: 'Type a number, then <kbd>Enter</kbd>', es: 'Escribe un número y pulsa <kbd>Intro</kbd>' },
+  'nf.first': { fr: 'Tape le résultat d’une caisse en vol, puis appuie sur <b>Entrée</b>.', en: 'Type the answer of a flying crate, then press <b>Enter</b>.', es: 'Escribe el resultado de una caja en el aire y pulsa <b>Intro</b>.' },
+  'nf.set.theme': { fr: 'Décor\u00a0: {v}', en: 'Scenery: {v}', es: 'Decorado: {v}' },
+  'nf.set.truck': { fr: 'Camion\u00a0: {v}', en: 'Truck: {v}', es: 'Camión: {v}' },
+  'nf.set.road': { fr: 'Vitesse de la route\u00a0: {v}', en: 'Speed of the road: {v}', es: 'Velocidad de la carretera: {v}' },
+  'nf.set.rate': { fr: 'Rythme des caisses\u00a0: {v}', en: 'Rate of the crates: {v}', es: 'Ritmo de las cajas: {v}' },
+  'nf.set.fall': { fr: 'Vitesse de chute\u00a0: {v}', en: 'Speed of the fall: {v}', es: 'Velocidad de caída: {v}' },
+  'nf.set.toss': { fr: 'Force du lancer\u00a0: {v}', en: 'Strength of the toss: {v}', es: 'Fuerza del lanzamiento: {v}' },
+  'nf.set.neg': { fr: 'Résultats négatifs\u00a0: {v}', en: 'Negative answers: {v}', es: 'Resultados negativos: {v}' },
+  'nf.theme.sunset': { fr: 'coucher de soleil', en: 'sunset', es: 'atardecer' },
+  'nf.theme.noon': { fr: 'midi', en: 'noon', es: 'mediodía' },
+  'nf.theme.dusk': { fr: 'crépuscule', en: 'dusk', es: 'anochecer' },
+  'nf.truck.red': { fr: 'rouge', en: 'red', es: 'rojo' },
+  'nf.truck.teal': { fr: 'turquoise', en: 'teal', es: 'turquesa' },
+  'nf.truck.yellow': { fr: 'jaune', en: 'yellow', es: 'amarillo' },
+  'nf.truck.blue': { fr: 'bleu', en: 'blue', es: 'azul' },
+  'nf.neg.on': { fr: 'oui', en: 'yes', es: 'sí' },
+  'nf.neg.off': { fr: 'non', en: 'no', es: 'no' }
+});

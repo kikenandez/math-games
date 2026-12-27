@@ -1,5 +1,5 @@
 // =====================================================================
-// MATH TOWER DEFENSE
+// LES TOURS (Math Tower Defense)
 // Bubbles travel a long serpentine path with three sequential redirect
 // gates. At each gate the player picks TOP / MID / BOT; the bubble locks
 // in that branch the moment it crosses the gate cell. Operator towers
@@ -9,6 +9,13 @@
 // =====================================================================
 
 (() => {
+  // The card, the HUD and the settings take their text from the keyed tables (../strings.js and this
+  // folder's strings.js). The words drawn on the playfield are still written in English here and
+  // translated by the older dictionary (../i18n-legacy.js), which reads the language once: this page
+  // reloads to change language.
+  const i18n = window.MathArcadeI18n;
+  const shell = window.MathArcadeShell;
+  const tx = (key, vars) => i18n.s(key, vars);
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -220,10 +227,12 @@
     state.waveSpawnQueue = [];
     state.selectedBranches = [1, 1, 1];
     state.nextWave = generateWave(state.level, state.wave);
+    state.paused = false;
+    state.speedMultiplier = 1.0;
     updateHUD();
     updateWaveBtn();
     renderNextWave();
-    document.getElementById('overlay').classList.add('hidden');
+    shell.hideCard();
   }
 
   function startWave() {
@@ -271,12 +280,12 @@
       state.wave = 1;
       showStackedBanner(
         `LEVEL ${oldLevel} CLEAR`,
-        [`WAVE 5  +${bonus}g`, `LEVEL UP  +${lvlBonus}g`, `NEW RULE  ${currentRule().label}`],
+        [`WAVE 5  +${bonus}g`, `LEVEL UP  +${lvlBonus}g`, `BONUS NUMBER  ${currentRule().label}`],
         '#5cd97a'
       );
       flashHUD('level');
       flashHUD('wave');
-      flashHUD('rule');
+      flashHUD('bonus');
     } else {
       state.wave++;
       showFloaterCenter(`WAVE CLEAR  +${bonus}g`, '#ffd24d');
@@ -288,80 +297,70 @@
     renderNextWave();
   }
 
-  function makeStatChip(label, value, hi) {
-    const chip = document.createElement('div');
-    chip.className = 'stat-chip' + (hi ? ' hi' : '');
-    const l = document.createElement('div');
-    l.className = 'stat-label';
-    l.textContent = label;
-    const v = document.createElement('div');
-    v.className = 'stat-val';
-    v.textContent = String(value);
-    chip.appendChild(l); chip.appendChild(v);
-    return chip;
-  }
-
+  // The end card says what happened in a sentence; the word on the playfield stays for the eye.
   function gameOver(reason) {
     state.phase = 'game_over';
+    state.paused = false;
+    state.speedMultiplier = 1.0;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem('mathtd_best', String(state.best));
     }
     showFloaterCenter(reason, '#ff5c7c');
     state.shake = Math.min(0.6, state.shake + 0.4);
-    const overlay = document.getElementById('overlay');
-    const oldCard = overlay.querySelector('.card');
-    if (oldCard) oldCard.remove();
-    const card = document.createElement('div');
-    card.className = 'card';
-    const title = document.createElement('h1');
-    const acc = document.createElement('span');
-    acc.className = 'acc';
-    acc.textContent = 'BASE';
-    title.appendChild(acc);
-    title.appendChild(document.createTextNode(' FALLEN'));
-    const sub = document.createElement('div');
-    sub.className = 'sub';
-    sub.textContent = reason;
-    const statsRow = document.createElement('div');
-    statsRow.className = 'stats-row';
-    statsRow.appendChild(makeStatChip('Score', state.score, false));
-    statsRow.appendChild(makeStatChip('Level', state.level, false));
-    statsRow.appendChild(makeStatChip('Wave', state.wave, false));
-    statsRow.appendChild(makeStatChip('Best', state.best, true));
-    const restartBtn = document.createElement('button');
-    restartBtn.className = 'big-btn';
-    restartBtn.id = 'restart-btn';
-    restartBtn.textContent = 'DEFEND AGAIN';
-    restartBtn.addEventListener('click', startGame);
-    card.appendChild(title);
-    card.appendChild(sub);
-    card.appendChild(statsRow);
-    card.appendChild(restartBtn);
-    overlay.appendChild(card);
-    overlay.classList.remove('hidden');
+    updateHUD();
+    updateWaveBtn();
+    renderNextWave();
+    document.querySelector('[data-best-tag]').hidden = true; // arcade-juice.js shows it when a stored best is beaten
+    document.getElementById('end-score').textContent = i18n.num(state.score);
+    document.getElementById('end-best').textContent = i18n.num(state.best);
+    document.getElementById('end-level').textContent = i18n.num(state.level);
+    shell.showCard('end');
   }
+  // A pause is a card over the playfield: "Pause", or the settings. The run waits behind it.
+  function pause(card) {
+    if (state.phase !== 'playing') return;
+    state.paused = true;
+    stopTurbo();
+    shell.showCard(card || 'pause');
+  }
+  function resume() {
+    if (!state.paused) return;
+    state.paused = false;
+    lastTime = performance.now();
+    shell.hideCard();
+  }
+  function togglePause() {
+    if (state.paused) resume(); else pause();
+  }
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('resume-btn').addEventListener('click', resume);
   document.getElementById('start-btn').addEventListener('click', startGame);
   document.getElementById('wave-btn').addEventListener('click', startWave);
+  // Turbo runs while its button, or the F key, is held down.
   const speedBtn = document.getElementById('speed-btn');
-  if (speedBtn) {
-    const startFast = (e) => {
-      if (e) e.preventDefault();
-      if (!state.inWave) return;
-      state.speedMultiplier = 3.0;
-      speedBtn.classList.add('active');
-    };
-    const stopFast = (e) => {
-      if (e) e.preventDefault();
-      state.speedMultiplier = 1.0;
-      speedBtn.classList.remove('active');
-    };
-    speedBtn.addEventListener('mousedown', startFast);
-    speedBtn.addEventListener('mouseup', stopFast);
-    speedBtn.addEventListener('mouseleave', stopFast);
-    speedBtn.addEventListener('touchstart', startFast, { passive: false });
-    speedBtn.addEventListener('touchend', stopFast, { passive: false });
-    speedBtn.addEventListener('touchcancel', stopFast, { passive: false });
+  function startTurbo() {
+    if (!state.inWave || state.paused || state.phase !== 'playing') return;
+    state.speedMultiplier = 3.0;
+    speedBtn.classList.add('active');
+  }
+  function stopTurbo() {
+    state.speedMultiplier = 1.0;
+    speedBtn.classList.remove('active');
+  }
+  {
+    const down = (e) => { e.preventDefault(); startTurbo(); };
+    const up = (e) => { e.preventDefault(); stopTurbo(); };
+    speedBtn.addEventListener('mousedown', down);
+    speedBtn.addEventListener('mouseup', up);
+    speedBtn.addEventListener('mouseleave', up);
+    speedBtn.addEventListener('touchstart', down, { passive: false });
+    speedBtn.addEventListener('touchend', up, { passive: false });
+    speedBtn.addEventListener('touchcancel', up, { passive: false });
+    // with the keyboard: Enter or Space held on the button does the same
+    speedBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') down(e); });
+    speedBtn.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') up(e); });
+    speedBtn.addEventListener('blur', stopTurbo);
   }
 
   // ===== Input =====
@@ -397,7 +396,7 @@
           if (state.selectedBranches[f] !== b) {
             state.selectedBranches[f] = b;
             const gp = cellCenter(GATES[f][0], GATES[f][1]);
-            showFloaterAt(gp.x, gp.y - 30, `G${f+1} ${BRANCH_LABELS[b]}`, '#ffd24d');
+            showFloaterAt(gp.x, gp.y - 30, `GATE ${f+1}: ${BRANCH_LABELS[b]}`, '#ffd24d');
           }
           return;
         }
@@ -437,22 +436,21 @@
     updateHUD();
   }
   window.addEventListener('keydown', (e) => {
+    // A key pressed on a link or a button belongs to that control.
+    const control = e.target && e.target.closest ? e.target.closest('a, button, input') : null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state.phase === 'title' || state.phase === 'game_over') {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); return; }
+      if (!control && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
+      return;
     }
-    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); state.paused = !state.paused; return; }
-    if (e.key === ' ') { e.preventDefault(); startWave(); }
+    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
+    if (state.paused) return; // a card is up: the playfield's keys wait with the run
+    if (e.key === ' ' && !control) { e.preventDefault(); startWave(); }
     if (e.key === '1') state.selectedTower = 'sub1';
     if (e.key === '2') state.selectedTower = 'sub3';
     if (e.key === '3') state.selectedTower = 'half';
     if (e.key === '4') state.selectedTower = 'sub5';
-    if (e.key === 'f' || e.key === 'F') {
-      if (state.inWave) {
-        state.speedMultiplier = 3.0;
-        const btn = document.getElementById('speed-btn');
-        if (btn) btn.classList.add('active');
-      }
-    }
+    if (e.key === 'f' || e.key === 'F') startTurbo();
     // Keyboard branch select: Q/W/E for gate 1, A/S/D for gate 2, Z/X/C for gate 3.
     const k = e.key.toLowerCase();
     if (k === 'q') state.selectedBranches[0] = 0;
@@ -464,14 +462,10 @@
     else if (k === 'z') state.selectedBranches[2] = 0;
     else if (k === 'x') state.selectedBranches[2] = 1;
     else if (k === 'c') state.selectedBranches[2] = 2;
-    renderPicker();
+    if ('1234'.includes(e.key)) renderPicker();
   });
   window.addEventListener('keyup', (e) => {
-    if (e.key === 'f' || e.key === 'F') {
-      state.speedMultiplier = 1.0;
-      const btn = document.getElementById('speed-btn');
-      if (btn) btn.classList.remove('active');
-    }
+    if (e.key === 'f' || e.key === 'F') stopTurbo();
   });
 
   // ===== Loop =====
@@ -484,7 +478,7 @@
       if (state.phase === 'playing' && !state.paused) update(dt * state.speedMultiplier);
       else updateIdle(dt);
       draw();
-    } catch (err) { console.error('Math TD loop error:', err); }
+    } catch (err) { console.error('Les tours loop error:', err); }
     requestAnimationFrame(loop);
   }
   function updateIdle(dt) { state.elapsed += dt * 0.5; }
@@ -588,8 +582,8 @@
           state.gold += 15;
           state.hp = Math.min(state.maxHp, state.hp + 1);
           state.score += 200;
-          showFloaterCenter(`PERFECT + BONUS  +1♥ +15g`, '#5cd97a');
-          flashHUD('rule');
+          showFloaterCenter('PERFECT + BONUS  +1 LIFE +15g', '#5cd97a');
+          flashHUD('bonus');
         } else if (isPerfect) {
           state.gold += 10;
           state.score += 50;
@@ -598,15 +592,15 @@
           state.gold += 5;
           state.hp = Math.min(state.maxHp, state.hp + 1);
           state.score += 100;
-          showFloaterCenter(`BONUS  ${rule.label}  +1♥ +5g`, '#ffd24d');
-          flashHUD('rule');
+          showFloaterCenter(`BONUS  ${rule.label}  +1 LIFE +5g`, '#ffd24d');
+          flashHUD('bonus');
         } else {
           // Flat penalty: any bubble that arrives non-zero (and missing the
           // level rule) costs exactly 1 HP, regardless of how far off it is.
           state.hp = Math.max(0, state.hp - 1);
           state.score = Math.max(0, state.score - 5);
           state.shake = Math.min(0.5, state.shake + 0.25);
-          showFloaterCenter(`−1 HP  (left ${e.value})`, '#ff5c7c');
+          showFloaterCenter(`−1 LIFE  (BUBBLE AT ${e.value})`, '#ff5c7c');
           if (state.hp <= 0) { gameOver('base destroyed!'); return; }
         }
         updateHUD();
@@ -698,7 +692,7 @@
     });
   }
   function flashHUD(which) {
-    const el = document.querySelector(`.badge.${which}`);
+    const el = document.querySelector(`.hbadge.${which}`);
     if (!el) return;
     el.style.transition = 'transform 0.18s, box-shadow 0.18s, background-color 0.18s';
     el.style.transform = 'scale(1.15)';
@@ -722,7 +716,7 @@
   function updateSpeedBtn() {
     const btn = document.getElementById('speed-btn');
     if (!btn) return;
-    if (state.inWave) {
+    if (state.inWave && state.phase === 'playing') {
       btn.disabled = false;
     } else {
       btn.disabled = true;
@@ -732,13 +726,9 @@
   }
   function updateWaveBtn() {
     const btn = document.getElementById('wave-btn');
-    if (state.inWave) {
-      btn.textContent = `WAVE ${state.wave}…`;
-      btn.disabled = true;
-    } else {
-      btn.textContent = `START WAVE ${state.wave}`;
-      btn.disabled = false;
-    }
+    const text = tx(state.inWave ? 'td.running' : 'td.start', { n: state.wave });
+    if (btn.textContent !== text) btn.textContent = text;
+    btn.disabled = state.inWave;
     updateSpeedBtn();
   }
   function renderPicker() {
@@ -746,6 +736,7 @@
     while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
     for (const t of TOWER_TYPES) {
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.className = 'tower-btn' + (state.selectedTower === t.id ? ' active' : '');
       const op = document.createElement('span');
       op.className = 'op';
@@ -792,7 +783,6 @@
     drawHoverPreview();
     drawParticles();
     drawFloaters();
-    if (state.paused) drawPaused();
     ctx.restore();
   }
   function themeColors() {
@@ -1303,14 +1293,6 @@
       ctx.restore();
     }
   }
-  function drawPaused() {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
-    ctx.font = 'bold 80px "Lilita One", sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6; ctx.strokeStyle = '#1a1a14';
-    ctx.strokeText('PAUSED', W / 2, H / 2);
-    ctx.fillStyle = '#fff4dc'; ctx.fillText('PAUSED', W / 2, H / 2);
-  }
   function roundRect(x, y, w, h, r) {
     const rr = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -1326,41 +1308,48 @@
     ctx.closePath();
   }
 
-  // ===== Settings panel (gear) + hub edit-mode protocol =====
-  function setupTweaks() {
-    const wire = (rowId, key) => {
-      const row = document.getElementById(rowId);
-      if (!row) return;
-      row.querySelectorAll('.opt').forEach(opt => {
-        opt.classList.toggle('active', opt.dataset.value === String(TWEAKS[key]));
-        opt.addEventListener('click', () => {
-          TWEAKS[key] = opt.dataset.value;
-          row.querySelectorAll('.opt').forEach(o => o.classList.toggle('active', o.dataset.value === String(TWEAKS[key])));
-          persistTweaks();
-          draw();
-        });
-      });
-    };
-    wire('diff-row', 'difficulty');
-    wire('theme-row', 'theme');
-    const gear = document.getElementById('gear-btn');
-    const close = document.getElementById('tweaks-close');
-    if (gear) gear.addEventListener('click', () => {
-      const open = document.getElementById('tweaks').classList.contains('open');
-      if (open) { hideTweaks(); notifyDismiss(); } else showTweaks();
-    });
-    if (close) close.addEventListener('click', () => { hideTweaks(); notifyDismiss(); });
+  // ===== Settings =====
+  // A card like the others. Each setting is a plain button that says its value; a press moves to the next
+  // value. A run that was going waits while the card is up.
+  const DIFFICULTIES = ['easy', 'normal', 'hard'];
+  const THEMES = ['day', 'dusk'];
+  const next = (list, value) => list[(list.indexOf(value) + 1) % list.length];
+  function renderSettings() {
+    const face = (id, text) => { document.querySelector('#' + id + ' .face').textContent = text; };
+    face('set-diff', tx('set.diff', { v: tx('diff.' + TWEAKS.difficulty) }));
+    face('set-theme', tx('td.set.theme', { v: tx('td.theme.' + TWEAKS.theme) }));
   }
-  function persistTweaks() { window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS); try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {} }
-  function notifyDismiss() { try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {} }
-  function showTweaks() { const el = document.getElementById('tweaks'); if (el) el.classList.add('open'); }
-  function hideTweaks() { const el = document.getElementById('tweaks'); if (el) el.classList.remove('open'); }
+  function setupSettings() {
+    if (!DIFFICULTIES.includes(TWEAKS.difficulty)) TWEAKS.difficulty = 'normal';
+    if (!THEMES.includes(TWEAKS.theme)) TWEAKS.theme = 'day';
+    const change = (id, apply) => document.getElementById(id).addEventListener('click', () => { apply(); renderSettings(); persistTweaks(); draw(); });
+    change('set-diff', () => { TWEAKS.difficulty = next(DIFFICULTIES, TWEAKS.difficulty); });
+    change('set-theme', () => { TWEAKS.theme = next(THEMES, TWEAKS.theme); });
+    document.getElementById('gear-btn').addEventListener('click', openSettings);
+    document.getElementById('pause-settings').addEventListener('click', openSettings);
+    document.getElementById('settings-done').addEventListener('click', () => {
+      resume();
+      try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
+    });
+    renderSettings();
+  }
+  function openSettings() {
+    if (state.paused) shell.showCard('settings'); else pause('settings');
+  }
+  function persistTweaks() {
+    window.MathArcadeStorage?.setSettings(GAME_ID, TWEAKS);
+    try { window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { ...TWEAKS } }, '*'); } catch (e) {}
+  }
   window.addEventListener('message', (e) => {
-    const d = e.data; if (!d || typeof d !== 'object') return;
-    if (d.type === '__activate_edit_mode') showTweaks();
-    if (d.type === '__deactivate_edit_mode') hideTweaks();
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === '__activate_edit_mode') openSettings();
+    if (d.type === '__deactivate_edit_mode' && shell.currentCard() === 'settings') resume();
   });
-  setupTweaks();
+
+  // ===== Boot =====
+  setupSettings();
+  document.title = tx('name.mathtd');
   try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
 
   draw(); // paint one frame immediately so the map is never blank before rAF starts
